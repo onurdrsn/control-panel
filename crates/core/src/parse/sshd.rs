@@ -91,6 +91,7 @@ pub fn authorized_keys(user: &str, file: &str, text: &str) -> Vec<SshKey> {
                 file: file.into(),
                 kind: parts.get(ki).unwrap_or(&"").to_string(),
                 comment: parts.get(ki + 2..).map(|s| s.join(" ")).unwrap_or_default(),
+                key: parts.get(ki + 1).unwrap_or(&"").to_string(),
             }
         })
         .collect()
@@ -120,5 +121,6 @@ mod tests {
         assert_eq!(k.len(), 2);
         assert_eq!((k[0].kind.as_str(), k[0].comment.as_str()), ("ssh-ed25519", "alice@laptop"));
         assert_eq!(k[1].comment, "");
+        assert_eq!((k[0].key.as_str(), k[1].key.as_str()), ("AAAA", "BBBB"));
     }
 }

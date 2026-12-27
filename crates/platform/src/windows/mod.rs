@@ -12,7 +12,7 @@
 //! Windows collector: Security event log, Defender, BitLocker, firewall profiles, services, tasks.
 
 mod activity;
-mod ps;
+pub mod ps;
 mod security;
 pub mod startup;
 pub mod units;

@@ -56,6 +56,7 @@ pub fn units(list_units: &str, unit_files: &str, scope: Scope) -> Vec<Unit> {
                 sub: s("sub"),
                 name,
                 scope,
+                trigger: String::new(),
             })
         })
         .collect();
@@ -81,6 +82,36 @@ fn kind_of(name: &str) -> String {
     name.rsplit('.').next().unwrap_or("").to_string()
 }
 
+/// Map each service to the active socket/timer that starts it on demand.
+/// Inputs: `list-sockets -o json` and `list-timers -o json` (both without `--all`: active ones only).
+pub fn triggers(sockets: &str, timers: &str) -> HashMap<String, String> {
+    let mut m = HashMap::new();
+    for r in json_rows(sockets).iter().chain(json_rows(timers).iter()) {
+        let (Some(unit), Some(act)) = (r["unit"].as_str(), r["activates"].as_str()) else { continue };
+        for a in act.split_whitespace() {
+            // Prefer the socket named after the service (libvirtd.socket over libvirtd-admin.socket).
+            let own = a
+                .rsplit_once('.')
+                .is_some_and(|(base, _)| unit.rsplit_once('.').is_some_and(|(u, _)| u == base));
+            if own {
+                m.insert(a.to_string(), unit.to_string());
+            } else {
+                m.entry(a.to_string()).or_insert_with(|| unit.to_string());
+            }
+        }
+    }
+    m
+}
+
+/// Fill [`Unit::trigger`] from [`triggers`].
+pub fn apply_triggers(units: &mut [Unit], map: &HashMap<String, String>) {
+    for u in units.iter_mut() {
+        if let Some(t) = map.get(&u.name) {
+            u.trigger = t.clone();
+        }
+    }
+}
+
 /// `systemctl list-timers --all -o json`.
 pub fn timers(text: &str, user_scope: bool) -> Vec<Timer> {
     json_rows(text)
@@ -98,6 +129,22 @@ pub fn timers(text: &str, user_scope: bool) -> Vec<Timer> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn socket_activated_services_get_their_trigger() {
+        let socks = r#"[{"listen":"/run/libvirt/libvirt-sock","unit":"libvirtd.socket","#.to_string()
+            + r#""activates":"libvirtd.service"}]"#;
+        let tims = r#"[{"unit":"logrotate.timer","activates":"logrotate.service"}]"#;
+        let mut v = vec![
+            Unit { name: "libvirtd.service".into(), active: "inactive".into(), ..Default::default() },
+            Unit { name: "logrotate.service".into(), active: "inactive".into(), ..Default::default() },
+            Unit { name: "sshd.service".into(), active: "active".into(), ..Default::default() },
+        ];
+        apply_triggers(&mut v, &triggers(&socks, tims));
+        assert_eq!(v[0].trigger, "libvirtd.socket");
+        assert!(v[0].is_on_demand() && v[1].is_on_demand());
+        assert!(!v[2].is_on_demand());
+    }
 
     #[test]
     fn show_output_blocks() {

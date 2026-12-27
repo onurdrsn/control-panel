@@ -12,7 +12,11 @@
 //! Page routing and helpers shared by several pages (icons, settings tables, filter bars).
 
 mod changes;
+mod controls;
 mod docker;
+pub mod geo;
+mod images;
+pub mod install;
 mod live;
 mod overview;
 mod packages;
@@ -20,16 +24,16 @@ mod schedule;
 pub mod security;
 mod services;
 mod sessions;
+pub mod settings;
 mod startup;
 mod sudo;
 mod terminal;
 mod threats;
 
-use crate::app::{App, Detail, Page};
-use crate::theme::*;
+use crate::app::{App, Page};
 use crate::widgets::*;
 use cp_core::analysis::{Analysis, Topic};
-use cp_core::model::{Report, Setting};
+use cp_core::model::Report;
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
 
@@ -92,44 +96,6 @@ pub fn topic_icon(t: Topic) -> &'static str {
         Topic::Sniff => ic::BINOCULARS,
         Topic::Kernel => ic::CPU,
         Topic::Remote => ic::DESKTOP_TOWER,
-    }
-}
-
-/// Table of evaluated settings (SSH, kernel, platform) with a status chip each.
-pub fn settings_table(app: &mut App, ui: &mut Ui, id: &str, rows: &[Setting]) {
-    let cols: &[Col] =
-        &[("Durum", 90.0), ("Ayar", 280.0), ("Değer", 220.0), ("Önerilen", 150.0), ("Açıklama", 0.0)];
-    let spec = TableSpec::new(id, cols, 520.0);
-    let clicked = table(
-        ui,
-        &spec,
-        &mut app.filters.sort,
-        rows.iter().collect(),
-        |s, c| match c {
-            0 => format!("{:?}", status_sev(s.status)),
-            1 => s.title.clone(),
-            2 => s.value.clone(),
-            3 => s.recommended.clone(),
-            _ => s.note.clone(),
-        },
-        |ui, c, s| match c {
-            0 => {
-                sev_chip(ui, status_sev(s.status));
-            }
-            1 => cell(ui, &s.title),
-            2 => mono(ui, &s.value),
-            3 => cell_dim(ui, &s.recommended),
-            _ => cell_dim(ui, &s.note),
-        },
-    );
-    if let Some(s) = clicked {
-        let sev = status_sev(s.status);
-        let d = Detail::new(&s.title, sev_icon(sev), sev_color(sev))
-            .field("Anahtar", &s.key)
-            .field("Değer", &s.value)
-            .field("Önerilen", &s.recommended)
-            .field("Açıklama", &s.note);
-        app.open(d);
     }
 }
 

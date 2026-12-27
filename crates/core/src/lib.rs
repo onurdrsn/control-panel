@@ -16,6 +16,7 @@
 
 pub mod action;
 pub mod analysis;
+pub mod edit;
 pub mod model;
 pub mod parse;
 pub mod text;

@@ -34,6 +34,8 @@ pub struct Unit {
     pub sub: String,
     pub file_state: String,
     pub scope: Scope,
+    /// Active socket/timer that starts this unit on demand (systemd), e.g. `libvirtd.socket`.
+    pub trigger: String,
 }
 
 impl Unit {
@@ -46,6 +48,37 @@ impl Unit {
     pub fn is_failed(&self) -> bool {
         self.active == "failed"
     }
+    /// Inactive, but an active socket/timer will start it on demand.
+    pub fn is_on_demand(&self) -> bool {
+        !self.is_running() && !self.is_failed() && !self.trigger.is_empty()
+    }
+}
+
+/// Everything the service detail window shows about one unit.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct UnitDetail {
+    pub name: String,
+    /// Selected properties in display order (key, value).
+    pub props: Vec<(String, String)>,
+    /// Unit file(s) as printed by the service manager.
+    pub file: String,
+    pub logs: String,
+    /// Where the unit file lives (`/etc/...` units can be edited or deleted).
+    pub path: String,
+    pub dropin: String,
+}
+
+/// `docker run` request built by the "new container" form.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq, Eq)]
+#[serde(default)]
+pub struct ContainerSpec {
+    pub image: String,
+    pub name: String,
+    pub ports: Vec<String>,
+    pub env: Vec<String>,
+    pub volumes: Vec<String>,
+    pub restart: String,
 }
 
 /// Program launched automatically when a user session starts.

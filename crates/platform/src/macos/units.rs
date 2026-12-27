@@ -14,7 +14,7 @@
 use crate::exec::{TIMEOUT, command, output, run_user};
 use crate::fsx;
 use cp_core::action::UnitOp;
-use cp_core::model::{Scope, Unit};
+use cp_core::model::{Scope, Unit, UnitDetail};
 use cp_core::parse::launchd;
 
 const SYSTEM_DIRS: &[&str] = &["/Library/LaunchDaemons", "/System/Library/LaunchDaemons"];
@@ -54,20 +54,80 @@ pub fn list(scope: Scope) -> Result<Vec<Unit>, String> {
             file_state: if disabled.contains(&label) { "disabled".into() } else { "enabled".into() },
             name: label,
             scope,
+            trigger: String::new(),
         });
     }
     Ok(res)
 }
 
-fn launchctl_args(op: UnitOp, target: &str) -> Vec<String> {
-    let v: &[&str] = match op {
-        UnitOp::Start => &["kickstart", target],
-        UnitOp::Restart => &["kickstart", "-k", target],
-        UnitOp::Stop => &["kill", "SIGTERM", target],
-        UnitOp::Enable => &["enable", target],
-        UnitOp::Disable => &["disable", target],
+/// `launchctl print` of the job plus the recent unified log lines that mention it.
+pub fn detail(scope: Scope, name: &str) -> Result<UnitDetail, String> {
+    let target = format!("{}/{name}", domain(scope));
+    let p = run_user("launchctl", &["print", &target]);
+    if !p.ok {
+        return Err(format!("{name}: {}", p.stderr.trim()));
+    }
+    let field = |k: &str| {
+        p.stdout
+            .lines()
+            .find_map(|l| l.trim().strip_prefix(&format!("{k} = ")).map(str::to_string))
+            .unwrap_or_default()
     };
-    v.iter().map(|s| s.to_string()).collect()
+    let props: Vec<(String, String)> =
+        [("state", "Durum"), ("pid", "Süreç (PID)"), ("program", "Program"), ("path", "Dosya")]
+            .iter()
+            .map(|(k, l)| (l.to_string(), field(k)))
+            .filter(|(_, v)| !v.is_empty())
+            .collect();
+    let pred = format!("process == \"{}\"", name.rsplit('.').next().unwrap_or(name));
+    let logs = run_user("log", &["show", "--last", "1h", "--style", "compact", "--predicate", &pred]);
+    Ok(UnitDetail {
+        name: name.to_string(),
+        path: field("path"),
+        props,
+        file: p.stdout,
+        logs: logs
+            .stdout
+            .lines()
+            .rev()
+            .take(200)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join("\n"),
+        dropin: String::new(),
+    })
+}
+
+/// launchctl invocations for one operation (on/off now-and-at-boot need two).
+fn launchctl_args(op: UnitOp, target: &str) -> Vec<Vec<String>> {
+    let one = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    match op {
+        UnitOp::Start => vec![one(&["kickstart", target])],
+        UnitOp::Restart => vec![one(&["kickstart", "-k", target])],
+        UnitOp::Stop => vec![one(&["kill", "SIGTERM", target])],
+        UnitOp::Enable => vec![one(&["enable", target])],
+        UnitOp::Disable => vec![one(&["disable", target])],
+        UnitOp::EnableNow => vec![one(&["enable", target]), one(&["kickstart", target])],
+        UnitOp::DisableNow => vec![one(&["disable", target]), one(&["kill", "SIGTERM", target])],
+    }
+}
+
+fn run_all(calls: Vec<Vec<String>>, user: bool) -> crate::exec::Output {
+    let mut last = crate::exec::Output::default();
+    for a in calls {
+        let refs: Vec<&str> = a.iter().map(String::as_str).collect();
+        last = if user {
+            run_user("launchctl", &refs)
+        } else {
+            output(command("launchctl", &refs, true), TIMEOUT)
+        };
+        if !last.ok {
+            break;
+        }
+    }
+    last
 }
 
 fn finish(o: crate::exec::Output, op: UnitOp, name: &str) -> Result<String, String> {
@@ -79,13 +139,9 @@ fn finish(o: crate::exec::Output, op: UnitOp, name: &str) -> Result<String, Stri
 }
 
 pub fn user_action(op: UnitOp, name: &str) -> Result<String, String> {
-    let a = launchctl_args(op, &format!("{}/{name}", domain(Scope::User)));
-    let refs: Vec<&str> = a.iter().map(String::as_str).collect();
-    finish(run_user("launchctl", &refs), op, name)
+    finish(run_all(launchctl_args(op, &format!("{}/{name}", domain(Scope::User))), true), op, name)
 }
 
 pub fn root_action(op: UnitOp, name: &str) -> Result<String, String> {
-    let a = launchctl_args(op, &format!("system/{name}"));
-    let refs: Vec<&str> = a.iter().map(String::as_str).collect();
-    finish(output(command("launchctl", &refs, true), TIMEOUT), op, name)
+    finish(run_all(launchctl_args(op, &format!("system/{name}")), false), op, name)
 }

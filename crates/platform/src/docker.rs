@@ -57,6 +57,32 @@ fn checked(id: &str) -> Result<(), String> {
     if valid_container_ref(id) { Ok(()) } else { Err(format!("geçersiz kimlik: {id}")) }
 }
 
+fn done(o: crate::exec::Output, ok: String) -> Result<String, String> {
+    if o.ok { Ok(ok) } else { Err(o.stderr.trim().to_string()) }
+}
+
+/// `docker pull <image>` (can take minutes for large images).
+pub fn pull(image: &str) -> Result<String, String> {
+    checked(image)?;
+    let o = crate::exec::output(
+        crate::exec::command("docker", &["pull", "--", image], false),
+        std::time::Duration::from_secs(1800),
+    );
+    done(o, format!("{image} indirildi"))
+}
+
+/// Create and start a container from the form.
+pub fn run(spec: &cp_core::model::ContainerSpec) -> Result<String, String> {
+    let args = cp_core::edit::docker::run_args(spec)?;
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let o = crate::exec::output(
+        crate::exec::command("docker", &refs, false),
+        std::time::Duration::from_secs(1800),
+    );
+    let id = short_id(o.stdout.trim()).to_string();
+    done(o, format!("{} başlatıldı ({id})", if spec.name.is_empty() { &spec.image } else { &spec.name }))
+}
+
 /// Start/stop/restart/pause/unpause/remove a container.
 pub fn act(op: ContainerOp, id: &str) -> Result<String, String> {
     checked(id)?;

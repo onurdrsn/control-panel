@@ -12,10 +12,11 @@
 //! Access control tab: LSM stack, AppArmor profiles and confined processes, SELinux state.
 
 use crate::app::{App, Detail};
-use crate::pages::View;
+use crate::pages::{View, install};
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::model::{ConfinedProc, Feature, Profile};
+use cp_core::action::{Action, Priv, UnitOp};
+use cp_core::model::{ConfinedProc, Feature, Profile, Scope};
 use cp_core::text::num;
 use eframe::egui::Ui;
 use egui_phosphor::regular as ic;
@@ -51,6 +52,9 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     ];
     kpi_row(ui, &tiles);
     ui.add_space(10.0);
+    if !a.apparmor_enabled && cfg!(target_os = "linux") {
+        enable_bar(app, v, ui);
+    }
     search(ui, app.filters.text("aa"), "profil veya program ara…");
     let q = app.filters.get("aa");
     ui.columns(2, |c| {
@@ -74,23 +78,75 @@ fn lockdown(s: &str) -> &str {
     s.split('[').nth(1).and_then(|r| r.split(']').next()).unwrap_or(if s.is_empty() { "—" } else { s })
 }
 
+/// AppArmor is off: start it (or install it) with one click.
+fn enable_bar(app: &mut App, v: &View, ui: &mut Ui) {
+    let svc = v.r.security.services.iter().find(|s| s.unit == "apparmor.service");
+    callout(ui, AMBER, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.label(dim("AppArmor kapalı: programlar kısıtlanmadan çalışıyor."));
+            match svc {
+                Some(s) if s.installed => {
+                    if action_button(ui, ic::POWER, "AppArmor'u aç", GREEN).clicked() {
+                        let a = Action::Unit {
+                            scope: Scope::System,
+                            op: UnitOp::EnableNow,
+                            name: s.unit.clone(),
+                        };
+                        let body = "apparmor.service başlatılacak ve açılışta etkinleşecek. Çekirdek desteği \
+                                    yoksa (apparmor=1 security=apparmor) yeniden başlatma gerekebilir.";
+                        app.request(a, "AppArmor'u aç".into(), body.into(), "Aç");
+                    }
+                }
+                _ => install::for_tool(app, ui, "apparmor"),
+            }
+        });
+    });
+    ui.add_space(6.0);
+}
+
 fn profiles(app: &mut App, ui: &mut Ui, rows: Vec<&Profile>) {
-    let cols: &[Col] = &[("Mod", 100.0), ("Profil", 0.0)];
+    let cols: &[Col] = &[("Mod", 100.0), ("Zorunlu", 70.0), ("Profil", 0.0)];
     let spec = TableSpec::new("aa-profiles", cols, 460.0);
+    let mut req: Option<(String, bool)> = None;
     table(
         ui,
         &spec,
         &mut app.filters.sort,
         rows,
-        |p, c| if c == 0 { p.mode.clone() } else { p.name.clone() },
-        |ui, c, p| {
-            if c == 0 {
+        |p, c| if c == 2 { p.name.clone() } else { p.mode.clone() },
+        |ui, c, p| match c {
+            0 => {
                 chip(ui, &p.mode.to_uppercase(), mode_color(&p.mode));
-            } else {
-                mono(ui, &p.name);
             }
+            1 => {
+                let on = p.mode == "enforce";
+                let ok = matches!(p.mode.as_str(), "enforce" | "complain");
+                let tip = if on {
+                    "Şikâyet moduna al (yalnızca kaydet, engelleme)"
+                } else {
+                    "Zorunlu moda al (kuralları uygula)"
+                };
+                if switch(ui, on, ok).on_hover_text(tip).clicked() {
+                    req = Some((p.name.clone(), !on));
+                }
+            }
+            _ => mono(ui, &p.name),
         },
     );
+    if let Some((profile, enforce)) = req {
+        let mode = if enforce { "zorunlu (enforce)" } else { "şikâyet (complain)" };
+        let a = Action::admin(
+            Priv::AppArmor { profile: profile.clone(), enforce },
+            format!("{profile} → {mode}"),
+        );
+        app.request(
+            a,
+            format!("AppArmor — {profile}"),
+            format!("{profile} profili {mode} moduna alınacak."),
+            "Uygula",
+        );
+    }
 }
 
 fn processes(app: &mut App, ui: &mut Ui, rows: Vec<&ConfinedProc>) {

@@ -14,10 +14,12 @@
 //! Everything that touches the operating system lives here; parsing is
 //! delegated to `cp-core` so it stays testable without the real OS.
 
+pub mod admin;
 pub mod docker;
 pub mod elevate;
 pub mod exec;
 pub mod fsx;
+pub mod geo;
 pub mod live;
 pub mod manage;
 pub mod paths;

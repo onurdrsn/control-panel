@@ -11,6 +11,7 @@
 
 //! System management: services/units, startup programs and schedules (per-OS dispatch).
 
+pub mod admin;
 pub mod schedule;
 pub mod startup;
 pub mod units;

@@ -66,6 +66,51 @@ pub fn port_allowed(fw: &Firewall, p: &Port) -> Option<String> {
     None
 }
 
+/// One firewalld change needed to close a port.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum FwChange {
+    RemoveService {
+        zone: String,
+        service: String,
+    },
+    RemovePort {
+        zone: String,
+        spec: String,
+    },
+    /// The zone accepts everything (or the rule is a range): add a reject rich rule instead.
+    Reject {
+        zone: String,
+    },
+}
+
+/// Changes that make firewalld stop admitting `p` (empty when it is already blocked).
+pub fn close_plan(fw: &Firewall, p: &Port) -> Vec<FwChange> {
+    let mut plan = Vec::new();
+    for z in fw.zones.iter().filter(|z| zone_applies(z)) {
+        let zone = z.name.clone();
+        if z.get("target") == "ACCEPT" {
+            plan.push(FwChange::Reject { zone });
+            continue;
+        }
+        for s in z.get("services").split_whitespace().filter(|s| service_ports(s).contains(&p.port)) {
+            plan.push(FwChange::RemoveService { zone: zone.clone(), service: s.to_string() });
+        }
+        for spec in z.get("ports").split_whitespace().filter(|s| port_spec_matches(s, p)) {
+            plan.push(if spec.contains('-') {
+                FwChange::Reject { zone: zone.clone() }
+            } else {
+                FwChange::RemovePort { zone: zone.clone(), spec: spec.to_string() }
+            });
+        }
+        if z.get("services").split_whitespace().any(|s| s == "kdeconnect") && (1714..=1764).contains(&p.port)
+        {
+            plan.push(FwChange::Reject { zone });
+        }
+    }
+    plan.dedup();
+    plan
+}
+
 /// Exposure of every externally listening port.
 pub fn exposure(s: &Security) -> Vec<Exposure> {
     let firewalld = s.firewalls.iter().find(|f| f.name == "firewalld" && f.active);

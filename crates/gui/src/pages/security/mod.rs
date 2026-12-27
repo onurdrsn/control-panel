@@ -14,10 +14,12 @@
 mod access;
 mod accounts;
 mod firewall;
+mod ports;
 mod privileges;
 mod services;
 
-use super::{View, settings_table};
+use super::View;
+use super::settings::{Kind, table_of};
 use crate::app::App;
 use crate::theme::*;
 use crate::widgets::*;
@@ -57,7 +59,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         SecTab::Access => access::tab(app, v, ui),
         SecTab::Firewall => firewall::tab(app, v, ui),
         SecTab::Services => services::tab(app, v, ui),
-        SecTab::Ports => firewall::ports(app, v, ui),
+        SecTab::Ports => ports::ports(app, v, ui),
         SecTab::Accounts => accounts::tab(app, v, ui),
         SecTab::Ssh => ssh(app, v, ui),
         SecTab::Kernel => kernel(app, v, ui),
@@ -91,7 +93,8 @@ fn ssh(app: &mut App, v: &View, ui: &mut Ui) {
         return unavailable(ui, "SSH sunucusu yapılandırması");
     }
     section(ui, ic::TERMINAL, "SSH sunucu ayarları", "sshd -T ile etkin değerler");
-    settings_table(app, ui, "ssh", &v.r.security.ssh);
+    let svc = v.r.security.services.iter().find(|s| s.title == "SSH sunucusu" && s.installed);
+    table_of(app, ui, Kind::Ssh, "ssh", &v.r.security.ssh, svc);
     ui.add_space(12.0);
     accounts::ssh_keys(app, v, ui);
 }
@@ -101,7 +104,7 @@ fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
         return unavailable(ui, "Çekirdek ağ/güvenlik ayarları (sysctl)");
     }
     section(ui, ic::CPU, "Çekirdek ayarları", "sysctl değerleri ve önerilenler");
-    settings_table(app, ui, "kernel", &v.r.security.kernel);
+    table_of(app, ui, Kind::Kernel, "kernel", &v.r.security.kernel, None);
     if v.r.threats.tainted != 0 || !v.r.threats.ld_preload.is_empty() {
         ui.add_space(10.0);
         callout(ui, AMBER, |ui| {
@@ -115,7 +118,7 @@ fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
 
 fn system(app: &mut App, v: &View, ui: &mut Ui) {
     section(ui, ic::DESKTOP_TOWER, "Platform güvenliği", "önyükleme, disk şifreleme, kilitler");
-    settings_table(app, ui, "system", &v.r.security.system);
+    table_of(app, ui, Kind::System, "system", &v.r.security.system, None);
     ui.add_space(12.0);
     let rules = &v.r.security.audit_rules;
     section(ui, ic::EYE, "Denetim (audit) kuralları", &format!("{} kural", rules.len()));

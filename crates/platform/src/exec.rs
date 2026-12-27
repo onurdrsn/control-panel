@@ -50,8 +50,22 @@ fn hide_console(c: &mut Command) {
 fn hide_console(_: &mut Command) {}
 
 /// Spawn and wait up to `timeout`; the child is killed when the deadline passes.
-pub fn output(mut c: Command, timeout: Duration) -> Output {
+pub fn output(c: Command, timeout: Duration) -> Output {
+    output_input(c, None, timeout)
+}
+
+/// Like [`output`], writing `input` to the child's stdin first (crontab -, chpasswd …).
+pub fn output_input(mut c: Command, input: Option<&str>, timeout: Duration) -> Output {
+    if input.is_some() {
+        c.stdin(Stdio::piped());
+    }
     let Ok(mut child) = c.spawn() else { return Output::default() };
+    if let (Some(text), Some(mut w)) = (input.map(str::to_string), child.stdin.take()) {
+        std::thread::spawn(move || {
+            use std::io::Write;
+            let _ = w.write_all(text.as_bytes());
+        });
+    }
     let take = |r: Option<Box<dyn Read + Send>>| {
         std::thread::spawn(move || {
             let mut s = Vec::new();

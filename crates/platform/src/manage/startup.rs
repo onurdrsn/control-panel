@@ -24,6 +24,23 @@ pub fn toggle(id: &str, enable: bool) -> Result<(), String> {
     imp::toggle(id, enable)
 }
 
+/// Create (`original` empty) or update a startup program of the current user.
+pub fn save(item: &StartupItem, original: &str) -> Result<String, String> {
+    let one_line = |s: &str| !s.contains(['\n', '\r']);
+    if item.name.trim().is_empty() || item.command.trim().is_empty() {
+        return Err("Ad ve komut boş olamaz".into());
+    }
+    if ![&item.name, &item.command, &item.comment].iter().all(|s| one_line(s)) {
+        return Err("Alanlar tek satır olmalı".into());
+    }
+    imp::save(item, original)
+}
+
+/// Remove a startup program (system-wide entries are hidden for the current user instead).
+pub fn delete(id: &str) -> Result<String, String> {
+    imp::delete(id)
+}
+
 /// Collector view: system entries plus every human account's own entries.
 pub fn system_items(accounts: &[Account]) -> Vec<StartupItem> {
     imp::system_items(accounts)
@@ -47,5 +64,11 @@ mod imp {
     }
     pub fn system_items(_: &[Account]) -> Vec<StartupItem> {
         Vec::new()
+    }
+    pub fn save(_: &StartupItem, _: &str) -> Result<String, String> {
+        Err("desteklenmiyor".into())
+    }
+    pub fn delete(_: &str) -> Result<String, String> {
+        Err("desteklenmiyor".into())
     }
 }

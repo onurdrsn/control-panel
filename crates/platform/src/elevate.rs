@@ -40,12 +40,38 @@ impl std::fmt::Display for ElevError {
     }
 }
 
-/// Long deadline: the user may take a while to type a password.
-const ELEVATED_TIMEOUT: Duration = Duration::from_secs(600);
+/// Long deadline: the user may take a while to type a password, and installs take time.
+const ELEVATED_TIMEOUT: Duration = Duration::from_secs(2400);
 
 /// Run `helper <args…>` elevated and return its stdout.
 pub fn run_helper(args: &[String]) -> Result<String, ElevError> {
     run_helper_at(&paths::helper(), args)
+}
+
+/// Run the helper with private content: it is written to a fresh 0600 temp file passed as `--input`
+/// and removed afterwards, so it never appears on a command line.
+pub fn run_helper_input(args: &[String], input: Option<&str>) -> Result<String, ElevError> {
+    let Some(text) = input else { return run_helper(args) };
+    let path = std::env::temp_dir().join(format!("control-panel-in-{}-{}", std::process::id(), stamp()));
+    write_private(&path, text).map_err(|e| ElevError::Failed(format!("geçici dosya yazılamadı: {e}")))?;
+    let mut full = args.to_vec();
+    full.extend(["--input".to_string(), path.to_string_lossy().into_owned()]);
+    let r = run_helper(&full);
+    let _ = std::fs::remove_file(&path);
+    r
+}
+
+fn stamp() -> u128 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
+}
+
+fn write_private(p: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut o = std::fs::OpenOptions::new();
+    o.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
+    o.open(p)?.write_all(text.as_bytes())
 }
 
 /// Same as [`run_helper`] with an explicit helper path.
@@ -86,7 +112,7 @@ fn platform_run(helper: &str, args: &[String]) -> Result<String, ElevError> {
 
 #[cfg(not(target_os = "linux"))]
 fn nonce() -> u128 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
+    stamp()
 }
 
 #[cfg(not(target_os = "linux"))]

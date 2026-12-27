@@ -12,10 +12,11 @@
 //! Firewall tab (every installed firewall and its zones) and the listening-ports tab.
 
 use crate::app::{App, Detail};
-use crate::pages::View;
+use crate::pages::{View, install};
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::analysis::Exposure;
+use cp_core::action::choices::LOG_DENIED;
+use cp_core::action::{Action, Priv};
 use cp_core::model::{Feature, Firewall};
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
@@ -43,10 +44,11 @@ fn firewall(app: &mut App, fw: &Firewall, ui: &mut Ui) {
             ui.label(title(&fw.name, 15.0));
             chip(ui, state, c);
             ui.label(dim(&fw.summary));
-            if !fw.log_denied.is_empty() {
-                ui.label(faint(format!("engellenenleri kaydet: {}", fw.log_denied)));
-            }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| power(app, fw, ui));
         });
+        if fw.name == "firewalld" && fw.installed && fw.active {
+            log_denied(app, fw, ui);
+        }
         for z in &fw.zones {
             ui.add_space(6.0);
             egui::CollapsingHeader::new(
@@ -57,6 +59,75 @@ fn firewall(app: &mut App, fw: &Firewall, ui: &mut Ui) {
             .default_open(z.default)
             .show(ui, |ui| zone(app, fw, z, ui));
         }
+    });
+}
+
+/// Catalog id of a firewall that can be installed with one click.
+fn tool_id(fw: &Firewall) -> Option<&'static str> {
+    match fw.name.as_str() {
+        "firewalld" => Some("firewalld"),
+        "ufw" | "UFW" => Some("ufw"),
+        _ => None,
+    }
+}
+
+/// On/off switch (or install button) for a firewall.
+fn power(app: &mut App, fw: &Firewall, ui: &mut Ui) {
+    if !fw.installed {
+        if let Some(id) = tool_id(fw) {
+            install::for_tool(app, ui, id);
+        }
+        return;
+    }
+    let tip = if fw.active {
+        "Güvenlik duvarını kapat"
+    } else {
+        "Güvenlik duvarını aç (açılışta da başlar)"
+    };
+    if switch(ui, fw.active, true).on_hover_text(tip).clicked() {
+        let on = !fw.active;
+        let body = if on {
+            format!(
+                "{} açılacak ve açılışta otomatik başlayacak. Varsayılan bölge kuralları uygulanır.",
+                fw.name
+            )
+        } else {
+            format!("{} kapatılacak: bilgisayarınızdaki bütün dinleyen portlar ağa açık kalır.", fw.name)
+        };
+        let a = Action::admin(
+            Priv::Firewall { on },
+            format!("{} {}", fw.name, if on { "açıldı" } else { "kapatıldı" }),
+        );
+        app.request(
+            a,
+            format!("Güvenlik duvarı — {}", if on { "aç" } else { "kapat" }),
+            body,
+            if on { "Aç" } else { "Kapat" },
+        );
+    }
+    ui.label(faint(if fw.active { "açık" } else { "kapalı" }));
+}
+
+/// firewalld: log rejected packets (makes port scans visible to the threat analysis).
+fn log_denied(app: &mut App, fw: &Firewall, ui: &mut Ui) {
+    let labels = ["hepsi", "tekil (unicast)", "yayın", "çoklu yayın", "kapalı"];
+    let mut v = if fw.log_denied.is_empty() { "off".to_string() } else { fw.log_denied.clone() };
+    ui.horizontal(|ui| {
+        ui.label(icon(ic::NOTE_PENCIL, 14.0, DIM));
+        ui.label(dim("Engellenen bağlantıları kaydet").size(12.5));
+        if choice(ui, "log-denied", &mut v, LOG_DENIED, &labels) {
+            let a = Action::admin(
+                Priv::LogDenied { value: v.clone() },
+                format!("Engellenen bağlantı kaydı: {v}"),
+            );
+            app.request(
+                a,
+                "Engellenen bağlantı kaydı".into(),
+                format!("firewalld --set-log-denied={v}"),
+                "Uygula",
+            );
+        }
+        ui.label(faint("port taramalarını tespit etmek için \"hepsi\" önerilir").size(11.5));
     });
 }
 
@@ -85,64 +156,4 @@ fn zone(app: &mut App, fw: &Firewall, z: &cp_core::model::Zone, ui: &mut Ui) {
             }
         },
     );
-}
-
-pub fn ports(app: &mut App, v: &View, ui: &mut Ui) {
-    let ex = &v.a.exposure;
-    let open = ex.iter().filter(|e| e.port.public && e.allowed).count();
-    section(
-        ui,
-        ic::PLUGS,
-        "Dinleyen portlar",
-        &format!("{} port · {open} tanesi dışarıdan erişilebilir", ex.len()),
-    );
-    if ex.is_empty() {
-        return empty(ui, "Dinleyen port yok.");
-    }
-    let cols: &[Col] =
-        &[("Erişim", 130.0), ("Port", 90.0), ("Adres", 170.0), ("Program", 160.0), ("Güvenlik duvarı", 0.0)];
-    let spec = TableSpec::new("ports", cols, 520.0);
-    let clicked = table(
-        ui,
-        &spec,
-        &mut app.filters.sort,
-        ex.iter().collect(),
-        |e, c| match c {
-            0 => format!("{}{}", e.port.public, e.allowed),
-            1 => format!("{:05}", e.port.port),
-            2 => e.port.addr.clone(),
-            3 => e.port.process.clone(),
-            _ => e.via.clone(),
-        },
-        |ui, c, e| match c {
-            0 => {
-                let (l, col) = exposure_label(e);
-                chip(ui, l, col);
-            }
-            1 => {
-                ui.label(strong(format!("{}/{}", e.port.port, e.port.proto), 13.0));
-            }
-            2 => mono(ui, &e.port.addr),
-            3 => cell(ui, &e.port.process),
-            _ => cell_dim(ui, &e.via),
-        },
-    );
-    if let Some(e) = clicked {
-        let (l, col) = exposure_label(e);
-        let d = Detail::new(format!("Port {}/{}", e.port.port, e.port.proto), ic::PLUGS, col)
-            .field("Durum", l)
-            .field("Adres", &e.port.addr)
-            .field("Program", &e.port.process)
-            .field("PID", &e.port.pid)
-            .field("Güvenlik duvarı", &e.via);
-        app.open(d);
-    }
-}
-
-fn exposure_label(e: &Exposure) -> (&'static str, egui::Color32) {
-    match (e.port.public, e.allowed) {
-        (true, true) => ("DIŞARI AÇIK", RED),
-        (true, false) => ("ENGELLİ", GREEN),
-        _ => ("YEREL", FAINT),
-    }
 }

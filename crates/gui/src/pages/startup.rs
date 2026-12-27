@@ -13,12 +13,13 @@
 
 use super::count_line;
 use crate::app::{App, Detail, Job};
+use crate::forms::{Modal, tasks::StartupForm};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::action::Action;
 use cp_core::model::{Scope, StartupItem};
 use cp_core::text::num;
-use eframe::egui::{self, Sense, Ui};
+use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
 
 pub fn page(app: &mut App, ui: &mut Ui) {
@@ -26,21 +27,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     if app.manage.startup.is_none() && !busy {
         app.jobs.refresh(Job::Startup);
     }
-    page_header(
-        ui,
-        ic::ROCKET_LAUNCH,
-        "Başlangıç Uygulamaları",
-        "oturum açıldığında otomatik çalışan programlar",
-        |ui| {
-            if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked()
-            {
-                app.jobs.refresh(Job::Startup);
-            }
-            if busy {
-                ui.spinner();
-            }
-        },
-    );
+    header(app, ui, busy);
     let items = app.manage.startup.clone().unwrap_or_default();
     let on = items.iter().filter(|i| i.enabled).count();
     let tiles = [
@@ -63,8 +50,30 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         }
     }
     if let Some(a) = req {
-        app.request(a, String::new(), String::new(), "Uygula");
+        let body = match &a {
+            Action::StartupDelete { id } => format!(
+                "{id} kaldırılacak. Sistem kaydıysa silinmez, yalnızca sizin oturumunuz için kapatılır."
+            ),
+            _ => String::new(),
+        };
+        app.request(a, "Başlangıç kaydını kaldır".into(), body, "Kaldır");
     }
+}
+
+fn header(app: &mut App, ui: &mut Ui, busy: bool) {
+    let sub = "oturum açıldığında otomatik çalışan programlar";
+    page_header(ui, ic::ROCKET_LAUNCH, "Başlangıç Uygulamaları", sub, |ui| {
+        if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked() {
+            app.jobs.refresh(Job::Startup);
+        }
+        if busy {
+            ui.spinner();
+        }
+        let tip = "Oturum açılınca çalışacak program ekle";
+        if action_button(ui, ic::PLUS, "Yeni", VIOLET).on_hover_text(tip).clicked() {
+            app.dialog(Modal::Startup(StartupForm::new()));
+        }
+    });
 }
 
 fn note(ui: &mut Ui) {
@@ -83,7 +92,7 @@ fn note(ui: &mut Ui) {
 
 fn row(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
     let mut req = None;
-    let r = card_frame().inner_margin(egui::Margin::symmetric(14, 10)).show(ui, |ui| {
+    card_frame().inner_margin(egui::Margin::symmetric(14, 10)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             let c = if it.enabled { GREEN } else { FAINT };
@@ -113,19 +122,31 @@ fn row(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
                 );
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if switch(ui, it.enabled, true)
-                    .on_hover_text(if it.enabled { "Kapat" } else { "Aç" })
-                    .clicked()
-                {
-                    req = Some(Action::Startup { id: it.id.clone(), enable: !it.enabled });
-                }
-                ui.label(dim(if it.enabled { "açık" } else { "kapalı" }).size(12.0));
+                req = controls(app, ui, it)
             });
         });
     });
-    if r.response.interact(Sense::click()).clicked() {
+    req
+}
+
+/// Detail / delete / edit buttons and the on-off switch of one entry.
+fn controls(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
+    let mut req = None;
+    if icon_button(ui, ic::INFO, "Ayrıntı", DIM, true).clicked() {
         app.open(detail(it));
     }
+    if icon_button(ui, ic::TRASH, "Kaldır", RED, true).clicked() {
+        req = Some(Action::StartupDelete { id: it.id.clone() });
+    }
+    let editable = it.scope == Scope::User || cfg!(target_os = "linux");
+    if icon_button(ui, ic::PENCIL_SIMPLE, "Düzenle", ACCENT, editable).clicked() {
+        app.dialog(Modal::Startup(StartupForm::edit(it)));
+    }
+    ui.add_space(8.0);
+    if switch(ui, it.enabled, true).on_hover_text(if it.enabled { "Kapat" } else { "Aç" }).clicked() {
+        req = Some(Action::Startup { id: it.id.clone(), enable: !it.enabled });
+    }
+    ui.label(dim(if it.enabled { "açık" } else { "kapalı" }).size(12.0));
     req
 }
 

@@ -11,121 +11,94 @@
 
 //! Management actions, strict argument validation and helper command-line encoding.
 
+pub mod catalog;
+pub mod choices;
+pub mod install;
+mod ops;
+mod privileged;
+mod privileged_parse;
 mod validate;
 
-pub use validate::{valid_container_ref, valid_unit_name};
+pub use ops::{ContainerOp, UnitOp};
+pub use privileged::{FileKind, Priv, Proto, UserOp};
+pub use privileged_parse::USAGE;
+pub use validate::*;
 
-use crate::model::Scope;
-
-/// Service-manager operation on a unit.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum UnitOp {
-    Start,
-    Stop,
-    Restart,
-    Enable,
-    Disable,
-}
-
-/// Docker container operation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ContainerOp {
-    Start,
-    Stop,
-    Restart,
-    Pause,
-    Unpause,
-    Remove,
-}
+use crate::model::{ContainerSpec, CronEntry, Scope, StartupItem};
 
 /// A state-changing request coming from the GUI.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Action {
-    Unit { scope: Scope, op: UnitOp, name: String },
-    Startup { id: String, enable: bool },
-    Container { op: ContainerOp, id: String },
-    ImageRemove { id: String },
+    Unit {
+        scope: Scope,
+        op: UnitOp,
+        name: String,
+    },
+    Startup {
+        id: String,
+        enable: bool,
+    },
+    /// Create (`original` empty) or replace a startup entry of the current user.
+    StartupSave {
+        item: StartupItem,
+        original: String,
+    },
+    StartupDelete {
+        id: String,
+    },
+    Container {
+        op: ContainerOp,
+        id: String,
+    },
+    ContainerRun {
+        spec: ContainerSpec,
+    },
+    ImageRemove {
+        id: String,
+    },
+    ImagePull {
+        image: String,
+    },
+    /// Replace (`old` set) or add a line of the current user's crontab; `new` empty deletes.
+    CronSave {
+        old: Option<CronEntry>,
+        new: Option<CronEntry>,
+    },
+    /// Add/remove a key in the current user's `authorized_keys`.
+    OwnKey {
+        add: bool,
+        line: String,
+    },
+    /// Stop a process (as the user when possible, through the helper otherwise).
+    Kill {
+        pid: u32,
+        comm: String,
+    },
+    Install {
+        tool: String,
+    },
+    /// Anything else that needs administrator rights; `input` is sent through a private temp file.
+    Admin {
+        req: Priv,
+        input: Option<String>,
+        label: String,
+    },
 }
 
-impl UnitOp {
-    pub const ALL: [UnitOp; 5] =
-        [UnitOp::Start, UnitOp::Stop, UnitOp::Restart, UnitOp::Enable, UnitOp::Disable];
-
-    /// Keyword used on the helper command line.
-    pub fn keyword(self) -> &'static str {
-        match self {
-            UnitOp::Start => "start",
-            UnitOp::Stop => "stop",
-            UnitOp::Restart => "restart",
-            UnitOp::Enable => "enable",
-            UnitOp::Disable => "disable",
-        }
+impl Action {
+    pub fn admin(req: Priv, label: impl Into<String>) -> Action {
+        Action::Admin { req, input: None, label: label.into() }
     }
 
-    pub fn parse(s: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|o| o.keyword() == s)
-    }
-
-    /// Turkish verb for confirmations and toasts.
-    pub fn label(self) -> &'static str {
-        match self {
-            UnitOp::Start => "Başlat",
-            UnitOp::Stop => "Durdur",
-            UnitOp::Restart => "Yeniden başlat",
-            UnitOp::Enable => "Açılışta başlat",
-            UnitOp::Disable => "Açılışta başlatma",
-        }
-    }
-
-    /// Operations that may break something and need confirmation.
-    pub fn is_disruptive(self) -> bool {
-        matches!(self, UnitOp::Stop | UnitOp::Disable | UnitOp::Restart)
-    }
-}
-
-impl ContainerOp {
-    pub fn keyword(self) -> &'static str {
-        match self {
-            ContainerOp::Start => "start",
-            ContainerOp::Stop => "stop",
-            ContainerOp::Restart => "restart",
-            ContainerOp::Pause => "pause",
-            ContainerOp::Unpause => "unpause",
-            ContainerOp::Remove => "rm",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            ContainerOp::Start => "Başlat",
-            ContainerOp::Stop => "Durdur",
-            ContainerOp::Restart => "Yeniden başlat",
-            ContainerOp::Pause => "Duraklat",
-            ContainerOp::Unpause => "Devam ettir",
-            ContainerOp::Remove => "Sil",
-        }
-    }
-}
-
-/// Encode a system-scope unit action as helper arguments: `unit <op> <name>`.
-pub fn helper_args(op: UnitOp, name: &str) -> Option<Vec<String>> {
-    valid_unit_name(name).then(|| vec!["unit".into(), op.keyword().into(), name.into()])
-}
-
-/// Decode helper arguments back into a validated system-scope unit action.
-pub fn parse_helper_args(args: &[String]) -> Result<(UnitOp, String), String> {
-    match args {
-        [cmd, op, name] if cmd == "unit" => {
-            let op = UnitOp::parse(op).ok_or_else(|| format!("bilinmeyen işlem: {op}"))?;
-            if !valid_unit_name(name) {
-                return Err(format!("geçersiz birim adı: {name}"));
-            }
-            Ok((op, name.clone()))
-        }
-        _ => Err("kullanım: unit <start|stop|restart|enable|disable> <ad>".into()),
+    pub fn admin_with(req: Priv, input: String, label: impl Into<String>) -> Action {
+        Action::Admin { req, input: Some(input), label: label.into() }
     }
 }
 
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "privileged_tests.rs"]
+mod privileged_tests;

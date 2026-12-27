@@ -63,6 +63,44 @@ pub fn system_items(_: &[Account]) -> Vec<StartupItem> {
     items()
 }
 
+fn plist(label: &str, command: &str, enabled: bool) -> String {
+    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \
+         \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict>\n\
+         <key>Label</key><string>{}</string>\n<key>ProgramArguments</key><array><string>/bin/sh</string>\
+         <string>-c</string><string>{}</string></array>\n<key>RunAtLoad</key><{enabled}/>\n</dict></plist>\n",
+        esc(label),
+        esc(command.trim())
+    )
+}
+
+/// Write `~/Library/LaunchAgents/<label>.plist` (loaded at the next login).
+pub fn save(it: &StartupItem, original: &str) -> Result<String, String> {
+    let label = if original.is_empty() {
+        format!("local.securitymanager.{}", cp_core::edit::files::slug(&it.name))
+    } else {
+        original.to_string()
+    };
+    if !valid_unit_name(&label) {
+        return Err(format!("geçersiz kayıt: {label}"));
+    }
+    let path = crate::paths::home().join("Library/LaunchAgents").join(format!("{label}.plist"));
+    fsx::write_atomic(&path, &plist(&label, &it.command, it.enabled)).map_err(|e| e.to_string())?;
+    Ok(format!("{} kaydedildi ({label})", it.name.trim()))
+}
+
+pub fn delete(id: &str) -> Result<String, String> {
+    let path = crate::paths::home().join("Library/LaunchAgents").join(format!("{id}.plist"));
+    if !valid_unit_name(id) || !path.is_file() {
+        toggle(id, false)?;
+        return Ok(format!("{id}: sistem kaydı sizin için kapatıldı"));
+    }
+    let _ = run_user("launchctl", &["bootout", &format!("{}/{id}", gui_domain())]);
+    std::fs::remove_file(&path).map_err(|e| e.to_string())?;
+    Ok(format!("{id} silindi"))
+}
+
 pub fn toggle(id: &str, enable: bool) -> Result<(), String> {
     if !valid_unit_name(id) {
         return Err(format!("geçersiz kayıt: {id}"));

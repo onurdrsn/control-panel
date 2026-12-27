@@ -1,0 +1,59 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*   File:    crates/core/src/action/install_tests.rs                         */
+/*   By:      onurdrsn <github.com/onurdrsn>                                  */
+/*   Created: 2026/12/27                                                      */
+/*   Project: control-panel                                                   */
+/*   Purpose: Tests for the package-manager command builder and the tool      */
+/*            catalog.                                                        */
+/*                                                                            */
+/* ************************************************************************** */
+
+//! Tests for the package-manager command builder and the tool catalog.
+
+use super::*;
+
+#[test]
+fn every_manager_is_non_interactive_and_cache_free() {
+    let s = |m| render(&install_steps(m, &["fail2ban"], "/tmp/cp-cache"));
+    assert_eq!(
+        s(Apt),
+        "DEBIAN_FRONTEND=noninteractive apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install \
+         -y -q --no-install-recommends fail2ban && DEBIAN_FRONTEND=noninteractive apt-get clean"
+    );
+    assert!(s(Dnf).contains("install -y") && s(Dnf).contains("keepcache=0"));
+    assert!(s(Yum).contains("-y") && s(Yum).contains("keepcache=0"));
+    assert!(s(Zypper).starts_with("zypper --non-interactive install --auto-agree-with-licenses"));
+    assert!(s(Zypper).ends_with("zypper --non-interactive clean"));
+    assert!(s(Pacman).contains("--noconfirm") && s(Pacman).contains("--cachedir /tmp/cp-cache"));
+    assert_eq!(s(Apk), "apk add --no-cache fail2ban");
+    assert!(s(Brew).starts_with("HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet fail2ban"));
+    assert!(s(Brew).ends_with("brew cleanup fail2ban"));
+    assert!(s(Winget).contains("--silent") && s(Winget).contains("--accept-package-agreements"));
+    assert!(s(Choco).contains("-y") && s(Choco).contains("--cache-location=/tmp/cp-cache"));
+}
+
+#[test]
+fn packages_follow_the_distribution() {
+    let a = tool("auditd").unwrap();
+    assert_eq!(a.packages_for(Apt), Some(&["auditd"][..]));
+    assert_eq!(a.packages_for(Zypper), Some(&["audit"][..]));
+    assert_eq!(a.packages_for(Brew), None);
+    assert_eq!(tool_for_unit("clamd.service").map(|t| t.id), Some("clamav"));
+    assert!(tool("rm -rf").is_none());
+}
+
+#[test]
+fn root_requirements() {
+    assert!(Apt.needs_root() && Zypper.needs_root() && Choco.needs_root());
+    assert!(!Brew.needs_root() && !Winget.needs_root());
+    assert!(PkgManager::ALL.iter().all(|m| !m.binary().is_empty()));
+}
+
+#[test]
+fn catalog_ids_are_safe_words() {
+    for t in TOOLS {
+        assert!(crate::action::valid_word(t.id), "{}", t.id);
+        assert!(!t.packages.is_empty());
+    }
+}

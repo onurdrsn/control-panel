@@ -13,10 +13,12 @@
 
 use super::count_line;
 use crate::app::{App, Detail, Job};
+use crate::forms::Modal;
+use crate::forms::create::{PullForm, RunForm};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::action::{Action, ContainerOp};
-use cp_core::model::{Container, ContainerStats, Image};
+use cp_core::model::{Container, ContainerStats};
 use cp_core::text::num;
 use cp_platform::docker::{Snapshot, short_id};
 use eframe::egui::{self, Ui};
@@ -28,18 +30,13 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         app.jobs.refresh(Job::Docker);
     }
     let snap = app.manage.docker.clone().unwrap_or_default();
-    let sub =
-        if snap.available { format!("Docker Engine {}", snap.version) } else { "konteyner yönetimi".into() };
-    page_header(ui, ic::CUBE, "Docker", &sub, |ui| {
-        if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked() {
-            app.jobs.refresh(Job::Docker);
-        }
-        if busy {
-            ui.spinner();
-        }
-    });
+    header(app, ui, &snap, busy);
     if app.manage.docker.is_some() && !snap.available {
-        return hero(ui, ic::CUBE, FAINT, "Docker kullanılamıyor", &snap.error);
+        hero(ui, ic::CUBE, FAINT, "Docker kullanılamıyor", &snap.error);
+        if cp_platform::exec::which("docker").is_none() {
+            ui.vertical_centered(|ui| super::install::for_tool(app, ui, "docker"));
+        }
+        return;
     }
     kpis(ui, &snap);
     ui.add_space(10.0);
@@ -55,13 +52,28 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     }
     ui.add_space(12.0);
     section(ui, ic::STACK, "İmajlar", &format!("{} imaj", snap.images.len()));
-    if let Some(img) = images(app, ui, &snap.images) {
-        let body = format!(
-            "{}:{} imajı silinecek. Kullanan konteyner varsa işlem başarısız olur.",
-            img.repository, img.tag
-        );
-        app.request(Action::ImageRemove { id: img.id.clone() }, "İmajı sil".into(), body, "Sil");
-    }
+    super::images::images(app, ui, &snap.images);
+}
+
+fn header(app: &mut App, ui: &mut Ui, snap: &Snapshot, busy: bool) {
+    let sub =
+        if snap.available { format!("Docker Engine {}", snap.version) } else { "konteyner yönetimi".into() };
+    page_header(ui, ic::CUBE, "Docker", &sub, |ui| {
+        if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked() {
+            app.jobs.refresh(Job::Docker);
+        }
+        if busy {
+            ui.spinner();
+        }
+        if snap.available {
+            if action_button(ui, ic::PLUS, "Yeni konteyner", TEAL).clicked() {
+                app.dialog(Modal::Run(RunForm::new("")));
+            }
+            if ui.button(format!("{} İmaj indir", ic::CLOUD_ARROW_DOWN)).clicked() {
+                app.dialog(Modal::Pull(PullForm::default()));
+            }
+        }
+    });
 }
 
 fn kpis(ui: &mut Ui, s: &Snapshot) {
@@ -212,41 +224,6 @@ fn confirm(app: &mut App, a: Action, name: String) {
     let title = format!("{} — {name}", op.label());
     let yes = op.label();
     app.request(a, title, body, yes);
-}
-
-fn images(app: &mut App, ui: &mut Ui, imgs: &[Image]) -> Option<Image> {
-    if imgs.is_empty() {
-        empty(ui, "İmaj yok.");
-        return None;
-    }
-    let cols: &[Col] =
-        &[("Depo", 300.0), ("Etiket", 140.0), ("Boyut", 100.0), ("Oluşturulma", 200.0), ("", 0.0)];
-    let spec = TableSpec::new("images", cols, 300.0);
-    let mut del = None;
-    table(
-        ui,
-        &spec,
-        &mut app.filters.sort,
-        imgs.iter().collect(),
-        |i, c| match c {
-            0 => i.repository.clone(),
-            1 => i.tag.clone(),
-            2 => i.size.clone(),
-            _ => i.created.clone(),
-        },
-        |ui, c, i| match c {
-            0 => mono(ui, &i.repository),
-            1 => cell(ui, &i.tag),
-            2 => cell_dim(ui, &i.size),
-            3 => cell_dim(ui, &i.created),
-            _ => {
-                if icon_button(ui, ic::TRASH, "İmajı sil", RED, true).clicked() {
-                    del = Some(i.clone());
-                }
-            }
-        },
-    );
-    del
 }
 
 fn logs_panel(app: &mut App, ui: &mut Ui) {

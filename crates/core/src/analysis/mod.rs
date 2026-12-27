@@ -26,7 +26,7 @@ mod findings_helpers {
 }
 
 pub use brute::group as brute_groups;
-pub use exposure::{exposure, port_allowed};
+pub use exposure::{FwChange, close_plan, exposure, port_allowed};
 pub use keys::{KeyInfo, key_info};
 pub use types::*;
 

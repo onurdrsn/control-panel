@@ -1,4 +1,6 @@
-# Control Panel
+# Security Manager
+
+*(repository / binary name: `control-panel`)*
 
 A fast, native **security monitoring and system management** desktop application written in Rust.
 It answers *"who did what on this machine?"*, detects attacks, and lets you **manage** the system —
@@ -14,13 +16,18 @@ services, startup applications, scheduled jobs and Docker — from one window.
 | **Threat analysis** | Brute-force sources, SYN flood / DDoS indicators, port-scan and RST counters, suspicious processes (deleted binaries, temp dirs), kernel events, AppArmor/SELinux denials, promiscuous interfaces |
 | **Live network** | 2-second sampler: TCP states, traffic, CPU/RAM, busiest remote peers, per-interface throughput — no privileges needed |
 | **Who did what** | `sudo` commands **kept separate** from ordinary terminal commands, sessions & logins, failed authentication, watched-file changes, `/etc` history (etckeeper), AIDE integrity, package history |
-| **Services** | Every systemd unit (system and user): start, stop, restart, enable/disable at boot — Windows services and macOS launchd jobs on those platforms |
-| **Startup apps** | XDG autostart / Windows Run keys & Startup folder / macOS LaunchAgents — switch each entry on or off, reversibly |
-| **Scheduled jobs** | System and user crontabs, cron.d and periodic directories, at jobs, systemd timers, Windows Task Scheduler |
-| **Docker** | Containers (start, stop, restart, pause, resume, remove), live CPU/memory, logs, `inspect`, images (remove) |
-| **Security settings** | sudoers rules with **NOPASSWD** detection, admins, AppArmor/SELinux profiles, firewalld/ufw/nftables zones, exposed ports, accounts, SSH server settings and authorized keys, kernel sysctl hardening, platform security |
+| **Services** | Every systemd unit (system and user): start, stop, restart, enable/disable (also "now and at boot"); socket-activated units shown as *ready on socket*; a detail window per service (properties, unit file, journal); create a new service, edit an override drop-in, delete custom units |
+| **Startup apps** | XDG autostart / Windows Run keys & Startup folder / macOS LaunchAgents — add, edit, remove, switch on/off |
+| **Scheduled jobs** | System and user crontabs, cron.d and periodic directories, at jobs, systemd timers — add / edit / delete jobs in your crontab and in `/etc/cron.d` with presets and a human-readable schedule |
+| **Docker** | Containers (start, stop, restart, pause, resume, remove, **run new** with ports/env/volumes), live CPU/memory, logs, images (**pull**, run, remove) |
+| **Security settings** | sudoers rules (**add / edit / delete** with live preview, raw editor, `visudo` validation and automatic rollback), accounts (create, lock, unlock, grant/revoke admin, password, delete), AppArmor profiles (enforce ↔ complain), firewall on/off and denied-packet logging, **close / open a listening port** or stop the service behind it, SSH server options and authorized keys (add / remove), kernel sysctl values, kernel lockdown — every setting has the control its type needs (switch, segmented choice) |
+| **One-click install** | Missing tools (fail2ban, auditd, firewalld/ufw, AppArmor, AIDE, ClamAV, USBGuard, rkhunter, Docker…) install with the system's own package manager — apt, dnf, yum, zypper, pacman, apk, Homebrew, winget, Chocolatey — non-interactive (`-y` / `--noconfirm` / `--non-interactive`…) and without keeping a package cache |
+| **Location** | Remote addresses (live peers, brute-force sources, logins, failed logins) show country / city / network from free services (ipwho.is → ipinfo.io → geojs.io, cached on disk); click for a map (CARTO dark / OpenStreetMap tiles) with a pin |
 
-Disruptive actions (stop, disable, restart, remove) always ask for confirmation first.
+Disruptive actions (stop, disable, close, delete, kill) always ask for confirmation first. Every privileged change
+goes through a small root helper that accepts only a fixed, re-validated vocabulary; file contents and passwords
+travel in a private temporary file, never on a command line, and edited system files are backed up to
+`/var/lib/control-panel/backup`.
 
 ## Install
 
@@ -33,12 +40,12 @@ make install        # build (release) → install → clean
 `make install` builds the optimised binaries, then:
 
 * copies the GUI to **`~/.local/bin/control-panel`**,
-* adds **Control Panel** to *Show Apps* / the application menu (desktop entry + icons),
+* adds **Security Manager** to *Show Apps* / the dock (desktop entry `io.github.onurdrsn.SecurityManager` + icons in every size),
 * installs the bundled fonts to the user font directory,
 * installs the privileged helper root-owned to `/usr/local/libexec/control-panel/` with a polkit policy (asks for `sudo` once),
 * runs `cargo clean`.
 
-macOS: the same command creates `~/Applications/Control Panel.app` (Launchpad/Spotlight).
+macOS: the same command creates `~/Applications/Security Manager.app` (Launchpad/Spotlight).
 Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` — installs to `~\.local\bin`,
 adds a Start Menu shortcut and the fonts.
 
@@ -92,7 +99,7 @@ Project layout — details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
 ```
 crates/core       pure model, parsers, analysis, action validation (no I/O, fully unit-tested)
 crates/platform   OS layer: collectors, service/startup/docker management, elevation, live sampler
-crates/helper     minimal privileged helper (collect, validated unit actions)
+crates/helper     minimal privileged helper (collect + a fixed vocabulary of validated admin actions)
 crates/gui        egui/eframe desktop application
 tools/norm        42-style norm checker (cp-norm)
 packaging         desktop entry, polkit policy, macOS bundle metadata

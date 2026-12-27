@@ -11,12 +11,14 @@
 
 //! Security-relevant services: protection, remote access and network exposure — with controls.
 
-use crate::app::{App, Detail};
+use crate::app::App;
+use crate::forms::{Modal, unit_view::UnitView};
 use crate::pages::View;
+use crate::pages::install;
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::action::{Action, UnitOp};
-use cp_core::model::{Scope, Service, ServiceCategory};
+use cp_core::model::{Scope, Service, ServiceCategory, Unit};
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
 
@@ -36,84 +38,107 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
         }
         section(ui, glyph, name, sub);
         for s in list {
-            if let Some(a) = row(app, ui, s) {
-                req = Some((a, s.clone()));
+            if let Some(op) = row(app, ui, s) {
+                req = Some((op, s.clone()));
             }
         }
         ui.add_space(8.0);
     }
     ui.label(faint(
-        "Değişikliklerin bu listeye yansıması için raporu yenileyin (F5). Tüm servisler için: \
-        Yönetim › Servisler.",
+        "Bir servise tıklayınca ayrıntı, unit dosyası ve günlükleri açılır. Tüm servisler: Yönetim › Servisler.",
     ));
-    if let Some((a, s)) = req {
-        let op = match &a {
-            Action::Unit { op, .. } => *op,
-            _ => return,
-        };
+    if let Some((op, s)) = req {
         let body = format!(
-            "{} ({}) için \"{}\" işlemi uygulanacak. Yönetici şifresi istenecek.",
+            "{} ({}) için \"{}\" uygulanacak. Yönetici şifresi istenecek.",
             s.title,
             s.unit,
             op.label()
         );
+        let a = Action::Unit { scope: Scope::System, op, name: s.unit.clone() };
         app.request(a, format!("{} — {}", op.label(), s.title), body, op.label());
     }
 }
 
-fn row(app: &mut App, ui: &mut Ui, s: &Service) -> Option<Action> {
+/// The service as a unit, for the detail window.
+pub fn as_unit(s: &Service) -> Unit {
+    Unit {
+        name: s.unit.clone(),
+        description: s.title.clone(),
+        kind: "service".into(),
+        load: "loaded".into(),
+        active: s.active.clone(),
+        file_state: s.enabled.clone(),
+        scope: Scope::System,
+        trigger: s.trigger.clone(),
+        ..Default::default()
+    }
+}
+
+/// Status chip: running, ready on a socket, stopped, failed.
+pub fn status(ui: &mut Ui, s: &Service) {
+    if s.is_on_demand() {
+        chip(ui, "SOKETLE HAZIR", TEAL)
+            .on_hover_text(format!("Şu an çalışmıyor; {} etkin, ilk istekte başlar.", s.trigger));
+    } else {
+        state_chip(ui, &s.active);
+    }
+}
+
+fn color(s: &Service) -> egui::Color32 {
+    match () {
+        _ if !s.installed => FAINT,
+        _ if s.is_running() => GREEN,
+        _ if s.is_on_demand() => TEAL,
+        _ if s.active == "failed" => RED,
+        _ => AMBER,
+    }
+}
+
+fn row(app: &mut App, ui: &mut Ui, s: &Service) -> Option<UnitOp> {
     let mut req = None;
-    let running = s.active == "active";
+    let on = s.is_running() || s.is_on_demand();
     let enabled = s.enabled == "enabled";
-    let act = |op| Some(Action::Unit { scope: Scope::System, op, name: s.unit.clone() });
-    let r = card_frame().inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
+    card_frame().inner_margin(egui::Margin::symmetric(14, 8)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            dot(
-                ui,
-                if !s.installed {
-                    FAINT
-                } else if running {
-                    GREEN
-                } else {
-                    AMBER
-                },
-            );
-            ui.label(title(&s.title, 13.5));
+            dot(ui, color(s));
+            let name = ui.add(egui::Label::new(title(&s.title, 13.5)).sense(egui::Sense::click()));
+            let more = s.installed
+                && icon_button(ui, ic::ARROW_SQUARE_OUT, "Ayrıntı, unit dosyası ve günlükler", ACCENT, true)
+                    .clicked();
+            if s.installed && (name.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() || more) {
+                app.dialog(Modal::Unit(UnitView::new(as_unit(s))));
+            }
             ui.label(egui::RichText::new(&s.unit).monospace().size(11.5).color(FAINT));
             ui.label(dim(&s.description).size(12.0));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if !s.installed {
-                    chip(ui, "KURULU DEĞİL", FAINT);
+                    install::for_unit(app, ui, &s.unit);
                     return;
                 }
-                if switch(ui, enabled, matches!(s.enabled.as_str(), "enabled" | "disabled" | "manual"))
-                    .on_hover_text("Açılışta başlat")
-                    .clicked()
-                {
-                    req = act(if enabled { UnitOp::Disable } else { UnitOp::Enable });
+                let toggleable =
+                    matches!(s.enabled.as_str(), "enabled" | "disabled" | "manual" | "auto" | "demand");
+                let tip = if on && enabled {
+                    "Kapat: şimdi durdur ve açılışta başlatma"
+                } else {
+                    "Aç: şimdi başlat ve açılışta başlat"
+                };
+                if switch(ui, on && enabled, toggleable).on_hover_text(tip).clicked() {
+                    req = Some(if on && enabled { UnitOp::DisableNow } else { UnitOp::EnableNow });
                 }
-                ui.label(faint("açılışta"));
-                if icon_button(ui, ic::STOP, "Durdur", RED, running).clicked() {
-                    req = act(UnitOp::Stop);
+                ui.label(faint(if enabled { "açılışta açık" } else { "açılışta kapalı" }));
+                if icon_button(ui, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER, s.is_running()).clicked() {
+                    req = Some(UnitOp::Restart);
                 }
-                if icon_button(ui, ic::PLAY, "Başlat", GREEN, !running).clicked() {
-                    req = act(UnitOp::Start);
+                if icon_button(ui, ic::STOP, "Şimdilik durdur", RED, s.is_running()).clicked() {
+                    req = Some(UnitOp::Stop);
                 }
-                state_chip(ui, &s.active);
+                if icon_button(ui, ic::PLAY, "Şimdilik başlat", GREEN, !s.is_running()).clicked() {
+                    req = Some(UnitOp::Start);
+                }
+                status(ui, s);
             });
         });
     });
-    if r.response.interact(egui::Sense::click()).clicked() {
-        app.open(detail(s));
-    }
     req
-}
-
-fn detail(s: &Service) -> Detail {
-    Detail::new(&s.title, ic::GEAR_SIX, if s.active == "active" { GREEN } else { DIM })
-        .field("Birim", &s.unit)
-        .field("Açıklama", &s.description)
-        .field("Durum", &s.active)
-        .field("Açılış", &s.enabled)
 }

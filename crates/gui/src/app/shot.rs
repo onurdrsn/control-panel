@@ -18,28 +18,46 @@ use std::sync::{Arc, Mutex};
 
 type Slot = Arc<Mutex<Option<Arc<ColorImage>>>>;
 
-const STEPS: &[(Page, Option<SecTab>, &str)] = &[
-    (Page::Overview, None, "01-overview"),
-    (Page::Threats, None, "02-threats"),
-    (Page::Live, None, "03-live"),
-    (Page::Sudo, None, "04-sudo"),
-    (Page::Terminal, None, "05-terminal"),
-    (Page::Sessions, None, "06-sessions"),
-    (Page::Changes, None, "07-changes"),
-    (Page::Packages, None, "08-packages"),
-    (Page::Services, None, "09-services"),
-    (Page::Startup, None, "10-startup"),
-    (Page::Schedule, None, "11-schedule"),
-    (Page::Docker, None, "12-docker"),
-    (Page::Security, Some(SecTab::Privileges), "13-sec-privileges"),
-    (Page::Security, Some(SecTab::Access), "14-sec-access"),
-    (Page::Security, Some(SecTab::Firewall), "15-sec-firewall"),
-    (Page::Security, Some(SecTab::Services), "16-sec-services"),
-    (Page::Security, Some(SecTab::Ports), "17-sec-ports"),
-    (Page::Security, Some(SecTab::Accounts), "18-sec-accounts"),
-    (Page::Security, Some(SecTab::Ssh), "19-sec-ssh"),
-    (Page::Security, Some(SecTab::Kernel), "20-sec-kernel"),
-    (Page::Security, Some(SecTab::System), "21-sec-system"),
+/// Dialog opened over the page for a tour step (to capture the editors too).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Demo {
+    None,
+    Sudo,
+    Unit,
+    Map,
+    Cron,
+    Run,
+    User,
+}
+
+const STEPS: &[(Page, Option<SecTab>, &str, Demo)] = &[
+    (Page::Overview, None, "01-overview", Demo::None),
+    (Page::Threats, None, "02-threats", Demo::None),
+    (Page::Live, None, "03-live", Demo::None),
+    (Page::Sudo, None, "04-sudo", Demo::None),
+    (Page::Terminal, None, "05-terminal", Demo::None),
+    (Page::Sessions, None, "06-sessions", Demo::None),
+    (Page::Changes, None, "07-changes", Demo::None),
+    (Page::Packages, None, "08-packages", Demo::None),
+    (Page::Services, None, "09-services", Demo::None),
+    (Page::Startup, None, "10-startup", Demo::None),
+    (Page::Schedule, None, "11-schedule", Demo::None),
+    (Page::Docker, None, "12-docker", Demo::None),
+    (Page::Security, Some(SecTab::Privileges), "13-sec-privileges", Demo::None),
+    (Page::Security, Some(SecTab::Access), "14-sec-access", Demo::None),
+    (Page::Security, Some(SecTab::Firewall), "15-sec-firewall", Demo::None),
+    (Page::Security, Some(SecTab::Services), "16-sec-services", Demo::None),
+    (Page::Security, Some(SecTab::Ports), "17-sec-ports", Demo::None),
+    (Page::Security, Some(SecTab::Accounts), "18-sec-accounts", Demo::None),
+    (Page::Security, Some(SecTab::Ssh), "19-sec-ssh", Demo::None),
+    (Page::Security, Some(SecTab::Kernel), "20-sec-kernel", Demo::None),
+    (Page::Security, Some(SecTab::System), "21-sec-system", Demo::None),
+    (Page::Security, Some(SecTab::Privileges), "22-dlg-sudo", Demo::Sudo),
+    (Page::Services, None, "23-dlg-service", Demo::Unit),
+    (Page::Live, None, "24-dlg-map", Demo::Map),
+    (Page::Schedule, None, "25-dlg-cron", Demo::Cron),
+    (Page::Docker, None, "26-dlg-run", Demo::Run),
+    (Page::Security, Some(SecTab::Accounts), "27-dlg-user", Demo::User),
 ];
 
 pub struct Shot {
@@ -57,8 +75,8 @@ impl Shot {
         Some(Shot { dir, slot: Slot::default(), i: only, wait: 0, pending: false })
     }
 
-    /// Advance the tour; returns the page that must be shown this frame.
-    pub fn step(&mut self, ctx: &egui::Context, ready: bool) -> Option<(Page, Option<SecTab>)> {
+    /// Advance the tour; returns the page (and dialog) that must be shown this frame.
+    pub fn step(&mut self, ctx: &egui::Context, ready: bool) -> Option<(Page, Option<SecTab>, Demo)> {
         ctx.request_repaint();
         if !ready || self.i >= STEPS.len() {
             return None;
@@ -74,7 +92,9 @@ impl Shot {
         }
         if !self.pending {
             self.wait += 1;
-            if self.wait > 40 {
+            // Dialogs load data (service details, map tiles) in the background: give them time.
+            let frames = if STEPS[self.i].3 == Demo::None { 40 } else { 240 };
+            if self.wait > frames {
                 self.pending = true;
                 let (slot, c) = (self.slot.clone(), ctx.clone());
                 let cb = egui::ScreenshotCallback::new(move |img| {
@@ -86,8 +106,52 @@ impl Shot {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(cb));
             }
         }
-        let (p, t, _) = STEPS[self.i];
-        Some((p, t))
+        let (p, t, _, d) = STEPS[self.i];
+        Some((p, t, if self.wait == 1 { d } else { Demo::None }))
+    }
+}
+
+impl super::App {
+    /// Open the sample dialog of a tour step (realistic data from this machine where possible).
+    pub(super) fn demo(&mut self, d: Demo) {
+        use crate::forms::{Modal, create, files, map, people, tasks, unit_view};
+        let me = cp_platform::paths::user_name();
+        let m = match d {
+            Demo::None => return,
+            Demo::Sudo => {
+                let mut f = files::SudoForm::add("50-local", "", true);
+                (f.draft.who, f.draft.commands) = (me, "/usr/bin/systemctl restart nginx".into());
+                Modal::Sudo(f)
+            }
+            Demo::Unit => {
+                let units = self.manage.units.get(&cp_core::model::Scope::System);
+                let pick = |n: &str| units.and_then(|v| v.iter().find(|u| u.name == n)).cloned();
+                let u = pick("libvirtd.service").or_else(|| pick("sshd.service")).unwrap_or_default();
+                Modal::Unit(unit_view::UnitView::new(u))
+            }
+            Demo::Map => Modal::Map(map::MapView::new(sample_geo())),
+            Demo::Cron => Modal::Cron(tasks::CronForm::new(tasks::CronTarget::Own, &me)),
+            Demo::Run => Modal::Run(create::RunForm::new("nginx:alpine")),
+            Demo::User => Modal::User(people::UserForm::default()),
+        };
+        self.modal = Some(m);
+    }
+}
+
+/// A public resolver's documented location (no network needed to open the map).
+fn sample_geo() -> cp_core::model::Geo {
+    cp_core::model::Geo {
+        ip: "1.1.1.1".into(),
+        country: "Australia".into(),
+        country_code: "AU".into(),
+        region: "Queensland".into(),
+        city: "Brisbane".into(),
+        lat: -27.4679,
+        lon: 153.0281,
+        org: "Cloudflare, Inc.".into(),
+        asn: "AS13335".into(),
+        kind: "hosting".into(),
+        source: "örnek".into(),
     }
 }
 

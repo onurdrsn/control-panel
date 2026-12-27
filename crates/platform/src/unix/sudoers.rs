@@ -30,9 +30,10 @@ pub fn collect() -> (Vec<SudoRule>, Vec<FileInfo>) {
             continue;
         }
         let dir = f.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
-        let (r, includes) = parse(&f.to_string_lossy(), &dir, &fsx::read(&f));
+        let text = fsx::read(&f);
+        let (r, includes) = parse(&f.to_string_lossy(), &dir, &text);
         rules.extend(r);
-        files.push(file_info(&f));
+        files.push(FileInfo { content: text, ..file_info(&f) });
         for inc in includes.into_iter().rev() {
             if inc.dir {
                 let mut v: Vec<PathBuf> = fsx::entries(&inc.path)

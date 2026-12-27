@@ -132,7 +132,7 @@ impl App {
         );
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
-            ui.label(strong("CONTROL PANEL", 14.0));
+            ui.label(strong("SECURITY MANAGER", 14.0));
             let host = self
                 .report
                 .as_ref()

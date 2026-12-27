@@ -84,6 +84,50 @@ pub fn system_items(_: &[Account]) -> Vec<StartupItem> {
     items()
 }
 
+fn reg(args: &[&str]) -> Result<(), String> {
+    let o = output(command("reg", args, false), TIMEOUT);
+    if o.ok { Ok(()) } else { Err(o.stderr.trim().to_string()) }
+}
+
+/// Add or update a value under the current user's Run key.
+pub fn save(it: &StartupItem, original: &str) -> Result<String, String> {
+    let name = it.name.trim();
+    if name.contains(['"', '|', '\\']) {
+        return Err("Ad tırnak, | veya \\ içeremez".into());
+    }
+    let key = format!("HKCU\\{RUN}");
+    if !original.is_empty() {
+        let (hive, sub, old) = parse_id(original)?;
+        if hive != "HKCU" || sub != "Run" {
+            return Err("Yalnızca kendi Run kayıtlarınız düzenlenebilir".into());
+        }
+        if old != name {
+            reg(&["delete", &key, "/v", old, "/f"])?;
+        }
+    }
+    reg(&["add", &key, "/v", name, "/t", "REG_SZ", "/d", it.command.trim(), "/f"])?;
+    Ok(format!("{name} kaydedildi"))
+}
+
+pub fn delete(id: &str) -> Result<String, String> {
+    let (hive, sub, name) = parse_id(id)?;
+    match (hive, sub) {
+        ("HKCU", "Run") => {
+            reg(&["delete", &format!("HKCU\\{RUN}"), "/v", name, "/f"]).map(|_| format!("{name} silindi"))
+        }
+        ("HKCU", "StartupFolder") => {
+            let dir =
+                folders().into_iter().find(|(h, _)| *h == "HKCU").map(|(_, d)| d).ok_or("klasör yok")?;
+            std::fs::remove_file(dir.join(name)).map_err(|e| e.to_string())?;
+            Ok(format!("{name} silindi"))
+        }
+        _ => {
+            toggle(id, false)?;
+            Ok(format!("{name}: sistem kaydı kapatıldı (silmek yönetici yetkisi ister)"))
+        }
+    }
+}
+
 /// Parse and validate an item id: `HIVE|Run|Run32|StartupFolder|value name`.
 fn parse_id(id: &str) -> Result<(&str, &str, &str), String> {
     let mut p = id.splitn(3, '|');

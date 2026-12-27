@@ -14,7 +14,7 @@
 use super::ps;
 use crate::exec::{TIMEOUT, command, output};
 use cp_core::action::UnitOp;
-use cp_core::model::{Scope, Unit};
+use cp_core::model::{Scope, Unit, UnitDetail};
 
 pub fn list(scope: Scope) -> Result<Vec<Unit>, String> {
     if scope == Scope::User {
@@ -40,8 +40,39 @@ pub fn list(scope: Scope) -> Result<Vec<Unit>, String> {
                 m => m.to_lowercase(),
             },
             scope: Scope::System,
+            trigger: String::new(),
         })
         .collect())
+}
+
+/// Service configuration and state as reported by `sc.exe`.
+pub fn detail(_: Scope, name: &str) -> Result<UnitDetail, String> {
+    let rows = ps::json(&format!(
+        "Get-CimInstance Win32_Service -Filter \"Name='{}'\" | Select-Object DisplayName, Description, State, \
+         StartMode, ProcessId, PathName, StartName",
+        name.replace('\'', "")
+    ));
+    let r = rows.first().ok_or_else(|| format!("{name} bulunamadı"))?;
+    let labels = [
+        ("DisplayName", "Görünen ad"),
+        ("Description", "Açıklama"),
+        ("State", "Durum"),
+        ("StartMode", "Başlangıç türü"),
+        ("ProcessId", "Süreç (PID)"),
+        ("StartName", "Çalıştığı hesap"),
+        ("PathName", "Komut"),
+    ];
+    let props =
+        labels.iter().map(|(k, l)| (l.to_string(), ps::s(r, k))).filter(|(_, v)| !v.is_empty()).collect();
+    let qc = output(command("sc.exe", &["qc", name], false), TIMEOUT);
+    Ok(UnitDetail {
+        name: name.to_string(),
+        props,
+        file: qc.stdout,
+        logs: "Windows servis günlükleri Olay Görüntüleyici > Windows Günlükleri > Sistem altındadır.".into(),
+        path: ps::s(r, "PathName"),
+        dropin: String::new(),
+    })
 }
 
 pub fn user_action(_: UnitOp, _: &str) -> Result<String, String> {
@@ -63,6 +94,14 @@ pub fn root_action(op: UnitOp, name: &str) -> Result<String, String> {
         }
         UnitOp::Enable => sc(&["config", name, "start=", "auto"]),
         UnitOp::Disable => sc(&["config", name, "start=", "disabled"]),
+        UnitOp::EnableNow => {
+            sc(&["config", name, "start=", "auto"]);
+            sc(&["start", name])
+        }
+        UnitOp::DisableNow => {
+            sc(&["stop", name]);
+            sc(&["config", name, "start=", "disabled"])
+        }
     };
     if o.ok {
         Ok(format!("{name}: {} tamamlandı", op.label()))

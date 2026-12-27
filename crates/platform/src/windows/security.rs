@@ -120,6 +120,7 @@ fn services() -> Vec<Service> {
                 category: *category,
                 description: description.to_string(),
                 installed: f.is_some(),
+                trigger: String::new(),
                 active: if status == "4" || status == "Running" {
                     "active".into()
                 } else {

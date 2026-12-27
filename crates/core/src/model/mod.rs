@@ -13,6 +13,7 @@
 
 mod activity;
 mod enums;
+mod geo;
 mod manage;
 mod report;
 mod security;
@@ -20,6 +21,7 @@ mod threats;
 
 pub use activity::*;
 pub use enums::*;
+pub use geo::*;
 pub use manage::*;
 pub use report::*;
 pub use security::*;

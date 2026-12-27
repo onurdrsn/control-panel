@@ -11,8 +11,9 @@
 
 //! Background work: every slow or privileged call runs on a thread and reports back by message.
 
-use cp_core::action::{Action, ContainerOp};
-use cp_core::model::{CronEntry, Report, Scope, StartupItem, Timer, Unit};
+use super::geo::TileKey;
+use cp_core::action::Action;
+use cp_core::model::{CronEntry, Geo, Report, Scope, StartupItem, Timer, Unit, UnitDetail};
 use cp_platform::docker::{self, Snapshot};
 use cp_platform::manage::{schedule, startup, units};
 use eframe::egui;
@@ -27,6 +28,9 @@ pub enum Msg {
     Docker(Box<Snapshot>),
     UserSchedule(Vec<CronEntry>, Vec<Timer>),
     Logs(String, Result<String, String>),
+    UnitDetail(String, Result<UnitDetail, String>),
+    Geo(HashMap<String, Geo>),
+    Tile(TileKey, Option<Vec<u8>>),
     Done { ok: bool, text: String, then: Option<Job> },
 }
 
@@ -40,6 +44,9 @@ pub enum Job {
     Schedule,
     Logs,
     Action,
+    Detail,
+    Geo,
+    Tile,
 }
 
 pub struct Jobs {
@@ -93,7 +100,7 @@ impl Jobs {
             Job::Schedule => {
                 self.spawn(j, || Msg::UserSchedule(schedule::user_cron(), schedule::user_timers()))
             }
-            Job::Report | Job::Logs | Job::Action => {}
+            Job::Report | Job::Logs | Job::Action | Job::Detail | Job::Geo | Job::Tile => {}
         }
     }
 
@@ -104,55 +111,21 @@ impl Jobs {
         });
     }
 
+    pub fn unit_detail(&mut self, scope: Scope, name: String) {
+        self.spawn(Job::Detail, move || {
+            let r = units::detail(scope, &name);
+            Msg::UnitDetail(name, r)
+        });
+    }
+
     /// Execute a validated management action, then refresh the affected list.
     pub fn run(&mut self, a: Action) {
         self.spawn(Job::Action, move || {
-            let (res, then) = execute(a);
+            let (res, then) = super::exec::execute(a);
             match res {
                 Ok(text) => Msg::Done { ok: true, text, then: Some(then) },
                 Err(text) => Msg::Done { ok: false, text, then: Some(then) },
             }
         });
-    }
-}
-
-fn execute(a: Action) -> (Result<String, String>, Job) {
-    match a {
-        Action::Unit { scope, op, name } => (units::act(scope, op, &name), Job::Units(scope)),
-        Action::Startup { id, enable } => {
-            let r = startup::toggle(&id, enable)
-                .map(|_| format!("{id}: {}", if enable { "açıldı" } else { "kapatıldı" }));
-            (r, Job::Startup)
-        }
-        Action::Container { op, id } => (docker::act(op, &id), Job::Docker),
-        Action::ImageRemove { id } => (docker::remove_image(&id), Job::Docker),
-    }
-}
-
-/// Whether an action needs a confirmation dialog first.
-pub fn needs_confirm(a: &Action) -> bool {
-    match a {
-        Action::Unit { op, .. } => op.is_disruptive(),
-        Action::Startup { .. } => false,
-        Action::Container { op, .. } => {
-            matches!(op, ContainerOp::Stop | ContainerOp::Restart | ContainerOp::Remove)
-        }
-        Action::ImageRemove { .. } => true,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use cp_core::action::UnitOp;
-
-    #[test]
-    fn disruptive_actions_are_confirmed() {
-        let u = |op| Action::Unit { scope: Scope::System, op, name: "x.service".into() };
-        assert!(needs_confirm(&u(UnitOp::Stop)) && needs_confirm(&u(UnitOp::Disable)));
-        assert!(!needs_confirm(&u(UnitOp::Start)));
-        assert!(!needs_confirm(&Action::Startup { id: "a.desktop".into(), enable: false }));
-        assert!(needs_confirm(&Action::ImageRemove { id: "abc".into() }));
-        assert!(!needs_confirm(&Action::Container { op: ContainerOp::Unpause, id: "web".into() }));
     }
 }

@@ -53,6 +53,32 @@ enum, so the helper cannot be turned into a general command runner. On Windows t
 live in the temp directory, carry the `control-panel-` prefix and must not exist yet (created with
 `create_new`), which blocks symlink and overwrite tricks.
 
+### Changes (add / edit / delete)
+
+Every write is a typed request, `cp_core::action::Priv` (sudoers file, cron.d file, unit or drop-in,
+sysctl, sshd option, firewall port, account, AppArmor mode, package install, …). The GUI validates it
+with the same functions the helper uses (`cp_core::action::validate`, `cp_core::edit`) and shows the
+problems in the form before anything runs; the helper parses and validates it again.
+
+* Arguments travel as `admin <op> <args…>`; free text (file contents, passwords) travels in a
+  `control-panel-in-*` file created `0600` with `create_new`. The helper accepts it only if it is a
+  regular file in the temp directory, at most 512 KB and owned by the polkit caller (`PKEXEC_UID`).
+* sudoers files are checked with `visudo -cf` before they replace the old file; sshd changes with
+  `sshd -t`; sysctl changes roll back when `sysctl -w` fails. The old file is restored on any error.
+* The caller's own account cannot be deleted, locked or demoted, and system accounts (uid < 1000) are
+  never touched.
+* Package installs use the detected manager with its non-interactive and no-cache flags
+  (`cp_core::action::install`).
+
+The forms live in `crates/gui/src/forms` (one `Modal` at a time); `app/exec.rs` turns an `Action`
+into a background job and decides which actions ask for confirmation first.
+
+### Geolocation
+
+Remote addresses (public ones only; private, loopback and CGNAT ranges are never sent) are looked up
+with free, keyless services in order: ipwho.is, ipinfo.io, get.geojs.io. Results and OpenStreetMap
+tiles are cached under `~/.cache/control-panel`. Requests carry a generic User-Agent.
+
 ## Threads
 
 * **Report job** – collects the full report through the helper (Linux collects sources in parallel

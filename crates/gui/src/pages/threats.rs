@@ -11,7 +11,7 @@
 
 //! Attack analysis: verdict cards, brute-force sources, TCP counters, processes, kernel and MAC events.
 
-use super::{View, topic_icon};
+use super::{View, controls, geo, topic_icon};
 use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
@@ -29,7 +29,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         format!("{bad} gösterge dikkat istiyor")
     };
     page_header(ui, ic::SIREN, "Tehdit Analizi", &sub, |_| {});
-    verdicts(v, ui);
+    verdicts(app, v, ui);
     ui.add_space(14.0);
     section(ui, ic::KEY, "Kaba kuvvet kaynakları", "başarısız girişler kaynağa göre gruplanmış");
     brute(app, v, ui);
@@ -52,7 +52,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     denials(app, v, ui);
 }
 
-fn verdicts(v: &View, ui: &mut Ui) {
+fn verdicts(app: &mut App, v: &View, ui: &mut Ui) {
     let w = kpi_width(ui, 3);
     for row in v.a.verdicts.chunks(3) {
         ui.horizontal(|ui| {
@@ -70,6 +70,10 @@ fn verdicts(v: &View, ui: &mut Ui) {
                     });
                     ui.label(egui::RichText::new(&x.headline).family(semibold()).color(c));
                     ui.add(egui::Label::new(dim(&x.detail).size(12.0)).wrap());
+                    if controls::has_control(x.topic) {
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| controls::control(app, v, ui, x.topic));
+                    }
                 });
             }
         });
@@ -82,16 +86,29 @@ fn brute(app: &mut App, v: &View, ui: &mut Ui) {
     if t.brute.is_empty() {
         return empty(ui, "Başarısız giriş kaynağı yok.");
     }
+    app.locate(t.brute.iter().filter(|b| b.remote).map(|b| b.source.as_str()));
     let cols: &[Col] = &[
-        ("Kaynak", 200.0),
-        ("Servis", 140.0),
+        ("Kaynak", 170.0),
+        ("Konum", 230.0),
+        ("Servis", 120.0),
         ("Deneme", 80.0),
         ("Kullanıcılar", 220.0),
         ("İlk", 130.0),
         ("Son", 0.0),
     ];
     let spec = TableSpec::new("brute", cols, 260.0);
-    let clicked = table(ui, &spec, &mut app.filters.sort, t.brute.iter().collect(), key_brute, draw_brute);
+    let mut map = None;
+    let geos = &app.geo;
+    let clicked =
+        table(ui, &spec, &mut app.filters.sort, t.brute.iter().collect(), key_brute, |ui, c, b| match c {
+            1 if b.remote => map = map.take().or(geo::cell(ui, geos, &b.source)),
+            1 => cell_dim(ui, "yerel"),
+            0 => draw_brute(ui, 0, b),
+            _ => draw_brute(ui, c - 1, b),
+        });
+    if let Some(g) = map {
+        return geo::show_map(app, g);
+    }
     if let Some(b) = clicked {
         let d = Detail::new(format!("Kaynak: {}", b.source), ic::KEY, AMBER)
             .field("Servis", &b.service)
@@ -119,6 +136,14 @@ fn suspicious(app: &mut App, v: &View, ui: &mut Ui) {
             });
             mono(ui, &p.exe);
         });
+        let comm: String =
+            p.exe.rsplit('/').next().unwrap_or("").split(' ').next().unwrap_or("").chars().take(15).collect();
+        if ui.small_button(egui::RichText::new(format!("{} Sonlandır", ic::X_CIRCLE)).color(RED)).clicked() {
+            let a = cp_core::action::Action::Kill { pid: p.pid, comm: comm.clone() };
+            let body =
+                format!("{} (PID {}) sonlandırılacak. Önce TERM, 3 sn sonra KILL gönderilir.", p.exe, p.pid);
+            app.request(a, format!("Sonlandır — PID {}", p.pid), body, "Sonlandır");
+        }
         if ui.small_button(format!("{} Ayrıntı", ic::INFO)).clicked() {
             app.open(
                 Detail::new(&p.exe, ic::BUG, RED)
@@ -234,10 +259,11 @@ fn denials(app: &mut App, v: &View, ui: &mut Ui) {
 fn key_brute(b: &BruteGroup, c: usize) -> String {
     match c {
         0 => b.source.clone(),
-        1 => b.service.clone(),
-        2 => format!("{:08}", b.count),
-        3 => b.users.join(","),
-        4 => b.first.clone(),
+        1 => String::new(),
+        2 => b.service.clone(),
+        3 => format!("{:08}", b.count),
+        4 => b.users.join(","),
+        5 => b.first.clone(),
         _ => b.last.clone(),
     }
 }

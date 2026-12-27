@@ -37,16 +37,11 @@ fn container_refs() {
 }
 
 #[test]
-fn helper_args_roundtrip() {
-    let a = helper_args(UnitOp::Restart, "nginx.service").unwrap();
-    assert_eq!(a, ["unit", "restart", "nginx.service"]);
-    assert_eq!(parse_helper_args(&a).unwrap(), (UnitOp::Restart, "nginx.service".to_string()));
-}
-
-#[test]
-fn helper_args_reject_bad_input() {
-    assert!(helper_args(UnitOp::Stop, "--all").is_none());
-    let bad = |v: &[&str]| parse_helper_args(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+fn unit_requests_roundtrip() {
+    let p = Priv::Unit { op: UnitOp::Restart, name: "nginx.service".into() };
+    assert_eq!(p.args(), ["unit", "restart", "nginx.service"]);
+    assert_eq!(Priv::parse(&p.args()), Ok(p));
+    let bad = |v: &[&str]| Priv::parse(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>());
     assert!(bad(&["unit", "kill", "a.service"]).is_err());
     assert!(bad(&["unit", "stop", "-x"]).is_err());
     assert!(bad(&["unit", "stop"]).is_err());
@@ -57,6 +52,7 @@ fn op_keywords_parse_back() {
     for op in UnitOp::ALL {
         assert_eq!(UnitOp::parse(op.keyword()), Some(op));
     }
-    assert!(UnitOp::Stop.is_disruptive());
+    assert!(UnitOp::Stop.is_disruptive() && UnitOp::DisableNow.is_disruptive());
+    assert_eq!(UnitOp::EnableNow.systemctl_args(), ["enable", "--now"]);
     assert!(!UnitOp::Start.is_disruptive());
 }

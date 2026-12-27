@@ -11,7 +11,7 @@
 
 //! Overview: score, protection layers, key figures, findings and an activity timeline.
 
-use super::{View, topic_icon};
+use super::{View, controls, topic_icon};
 use crate::app::{App, Page, nav};
 use crate::theme::*;
 use crate::widgets::*;
@@ -111,7 +111,18 @@ fn layers(app: &mut App, v: &View, ui: &mut Ui) {
     for row in v.a.layers.chunks(per_row) {
         ui.horizontal(|ui| {
             for l in row {
-                if layer_tile(ui, w, l).clicked() {
+                let ctl = controls::has_control(l.topic);
+                let r = layer_tile(ui, w, l, if ctl { 150.0 } else { 0.0 });
+                if ctl {
+                    let area = egui::Rect::from_min_max(
+                        r.rect.right_top() - Vec2::new(178.0, 0.0),
+                        r.rect.right_bottom() - Vec2::new(28.0, 0.0),
+                    );
+                    let layout = egui::Layout::right_to_left(egui::Align::Center);
+                    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area).layout(layout));
+                    controls::control(app, v, &mut child, l.topic);
+                }
+                if r.clicked() {
                     let (p, t) = nav::resolve(l.target);
                     app.go(p, t);
                 }
@@ -120,7 +131,7 @@ fn layers(app: &mut App, v: &View, ui: &mut Ui) {
     }
 }
 
-fn layer_tile(ui: &mut Ui, w: f32, l: &cp_core::analysis::Layer) -> egui::Response {
+fn layer_tile(ui: &mut Ui, w: f32, l: &cp_core::analysis::Layer, reserve: f32) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 62.0), Sense::click());
     let c = sev_color(l.sev);
     let p = ui.painter();
@@ -135,7 +146,7 @@ fn layer_tile(ui: &mut Ui, w: f32, l: &cp_core::analysis::Layer) -> egui::Respon
     p.rect_filled(tile, CornerRadius::same(10), c.gamma_multiply(0.14));
     p.text(tile.center(), egui::Align2::CENTER_CENTER, topic_icon(l.topic), font(18.0, fill()), c);
     p.text(rect.min + Vec2::new(60.0, 13.0), egui::Align2::LEFT_TOP, l.name, font(13.0, semibold()), STRONG);
-    let val = cp_core::text::short(&l.value, ((w - 90.0) / 6.5) as usize);
+    let val = cp_core::text::short(&l.value, ((w - 90.0 - reserve) / 6.5).max(8.0) as usize);
     p.text(rect.min + Vec2::new(60.0, 33.0), egui::Align2::LEFT_TOP, val, font(12.0, medium()), c);
     p.circle_filled(rect.right_center() - Vec2::new(16.0, 0.0), 4.0, c);
     if resp.hovered() {

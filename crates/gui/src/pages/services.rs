@@ -12,7 +12,8 @@
 //! Service manager: list every unit and start/stop/restart/enable/disable it.
 
 use super::{count_line, fill_height};
-use crate::app::{App, Detail, Job};
+use crate::app::{App, Job};
+use crate::forms::{Modal, create::ServiceForm, unit_view::UnitView};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::action::{Action, UnitOp};
@@ -64,6 +65,12 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         if busy {
             ui.spinner();
         }
+        if scope == Scope::System
+            && cfg!(target_os = "linux")
+            && action_button(ui, ic::PLUS, "Yeni servis", ACCENT).clicked()
+        {
+            app.dialog(Modal::Service(ServiceForm::new()));
+        }
     });
     if has_user_scope() {
         let items = [
@@ -92,7 +99,7 @@ fn keep(u: &Unit, s: Show) -> bool {
     match s {
         Show::All => true,
         Show::Running => u.is_running(),
-        Show::Stopped => !u.is_running() && !u.is_failed(),
+        Show::Stopped => !u.is_running() && !u.is_failed() && !u.is_on_demand(),
         Show::Failed => u.is_failed(),
         Show::Enabled => u.is_enabled(),
     }
@@ -140,7 +147,9 @@ fn toggleable(u: &Unit) -> bool {
 }
 
 fn unit_color(u: &Unit) -> eframe::egui::Color32 {
-    if u.is_running() {
+    if u.is_on_demand() {
+        TEAL
+    } else if u.is_running() {
         GREEN
     } else if u.is_failed() {
         RED
@@ -168,7 +177,14 @@ fn draw_unit(ui: &mut Ui, c: usize, u: &Unit) -> Option<UnitOp> {
             mono(ui, &u.name);
         }
         1 => {
-            state_chip(ui, &u.active);
+            if u.is_on_demand() {
+                chip(ui, "SOKETLE HAZIR", TEAL).on_hover_text(format!(
+                    "Şu an çalışmıyor; {} etkin, ilk istekte otomatik başlar.",
+                    u.trigger
+                ));
+            } else {
+                state_chip(ui, &u.active);
+            }
         }
         2 => {
             let r = switch(ui, u.is_enabled(), toggleable(u));
@@ -204,26 +220,9 @@ fn unit_table(app: &mut App, ui: &mut Ui, rows: Vec<&Unit>) -> Option<(Action, U
         }
     });
     if let Some(u) = clicked {
-        app.open(detail(u));
+        app.dialog(Modal::Unit(UnitView::new(u.clone())));
     }
     req
-}
-
-fn detail(u: &Unit) -> Detail {
-    let c = if u.is_running() {
-        GREEN
-    } else if u.is_failed() {
-        RED
-    } else {
-        DIM
-    };
-    Detail::new(&u.name, ic::GEAR_SIX, c)
-        .field("Açıklama", &u.description)
-        .field("Tür", &u.kind)
-        .field("Kapsam", if u.scope == Scope::User { "kullanıcı" } else { "sistem" })
-        .field("Yüklü", &u.load)
-        .field("Etkin", format!("{} ({})", u.active, u.sub))
-        .field("Açılış", &u.file_state)
 }
 
 fn ask(app: &mut App, a: Action, u: &Unit) {

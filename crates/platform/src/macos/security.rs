@@ -107,6 +107,7 @@ fn services() -> Vec<Service> {
                 category: *category,
                 description: description.to_string(),
                 installed: !p.is_empty(),
+                trigger: String::new(),
                 active: if p.contains("state = running") { "active".into() } else { "inactive".into() },
                 enabled: if disabled.iter().any(|d| d == label) {
                     "disabled".into()

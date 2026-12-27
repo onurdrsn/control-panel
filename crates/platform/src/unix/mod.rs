@@ -28,6 +28,7 @@ pub fn file_info(p: &Path) -> FileInfo {
         mode: m.as_ref().map(|m| format!("{:o}", m.permissions().mode() & 0o7777)).unwrap_or_default(),
         owner: m.as_ref().map(|m| format!("{}:{}", m.uid(), m.gid())).unwrap_or_default(),
         modified: m.as_ref().map(|m| fmt_epoch(m.mtime())).unwrap_or_default(),
+        content: String::new(),
     }
 }
 

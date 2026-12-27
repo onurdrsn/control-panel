@@ -11,7 +11,7 @@
 
 //! Who is logged in, login history and failed authentication attempts.
 
-use super::{View, count_line};
+use super::{View, count_line, geo};
 use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
@@ -104,8 +104,10 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
         return empty(ui, "Bu aralıkta giriş yok.");
     }
     let cols: &[Col] =
-        &[("Başlangıç", 140.0), ("Kullanıcı", 110.0), ("Terminal", 90.0), ("Kaynak", 180.0), ("Bitiş", 0.0)];
+        &[("Başlangıç", 140.0), ("Kullanıcı", 110.0), ("Terminal", 90.0), ("Kaynak", 380.0), ("Bitiş", 0.0)];
     let spec = TableSpec::new("logins", cols, 300.0);
+    app.locate(l.iter().map(|x| x.host.as_str()));
+    let (geos, mut map) = (&app.geo, None);
     let clicked = table(
         ui,
         &spec,
@@ -127,20 +129,31 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
                 cell(ui, &x.user);
             }
             2 => cell_dim(ui, &x.tty),
-            3 => mono(ui, if x.host.is_empty() { "yerel" } else { &x.host }),
+            3 => {
+                mono(ui, if x.host.is_empty() { "yerel" } else { &x.host });
+                if !x.host.is_empty() {
+                    map = map.take().or(geo::cell(ui, geos, &x.host));
+                }
+            }
             _ => cell_dim(ui, &x.end),
         },
     );
-    if let Some(x) = clicked {
-        let d = Detail::new(format!("{} girişi", x.user), ic::SIGN_IN, ACCENT)
-            .field("Kullanıcı", &x.user)
-            .field("Terminal", &x.tty)
-            .field("Kaynak", &x.host)
-            .field("Başlangıç", &x.start)
-            .field("Bitiş", &x.end)
-            .field("Tür", if x.reboot { "yeniden başlatma" } else { "oturum" });
-        app.open(d);
+    if let Some(g) = map {
+        return geo::show_map(app, g);
     }
+    if let Some(x) = clicked {
+        app.open(login_detail(x));
+    }
+}
+
+fn login_detail(x: &Login) -> Detail {
+    Detail::new(format!("{} girişi", x.user), ic::SIGN_IN, ACCENT)
+        .field("Kullanıcı", &x.user)
+        .field("Terminal", &x.tty)
+        .field("Kaynak", &x.host)
+        .field("Başlangıç", &x.start)
+        .field("Bitiş", &x.end)
+        .field("Tür", if x.reboot { "yeniden başlatma" } else { "oturum" })
 }
 
 fn failures(app: &mut App, f: &[AuthFail], ui: &mut Ui) {
@@ -153,8 +166,10 @@ fn failures(app: &mut App, f: &[AuthFail], ui: &mut Ui) {
         f.iter().rev().filter(|x| matches(&q, &[&x.user, &x.service, &x.rhost, &x.message])).collect();
     count_line(ui, rows.len(), f.len());
     let cols: &[Col] =
-        &[("Zaman", 130.0), ("Servis", 120.0), ("Kullanıcı", 120.0), ("Kaynak", 160.0), ("Mesaj", 0.0)];
+        &[("Zaman", 130.0), ("Servis", 120.0), ("Kullanıcı", 120.0), ("Kaynak", 360.0), ("Mesaj", 0.0)];
     let spec = TableSpec::new("failures", cols, 340.0);
+    app.locate(rows.iter().map(|x| x.rhost.as_str()));
+    let (geos, mut map) = (&app.geo, None);
     let clicked = table(
         ui,
         &spec,
@@ -171,10 +186,18 @@ fn failures(app: &mut App, f: &[AuthFail], ui: &mut Ui) {
             0 => cell_dim(ui, &rel(&x.time)),
             1 => cell(ui, &x.service),
             2 => cell(ui, &x.user),
-            3 => mono(ui, if x.rhost.is_empty() { &x.tty } else { &x.rhost }),
+            3 => {
+                mono(ui, if x.rhost.is_empty() { &x.tty } else { &x.rhost });
+                if !x.rhost.is_empty() {
+                    map = map.take().or(geo::cell(ui, geos, &x.rhost));
+                }
+            }
             _ => mono(ui, &x.message),
         },
     );
+    if let Some(g) = map {
+        return geo::show_map(app, g);
+    }
     if let Some(x) = clicked {
         let d = Detail::new(format!("{} · başarısız giriş", x.service), ic::USER_CIRCLE_MINUS, AMBER)
             .field("Zaman", &x.time)

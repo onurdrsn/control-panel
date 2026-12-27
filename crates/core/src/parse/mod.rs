@@ -16,6 +16,7 @@ pub mod authlog;
 pub mod cron;
 pub mod desktop;
 pub mod docker;
+pub mod geo;
 pub mod history;
 pub mod launchd;
 pub mod logins;
@@ -25,6 +26,7 @@ pub mod sshd;
 pub mod sudoers;
 pub mod sysctl;
 pub mod systemd;
+pub mod unit_detail;
 pub mod winreg;
 
 /// Split `key=value` lines (systemd, loginctl, os-release style) into pairs.

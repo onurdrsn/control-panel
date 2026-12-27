@@ -13,7 +13,12 @@
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+/// Desktop identity: matches the installed `io.github.onurdrsn.SecurityManager.desktop` and its icon,
+/// so docks and task bars show the right name and icon.
+pub const APP_ID: &str = "io.github.onurdrsn.SecurityManager";
+
 mod app;
+mod forms;
 mod pages;
 mod theme;
 mod widgets;
@@ -33,13 +38,17 @@ fn main() -> eframe::Result<()> {
         std::process::exit(1);
     }
     let viewport = egui::ViewportBuilder::default()
-        .with_title("Control Panel")
-        .with_app_id("control-panel")
+        .with_title("Security Manager")
+        .with_app_id(APP_ID)
         .with_inner_size([1480.0, 920.0])
         .with_min_inner_size([1100.0, 680.0])
         .with_icon(theme::window_icon());
     let options = eframe::NativeOptions { viewport, ..Default::default() };
-    eframe::run_native("Control Panel", options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, since)))))
+    eframe::run_native(
+        "Security Manager",
+        options,
+        Box::new(move |cc| Ok(Box::new(app::App::new(cc, since)))),
+    )
 }
 
 /// `Ok(since)` to start, `Err(exit code)` when the process should end right away.

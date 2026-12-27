@@ -11,9 +11,8 @@
 
 //! control-panel-helper: the only code that runs with administrator rights.
 //!
-//! It accepts exactly two commands and validates every argument with cp-core:
-//!   collect [--since "YYYY-MM-DD HH:MM:SS"] [--out FILE]
-//!   unit <start|stop|restart|enable|disable> <name> [--out FILE]
+//! It collects the security report, or runs one administrator action from the fixed
+//! vocabulary of `cp_core::action::Priv`, after validating every argument again.
 
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -27,7 +26,7 @@ fn main() -> ExitCode {
     let req = match cli::parse(&args) {
         Ok(r) => r,
         Err(e) => {
-            eprintln!("control-panel-helper: {e}\n{}", cli::USAGE);
+            eprintln!("control-panel-helper: {e}\n{}", cli::usage());
             return ExitCode::from(2);
         }
     };
@@ -51,10 +50,17 @@ fn execute(req: &Request) -> (bool, String) {
             Ok(r) => (true, serde_json::to_string(&r).unwrap_or_default()),
             Err(e) => (false, e),
         },
-        Command::Unit { op, name } => match cp_platform::manage::units::root_action(*op, name) {
-            Ok(m) => (true, m),
-            Err(e) => (false, e),
-        },
+        Command::Admin(p) => {
+            let input = match req.input.as_deref().map(cli::read_input).transpose() {
+                Ok(i) => i,
+                Err(e) => return (false, e),
+            };
+            let ctx = cp_platform::admin::Ctx { input, caller: cli::caller(&req.caller) };
+            match cp_platform::admin::run(p, &ctx) {
+                Ok(m) => (true, m),
+                Err(e) => (false, e),
+            }
+        }
     }
 }
 

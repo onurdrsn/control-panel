@@ -11,7 +11,7 @@
 
 //! PowerShell bridge: runs a script and decodes its `ConvertTo-Json` output.
 
-use crate::exec::{TIMEOUT, command, output};
+use crate::exec::{TIMEOUT, command, output, output_input};
 use serde_json::Value;
 
 /// Run a PowerShell script and return stdout.
@@ -27,6 +27,13 @@ pub fn script(code: &str) -> crate::exec::Output {
         ),
         TIMEOUT,
     )
+}
+
+/// Run a script with `input` on stdin (read with `[Console]::In.ReadToEnd()`), e.g. a password.
+pub fn script_input(code: &str, input: Option<&str>) -> crate::exec::Output {
+    let full = format!("$ProgressPreference='SilentlyContinue'; $ErrorActionPreference='Stop'; {code}");
+    let args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &full];
+    output_input(command("powershell", &args, false), input, TIMEOUT)
 }
 
 /// Run a script ending in `ConvertTo-Json` and always return an array.

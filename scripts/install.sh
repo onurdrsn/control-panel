@@ -49,15 +49,38 @@ install_fonts() {
     ok "yazı tipleri: $dir"
 }
 
+# Desktop identity: the window's app id, the .desktop file name and the icon name are the same,
+# which is how GNOME/KDE docks find the name ("Security Manager") and icon of the running window.
+APP_ID="io.github.onurdrsn.SecurityManager"
+
+# Whether GTK can load SVG icons (gdk-pixbuf loader, or a glycin-based gdk-pixbuf without a cache).
+svg_loader() {
+    local cache
+    cache="$(ls /usr/lib*/gdk-pixbuf-2.0/*/loaders.cache /usr/lib/*/gdk-pixbuf-2.0/*/loaders.cache 2>/dev/null | head -1 || true)"
+    [ -z "$cache" ] || grep -q 'image/svg' "$cache"
+}
+
 install_linux_desktop() {
-    install -d "$DATA/applications" "$DATA/icons/hicolor/scalable/apps" "$DATA/icons/hicolor/256x256/apps"
-    sed "s|@BINDIR@|$BINDIR|g" "$ROOT/packaging/linux/control-panel.desktop" >"$DATA/applications/control-panel.desktop"
-    chmod 0644 "$DATA/applications/control-panel.desktop"
-    install -m 0644 "$ROOT/assets/icons/control-panel.svg" "$DATA/icons/hicolor/scalable/apps/control-panel.svg"
-    install -m 0644 "$ROOT/assets/icons/control-panel.png" "$DATA/icons/hicolor/256x256/apps/control-panel.png"
+    local icons="$DATA/icons/hicolor"
+    install -d "$DATA/applications" "$icons/scalable/apps"
+    rm -f "$DATA/applications/control-panel.desktop" "$icons/scalable/apps/control-panel.svg" \
+        "$icons/256x256/apps/control-panel.png"
+    sed "s|@BINDIR@|$BINDIR|g" "$ROOT/packaging/linux/$APP_ID.desktop" >"$DATA/applications/$APP_ID.desktop"
+    chmod 0644 "$DATA/applications/$APP_ID.desktop"
+    # Bitmaps at every common size: docks never need to rasterise the SVG (some systems lack an
+    # SVG pixbuf loader, which leaves a blank dock icon). The SVG is added only when it can be read.
+    rm -f "$icons/scalable/apps/$APP_ID.svg"
+    if svg_loader; then
+        install -m 0644 "$ROOT/assets/icons/control-panel.svg" "$icons/scalable/apps/$APP_ID.svg"
+    fi
+    for s in 16 24 32 48 64 96 128 192 256 512; do
+        install -d "$icons/${s}x${s}/apps"
+        install -m 0644 "$ROOT/assets/icons/png/$s.png" "$icons/${s}x${s}/apps/$APP_ID.png"
+    done
+    touch "$icons"
     command -v update-desktop-database >/dev/null && update-desktop-database "$DATA/applications" || true
-    command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$DATA/icons/hicolor" || true
-    ok "uygulama menüsü: $DATA/applications/control-panel.desktop"
+    command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -f -t "$icons" || true
+    ok "uygulama menüsü: $DATA/applications/$APP_ID.desktop (Security Manager)"
 }
 
 install_linux_helper() {
@@ -69,7 +92,8 @@ install_linux_helper() {
 }
 
 install_macos_app() {
-    local app="$HOME/Applications/Control Panel.app"
+    local app="$HOME/Applications/Security Manager.app"
+    rm -rf "$HOME/Applications/Control Panel.app"
     local version
     version="$(sed -n 's/^version = "\(.*\)"/\1/p' "$ROOT/Cargo.toml" | head -1)"
     install -d "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -104,4 +128,4 @@ case "$OS" in
 esac
 clean
 case ":$PATH:" in *":$BINDIR:"*) ;; *) say "Not: $BINDIR PATH içinde değil; ~/.profile dosyanıza ekleyin." ;; esac
-ok "Kurulum bitti — uygulamalar menüsünden 'Control Panel' veya terminalden: control-panel"
+ok "Kurulum bitti — uygulamalar menüsünden 'Security Manager' veya terminalden: control-panel"

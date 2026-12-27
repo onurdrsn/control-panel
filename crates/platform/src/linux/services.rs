@@ -67,6 +67,9 @@ pub fn collect() -> Vec<Service> {
         vec!["show", "-p", "Id", "-p", "LoadState", "-p", "ActiveState", "-p", "UnitFileState", "--"];
     args.extend(CURATED.iter().map(|s| s.0));
     let blocks = show_blocks(&run("systemctl", &args));
+    let socks = run("systemctl", &["list-sockets", "-o", "json", "--no-pager"]);
+    let tims = run("systemctl", &["list-timers", "-o", "json", "--no-pager"]);
+    let triggers = cp_core::parse::systemd::triggers(&socks, &tims);
     let all: Vec<Service> = CURATED
         .iter()
         .map(|(unit, title, category, description)| {
@@ -79,6 +82,7 @@ pub fn collect() -> Vec<Service> {
                 installed: g("LoadState") == "loaded",
                 active: g("ActiveState"),
                 enabled: g("UnitFileState"),
+                trigger: triggers.get(*unit).cloned().unwrap_or_default(),
             }
         })
         .collect();

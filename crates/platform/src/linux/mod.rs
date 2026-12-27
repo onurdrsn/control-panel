@@ -14,7 +14,7 @@
 mod access;
 mod activity;
 mod audit;
-mod firewall;
+pub mod firewall;
 mod journal;
 mod security;
 mod services;

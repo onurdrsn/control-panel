@@ -13,6 +13,8 @@
 
 use super::{View, count_line};
 use crate::app::{App, Detail, Job, Page};
+use crate::forms::Modal;
+use crate::forms::tasks::{CronForm, CronTarget, delete_action};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::model::{CronEntry, Timer};
@@ -36,6 +38,7 @@ pub fn page(app: &mut App, v: Option<&View>, ui: &mut Ui) {
             {
                 app.jobs.refresh(Job::Schedule);
             }
+            new_buttons(app, ui);
         },
     );
     let mut cron: Vec<CronEntry> = app.manage.user_cron.clone();
@@ -100,29 +103,28 @@ fn cron_table(app: &mut App, ui: &mut Ui, rows: Vec<&CronEntry>, total: usize) {
     if rows.is_empty() {
         return empty(ui, "Zamanlanmış cron işi yok.");
     }
-    let cols: &[Col] = &[("Zaman", 220.0), ("Kullanıcı", 100.0), ("Kaynak", 220.0), ("Komut", 0.0)];
+    let cols: &[Col] =
+        &[("Zaman", 200.0), ("Kullanıcı", 100.0), ("Kaynak", 200.0), ("İşlem", 76.0), ("Komut", 0.0)];
     let spec = TableSpec::new("cron", cols, 320.0);
-    let clicked = table(
-        ui,
-        &spec,
-        &mut app.filters.sort,
-        rows,
-        |c, col| match col {
-            0 => c.schedule.clone(),
-            1 => c.user.clone(),
-            2 => c.source.clone(),
-            _ => c.command.clone(),
-        },
-        |ui, col, c| match col {
-            0 => {
-                ui.label(egui::RichText::new(cron_human(&c.schedule)).family(medium()).size(12.5))
-                    .on_hover_text(&c.schedule);
+    let me = cp_platform::paths::user_name();
+    let mut req: Option<(CronEntry, bool)> = None;
+    let clicked = table(ui, &spec, &mut app.filters.sort, rows, key_cron, |ui, col, c| match col {
+        0 => {
+            ui.label(egui::RichText::new(cron_human(&c.schedule)).family(medium()).size(12.5))
+                .on_hover_text(&c.schedule);
+        }
+        1 => cell(ui, &c.user),
+        2 => mono(ui, &c.source),
+        3 => {
+            if let Some(delete) = edit_delete(ui, CronTarget::editable(c, &me)) {
+                req = Some((c.clone(), delete));
             }
-            1 => cell(ui, &c.user),
-            2 => mono(ui, &c.source),
-            _ => mono(ui, &c.command),
-        },
-    );
+        }
+        _ => mono(ui, &c.command),
+    });
+    if let Some((e, delete)) = req {
+        return cron_action(app, &e, delete, &me);
+    }
     if let Some(c) = clicked {
         let d = Detail::new(cron_human(&c.schedule), ic::CLOCK_COUNTDOWN, ACCENT)
             .field("İfade", &c.schedule)
@@ -130,6 +132,16 @@ fn cron_table(app: &mut App, ui: &mut Ui, rows: Vec<&CronEntry>, total: usize) {
             .field("Kaynak", &c.source)
             .body(&c.command);
         app.open(d);
+    }
+}
+
+fn key_cron(c: &CronEntry, col: usize) -> String {
+    match col {
+        0 => c.schedule.clone(),
+        1 => c.user.clone(),
+        2 => c.source.clone(),
+        3 => String::new(),
+        _ => c.command.clone(),
     }
 }
 
@@ -174,5 +186,42 @@ fn timer_table(app: &mut App, ui: &mut Ui, rows: Vec<&Timer>, total: usize) {
                 .field("Sonraki", &t.next)
                 .field("Son", &t.last),
         );
+    }
+}
+
+fn new_buttons(app: &mut App, ui: &mut egui::Ui) {
+    if cfg!(windows) {
+        return;
+    }
+    let me = cp_platform::paths::user_name();
+    if action_button(ui, ic::PLUS, "Yeni görev", TEAL).on_hover_text("Sizin crontab'ınıza ekler").clicked()
+    {
+        app.dialog(Modal::Cron(CronForm::new(CronTarget::Own, &me)));
+    }
+    if cfg!(target_os = "linux")
+        && ui
+            .button(format!("{} Sistem görevi", ic::PLUS))
+            .on_hover_text("/etc/cron.d altında, yönetici yetkisiyle")
+            .clicked()
+    {
+        let t = CronTarget::System { name: "control-panel".into(), content: String::new(), new_file: true };
+        app.dialog(Modal::Cron(CronForm::new(t, "root")));
+    }
+}
+
+fn cron_action(app: &mut App, e: &CronEntry, delete: bool, me: &str) {
+    let Some(target) = CronTarget::of(e, me) else {
+        return app.toasts.push(false, format!("{} okunamadı", e.source));
+    };
+    if !delete {
+        return app.dialog(Modal::Cron(CronForm::edit(target, e)));
+    }
+    match delete_action(&target, e) {
+        Ok(a) => {
+            let body =
+                format!("{} · {}\n{}\nbu görev silinecek.", cron_human(&e.schedule), e.source, e.command);
+            app.request(a, "Zamanlanmış görevi sil".into(), body, "Sil");
+        }
+        Err(err) => app.toasts.push(false, err),
     }
 }

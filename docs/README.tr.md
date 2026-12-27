@@ -1,4 +1,6 @@
-# Control Panel (Kontrol Paneli)
+# Security Manager
+
+*(depo / program adı: `control-panel`)*
 
 Rust ile yazılmış, hızlı ve yerel bir **güvenlik izleme ve sistem yönetimi** uygulaması.
 *"Bu bilgisayarda kim ne yaptı?"* sorusunu yanıtlar, saldırıları tespit eder ve sistemi tek
@@ -12,11 +14,13 @@ pencereden **yönetmenizi** sağlar: servisler, başlangıç uygulamaları, zama
 | **Tehdit analizi** | Kaba kuvvet (brute-force) kaynakları, SYN flood / DDoS göstergeleri, port tarama ve RST sayaçları, şüpheli süreçler, çekirdek olayları, AppArmor engellemeleri, promiscuous ağ arayüzleri |
 | **Canlı ağ** | 2 saniyede bir örnekleme: TCP durumları, trafik, işlemci/bellek, en çok bağlantı kuran uzak adresler, arayüz başına trafik — yetki gerekmez |
 | **Kim ne yaptı** | `sudo` komutları sıradan terminal komutlarından **ayrı**, oturumlar ve girişler, başarısız kimlik doğrulama, izlenen dosya değişiklikleri, `/etc` geçmişi (etckeeper), AIDE bütünlük denetimi, paket geçmişi |
-| **Servisler** | Tüm systemd birimleri (sistem ve kullanıcı): başlat, durdur, yeniden başlat, açılışta etkinleştir/devre dışı bırak |
-| **Başlangıç uygulamaları** | XDG autostart / Windows Run anahtarları ve Başlangıç klasörü / macOS LaunchAgents — her öğeyi geri alınabilir şekilde aç/kapat |
-| **Zamanlanmış görevler** | Sistem ve kullanıcı crontab'ları, cron.d ve periyodik klasörler, at işleri, systemd zamanlayıcıları, Windows Görev Zamanlayıcı |
-| **Docker** | Konteynerler (başlat, durdur, yeniden başlat, duraklat, sürdür, sil), canlı CPU/bellek, günlükler, `inspect`, imajlar (sil) |
-| **Güvenlik ayarları** | sudoers kuralları ve **NOPASSWD** tespiti, yöneticiler, AppArmor/SELinux profilleri, firewalld/ufw/nftables, açık portlar, hesaplar, SSH sunucu ayarları ve yetkili anahtarlar, çekirdek sysctl sıkılaştırması |
+| **Servisler** | Tüm systemd birimleri (sistem ve kullanıcı): başlat, durdur, yeniden başlat, açılışta aç/kapat ("şimdi ve açılışta" dahil); soketle başlatılan birimler *soketle hazır* olarak gösterilir; her servis için ayrıntı penceresi (özellikler, unit dosyası, günlükler); yeni servis oluşturma, override düzenleme, özel birimi silme |
+| **Başlangıç uygulamaları** | XDG autostart / Windows Run anahtarları ve Başlangıç klasörü / macOS LaunchAgents — ekle, düzenle, kaldır, aç/kapat |
+| **Zamanlanmış görevler** | Sistem ve kullanıcı crontab'ları, cron.d ve periyodik klasörler, at işleri, systemd zamanlayıcıları — kendi crontab'ınızda ve `/etc/cron.d` içinde hazır seçeneklerle görev ekle / düzenle / sil |
+| **Docker** | Konteynerler (başlat, durdur, yeniden başlat, duraklat, sürdür, sil, port/ortam/klasörle **yeni konteyner**), canlı CPU/bellek, günlükler, imajlar (**indir**, çalıştır, sil) |
+| **Güvenlik ayarları** | sudo kuralları (canlı önizlemeli **ekle / düzenle / sil**, ham düzenleyici, `visudo` doğrulaması ve otomatik geri alma), hesaplar (oluştur, kilitle, aç, yönetici yap/al, şifre, sil), AppArmor profilleri (zorunlu ↔ şikâyet), güvenlik duvarı aç/kapat ve engellenen bağlantı kaydı, **açık portu kapat / aç** ya da arkasındaki servisi durdur, SSH sunucu ayarları ve yetkili anahtarlar (ekle / kaldır), çekirdek sysctl değerleri, çekirdek kilidi — her ayar türüne uygun kontrolle (anahtar, seçim) |
+| **Tek tıkla kurulum** | Eksik araçlar (fail2ban, auditd, firewalld/ufw, AppArmor, AIDE, ClamAV, USBGuard, rkhunter, Docker…) sistemin kendi paket yöneticisiyle kurulur — apt, dnf, yum, zypper, pacman, apk, Homebrew, winget, Chocolatey — soru sormadan (`-y` / `--noconfirm` / `--non-interactive`…) ve paket önbelleği tutulmadan |
+| **Konum** | Uzak adreslerin (canlı bağlantılar, kaba kuvvet kaynakları, girişler, başarısız girişler) yanında ülke / şehir / ağ bilgisi; ücretsiz servislerden (ipwho.is → ipinfo.io → geojs.io, diskte önbellekli); tıklayınca iğneli mini harita (CARTO koyu / OpenStreetMap) |
 
 Durdurma, devre dışı bırakma, yeniden başlatma ve silme gibi işlemler her zaman önce onay ister.
 
@@ -31,12 +35,12 @@ make install        # derle (release) → kur → temizle
 `make install` şunları yapar:
 
 * arayüzü **`~/.local/bin/control-panel`** konumuna kopyalar,
-* **Control Panel**'i *Uygulamaları Göster* / uygulama menüsüne ekler (masaüstü girdisi ve simgeler),
+* **Security Manager**'ı *Uygulamaları Göster* / dock'a ekler (`io.github.onurdrsn.SecurityManager` masaüstü girdisi ve her boyutta simge),
 * gömülü yazı tiplerini kullanıcı yazı tipi klasörüne kurar,
 * yetkili yardımcıyı root sahipliğinde `/usr/local/libexec/control-panel/` altına polkit politikasıyla kurar (bir kez `sudo` şifresi sorulur),
 * `cargo clean` ile derleme çıktılarını temizler.
 
-macOS'ta aynı komut `~/Applications/Control Panel.app` oluşturur.
+macOS'ta aynı komut `~/Applications/Security Manager.app` oluşturur.
 Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File scripts\install.ps1`.
 
 Kaldırmak için: `make uninstall`.

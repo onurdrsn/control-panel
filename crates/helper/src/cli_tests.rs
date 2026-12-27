@@ -11,6 +11,7 @@
 //! Unit tests for the helper's argument validation.
 
 use super::*;
+use cp_core::action::{Priv, UnitOp};
 
 fn v(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()
@@ -26,7 +27,8 @@ fn collect_with_since() {
 #[test]
 fn unit_commands_are_validated() {
     let r = parse(&v(&["unit", "restart", "sshd.service"])).unwrap();
-    assert_eq!(r.command, Command::Unit { op: UnitOp::Restart, name: "sshd.service".into() });
+    let want = Priv::Unit { op: UnitOp::Restart, name: "sshd.service".into() };
+    assert_eq!(r.command, Command::Admin(want));
     assert!(parse(&v(&["unit", "mask", "sshd.service"])).is_err());
     assert!(parse(&v(&["unit", "stop", "--force"])).is_err());
     assert!(parse(&v(&["unit", "stop", "a;rm -rf /"])).is_err());
@@ -46,4 +48,37 @@ fn out_path_must_be_fresh_temp_file() {
     assert!(parse(&v(&["collect", "--out", "/etc/passwd"])).is_err());
     let wrong_name = std::env::temp_dir().join("evil.json");
     assert!(parse(&v(&["collect", "--out", &wrong_name.to_string_lossy()])).is_err());
+}
+
+#[test]
+fn admin_requests_carry_input_and_caller() {
+    let r = parse(&v(&[
+        "file",
+        "write",
+        "sudoers",
+        "50-x",
+        "--input",
+        "/tmp/control-panel-in-1",
+        "--caller",
+        "ali",
+    ]))
+    .unwrap();
+    assert_eq!(r.input.as_deref(), Some(Path::new("/tmp/control-panel-in-1")));
+    assert_eq!(r.caller, "ali");
+    assert!(parse(&v(&["sysctl", "kernel.modprobe", "/tmp/x"])).is_err());
+    assert!(parse(&v(&["collect", "--input"])).is_err());
+}
+
+#[test]
+fn input_files_are_checked() {
+    let dir = std::env::temp_dir();
+    let good = dir.join(format!("control-panel-in-test-{}", std::process::id()));
+    std::fs::write(&good, "x").unwrap();
+    assert_eq!(read_input(&good).as_deref(), Ok("x"));
+    std::fs::remove_file(&good).unwrap();
+    let bad = dir.join(format!("other-{}", std::process::id()));
+    std::fs::write(&bad, "x").unwrap();
+    assert!(read_input(&bad).is_err());
+    std::fs::remove_file(&bad).unwrap();
+    assert!(read_input(Path::new("/etc/passwd")).is_err());
 }

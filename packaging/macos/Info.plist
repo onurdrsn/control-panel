@@ -11,9 +11,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Control Panel</string>
-  <key>CFBundleDisplayName</key><string>Control Panel</string>
-  <key>CFBundleIdentifier</key><string>io.github.onurdrsn.control-panel</string>
+  <key>CFBundleName</key><string>Security Manager</string>
+  <key>CFBundleDisplayName</key><string>Security Manager</string>
+  <key>CFBundleIdentifier</key><string>io.github.onurdrsn.SecurityManager</string>
   <key>CFBundleVersion</key><string>@VERSION@</string>
   <key>CFBundleShortVersionString</key><string>@VERSION@</string>
   <key>CFBundleExecutable</key><string>control-panel</string>

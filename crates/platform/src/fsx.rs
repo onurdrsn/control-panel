@@ -55,6 +55,22 @@ pub fn write_atomic(p: &Path, content: &str) -> std::io::Result<()> {
     std::fs::rename(&tmp, p)
 }
 
+/// Atomic write with explicit permissions. The temp file starts with a dot, so
+/// directories such as `sudoers.d` (which skip dotted names) never read it half-written.
+#[cfg(unix)]
+pub fn write_mode(p: &Path, content: &str, mode: u32) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let dir = p.parent().ok_or_else(|| std::io::Error::other("üst klasör yok"))?;
+    std::fs::create_dir_all(dir)?;
+    let tmp = dir.join(format!(".{}.cp-tmp", name(p)));
+    let _ = std::fs::remove_file(&tmp);
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(mode).open(&tmp)?;
+    f.write_all(content.as_bytes())?;
+    f.sync_all()?;
+    std::fs::rename(&tmp, p)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,5 +85,15 @@ mod tests {
         assert_eq!(entries(dir.join("a")).len(), 1);
         std::fs::remove_dir_all(dir).unwrap();
         assert_eq!(read(&f), "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn mode_write_sets_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let f = std::env::temp_dir().join(format!("cp-fsx-mode-{}", std::process::id()));
+        write_mode(&f, "x", 0o440).unwrap();
+        assert_eq!(std::fs::metadata(&f).unwrap().permissions().mode() & 0o777, 0o440);
+        std::fs::remove_file(&f).unwrap();
     }
 }

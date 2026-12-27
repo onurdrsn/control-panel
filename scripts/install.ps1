@@ -39,7 +39,8 @@ if (($userPath -split ';') -notcontains $BinDir) {
 }
 
 $shell = New-Object -ComObject WScript.Shell
-$lnk = $shell.CreateShortcut((Join-Path $Programs 'Control Panel (Security).lnk'))
+Remove-Item -ErrorAction SilentlyContinue (Join-Path $Programs 'Control Panel (Security).lnk')
+$lnk = $shell.CreateShortcut((Join-Path $Programs 'Security Manager.lnk'))
 $lnk.TargetPath = Join-Path $BinDir 'control-panel.exe'
 $lnk.WorkingDirectory = $BinDir
 $lnk.Description = 'System security monitoring and management'
@@ -59,4 +60,4 @@ if ($env:KEEP_BUILD -ne '1') {
     Say 'Derleme çıktıları temizleniyor…'
     Push-Location $Root; try { cargo clean } finally { Pop-Location }
 }
-Ok 'Kurulum bitti — Başlat menüsünden "Control Panel (Security)"'
+Ok 'Kurulum bitti — Başlat menüsünden "Security Manager"'

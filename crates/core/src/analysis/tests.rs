@@ -85,6 +85,10 @@ fn firewalld_port_decisions() {
     assert!(port_allowed(&fw, &p(22)).unwrap().contains("ssh"));
     assert!(port_allowed(&fw, &p(8005)).is_some());
     assert!(port_allowed(&fw, &p(3389)).is_none());
+    let rm = |service: &str| FwChange::RemoveService { zone: "public".into(), service: service.into() };
+    assert_eq!(close_plan(&fw, &p(22)), vec![rm("ssh")]);
+    assert_eq!(close_plan(&fw, &p(8005)), vec![FwChange::Reject { zone: "public".into() }]);
+    assert!(close_plan(&fw, &p(3389)).is_empty());
 }
 
 #[test]

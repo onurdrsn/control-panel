@@ -43,6 +43,8 @@ pub struct FileInfo {
     pub mode: String,
     pub owner: String,
     pub modified: String,
+    /// File text (filled for sudoers files so rules can be edited without re-reading as root).
+    pub content: String,
 }
 
 /// One logical (continuation-joined) sudoers line with its risk evaluation.
@@ -126,6 +128,18 @@ pub struct Service {
     pub installed: bool,
     pub active: String,
     pub enabled: String,
+    /// Active socket/timer that starts it on demand (e.g. `libvirtd.socket`).
+    pub trigger: String,
+}
+
+impl Service {
+    pub fn is_running(&self) -> bool {
+        self.active == "active"
+    }
+    /// Stopped, but an active socket/timer starts it on first use.
+    pub fn is_on_demand(&self) -> bool {
+        !self.is_running() && self.active != "failed" && !self.trigger.is_empty()
+    }
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
@@ -192,4 +206,6 @@ pub struct SshKey {
     pub file: String,
     pub kind: String,
     pub comment: String,
+    /// Base64 key body (identifies the key for removal).
+    pub key: String,
 }

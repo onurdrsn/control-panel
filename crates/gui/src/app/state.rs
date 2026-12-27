@@ -12,7 +12,7 @@
 //! Mutable UI state that is not part of the report: filters, sorting, management lists.
 
 use crate::widgets::SortState;
-use cp_core::model::{CronEntry, Scope, StartupItem, Timer, Unit};
+use cp_core::model::{CronEntry, Scope, StartupItem, Timer, Unit, UnitDetail};
 use cp_platform::docker::Snapshot;
 use std::collections::HashMap;
 
@@ -51,6 +51,7 @@ pub struct Manage {
     pub startup: Option<Vec<StartupItem>>,
     pub docker: Option<Snapshot>,
     pub logs: Option<(String, Result<String, String>)>,
+    pub unit_detail: Option<(String, Result<UnitDetail, String>)>,
     pub user_cron: Vec<CronEntry>,
     pub user_timers: Vec<Timer>,
     pub schedule_loaded: bool,
