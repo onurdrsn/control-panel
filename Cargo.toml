@@ -1,0 +1,54 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    Cargo.toml                                                        #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: Cargo workspace manifest — members, shared dependencies, profiles #
+#                                                                              #
+# **************************************************************************** #
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/platform",
+    "crates/helper",
+    "crates/gui",
+    "tools/norm",
+]
+default-members = ["crates/core", "crates/platform", "crates/helper", "crates/gui", "tools/norm"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.95"
+authors = ["onurdrsn"]
+repository = "https://github.com/onurdrsn/control-panel"
+publish = false
+
+[workspace.dependencies]
+cp-core = { path = "crates/core" }
+cp-platform = { path = "crates/platform" }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.40", default-features = false, features = ["system", "network"] }
+eframe = "0.38"
+egui_extras = "0.38"
+egui_plot = "0.39"
+egui-phosphor = { version = "0.15", features = ["regular", "fill"] }
+png = "0.18"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+too_many_lines = "warn"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

@@ -1,0 +1,35 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*   File:    crates/platform/src/lib.rs                                      */
+/*   By:      onurdrsn <github.com/onurdrsn>                                  */
+/*   Created: 2026/12/27                                                      */
+/*   Project: control-panel                                                   */
+/*   Purpose: Control Panel platform layer: per-OS collectors, management     */
+/*            actions and live sampling.                                      */
+/*                                                                            */
+/* ************************************************************************** */
+
+//! Control Panel platform layer: per-OS collectors, management actions and live sampling.
+//!
+//! Everything that touches the operating system lives here; parsing is
+//! delegated to `cp-core` so it stays testable without the real OS.
+
+pub mod docker;
+pub mod elevate;
+pub mod exec;
+pub mod fsx;
+pub mod live;
+pub mod manage;
+pub mod paths;
+pub mod report;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(unix)]
+mod unix;
+#[cfg(windows)]
+mod windows;
+
+pub use report::collect;

@@ -1,0 +1,12 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    clippy.toml                                                       #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: clippy thresholds matching the project norm                       #
+#                                                                              #
+# **************************************************************************** #
+
+too-many-lines-threshold = 50
+too-many-arguments-threshold = 8

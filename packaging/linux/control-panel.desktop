@@ -1,0 +1,29 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    packaging/linux/control-panel.desktop                             #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: desktop entry that shows Control Panel in "Show Apps" /           #
+#            application menus                                                 #
+#                                                                              #
+# **************************************************************************** #
+
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Control Panel
+Name[tr]=Kontrol Paneli
+GenericName=System Security & Management
+GenericName[tr]=Sistem Güvenliği ve Yönetimi
+Comment=Monitor who did what, detect attacks and manage services, startup apps and Docker
+Comment[tr]=Kim ne yaptı, saldırı tespiti; servis, başlangıç uygulaması ve Docker yönetimi
+Exec=@BINDIR@/control-panel %U
+TryExec=@BINDIR@/control-panel
+Icon=control-panel
+Terminal=false
+StartupNotify=true
+StartupWMClass=control-panel
+Categories=System;Security;Monitor;
+Keywords=security;audit;sudo;firewall;apparmor;services;systemd;docker;startup;cron;
+Keywords[tr]=güvenlik;denetim;sudo;güvenlik duvarı;servis;docker;başlangıç;zamanlanmış;

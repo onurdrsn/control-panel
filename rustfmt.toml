@@ -1,0 +1,13 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    rustfmt.toml                                                      #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: rustfmt rules shared by every crate                               #
+#                                                                              #
+# **************************************************************************** #
+
+edition = "2024"
+max_width = 110
+use_small_heuristics = "Max"

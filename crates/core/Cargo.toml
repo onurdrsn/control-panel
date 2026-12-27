@@ -1,0 +1,27 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    crates/core/Cargo.toml                                            #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: platform-independent domain model, parsers and security analysis. #
+#                                                                              #
+# **************************************************************************** #
+
+[package]
+name = "cp-core"
+description = "Domain model, parsers and analysis engine of Control Panel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

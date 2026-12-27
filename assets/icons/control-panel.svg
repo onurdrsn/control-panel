@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ======================================================================= -->
+<!--                                                                         -->
+<!--   File:    assets/icons/control-panel.svg                               -->
+<!--   By:      onurdrsn <github.com/onurdrsn>                               -->
+<!--   Created: 2026/12/27                                                   -->
+<!--   Project: control-panel                                                -->
+<!--   Purpose: Application icon: shield with a pulse line                   -->
+<!--                                                                         -->
+<!-- ======================================================================= -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16213d"/>
+      <stop offset="1" stop-color="#070b16"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="55.5" fill="none" stroke="#2a3a66" stroke-width="1"/>
+  <path d="M128 40 L196 66 V122 C196 166 168 198 128 214 C88 198 60 166 60 122 V66 Z"
+        fill="url(#shield)" fill-opacity="0.16" stroke="url(#shield)" stroke-width="10" stroke-linejoin="round"/>
+  <polyline points="78,132 104,132 116,104 132,160 146,120 156,132 180,132"
+            fill="none" stroke="url(#glow)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="180" cy="132" r="8" fill="#5eead4"/>
+</svg>

@@ -1,0 +1,32 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    crates/helper/Cargo.toml                                          #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: minimal privileged helper started through pkexec / UAC /          #
+#            osascript.                                                        #
+#                                                                              #
+# **************************************************************************** #
+
+[package]
+name = "cp-helper"
+description = "Privileged helper of Control Panel: full collection and validated service actions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "control-panel-helper"
+path = "src/main.rs"
+
+[dependencies]
+cp-core.workspace = true
+cp-platform.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,57 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*   File:    crates/core/src/analysis/mod.rs                                 */
+/*   By:      onurdrsn <github.com/onurdrsn>                                  */
+/*   Created: 2026/12/27                                                      */
+/*   Project: control-panel                                                   */
+/*   Purpose: Security analysis engine: findings, score, protection layers    */
+/*            and attack verdicts.                                            */
+/*                                                                            */
+/* ************************************************************************** */
+
+//! Security analysis engine: findings, score, protection layers and attack verdicts.
+
+mod brute;
+mod exposure;
+mod findings;
+mod keys;
+mod layers;
+mod score;
+mod types;
+mod verdicts;
+
+/// Helpers shared between rule modules.
+mod findings_helpers {
+    pub(crate) use super::findings::unexpected;
+}
+
+pub use brute::group as brute_groups;
+pub use exposure::{exposure, port_allowed};
+pub use keys::{KeyInfo, key_info};
+pub use types::*;
+
+use crate::model::Report;
+
+/// Run every rule over a report.
+pub fn analyze(r: &Report) -> Analysis {
+    let exposure = exposure(&r.security);
+    let ctx = Ctx { r, exposure: &exposure };
+    let mut findings = findings::collect(&ctx);
+    findings.sort_by_key(|f| f.sev);
+    let score = score::score(&findings);
+    let layers = layers::layers(&ctx);
+    let verdicts = verdicts::verdicts(&ctx);
+    let crit_changes = findings::critical_change_count(r);
+    let level = findings.first().map(|f| f.sev);
+    Analysis { findings, score, layers, verdicts, exposure, crit_changes, level }
+}
+
+/// Shared inputs of every rule module.
+pub(crate) struct Ctx<'a> {
+    pub r: &'a Report,
+    pub exposure: &'a [Exposure],
+}
+
+#[cfg(test)]
+#[path = "tests.rs"]
+mod tests;

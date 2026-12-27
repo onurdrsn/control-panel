@@ -1,0 +1,37 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    crates/gui/Cargo.toml                                             #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: native desktop GUI (egui/eframe) — monitoring dashboards and      #
+#            system management.                                                #
+#                                                                              #
+# **************************************************************************** #
+
+[package]
+name = "cp-gui"
+description = "Control Panel desktop application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "control-panel"
+path = "src/main.rs"
+
+[dependencies]
+cp-core.workspace = true
+cp-platform.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+eframe.workspace = true
+egui_extras.workspace = true
+egui_plot.workspace = true
+egui-phosphor.workspace = true
+png.workspace = true
+
+[lints]
+workspace = true

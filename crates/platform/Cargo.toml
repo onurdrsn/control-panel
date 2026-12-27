@@ -1,0 +1,30 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    crates/platform/Cargo.toml                                        #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: operating-system layer — collectors, management actions,          #
+#            elevation, live sampling.                                         #
+#                                                                              #
+# **************************************************************************** #
+
+[package]
+name = "cp-platform"
+description = "Linux / macOS / Windows data collection and system management for Control Panel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+cp-core.workspace = true
+chrono.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sysinfo.workspace = true
+
+[lints]
+workspace = true

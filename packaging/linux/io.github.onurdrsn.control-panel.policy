@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ======================================================================= -->
+<!--                                                                         -->
+<!--   File:    packaging/linux/io.github.onurdrsn.control-panel.policy      -->
+<!--   By:      onurdrsn <github.com/onurdrsn>                               -->
+<!--   Created: 2026/12/27                                                   -->
+<!--   Project: control-panel                                                -->
+<!--   Purpose: polkit action that lets the GUI run the root-owned helper    -->
+<!--                                                                         -->
+<!-- ======================================================================= -->
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Control Panel</vendor>
+  <vendor_url>https://github.com/onurdrsn/control-panel</vendor_url>
+  <icon_name>control-panel</icon_name>
+  <action id="io.github.onurdrsn.control-panel.helper">
+    <description>Read system security data and manage services</description>
+    <description xml:lang="tr">Sistem güvenlik verilerini okuma ve servisleri yönetme</description>
+    <message>Control Panel needs administrator rights to read audit logs and manage system services.</message>
+    <message xml:lang="tr">Control Panel denetim kayıtlarını okumak ve sistem servislerini yönetmek için yönetici yetkisi istiyor.</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/control-panel/control-panel-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.allow_gui">false</annotate>
+  </action>
+</policyconfig>

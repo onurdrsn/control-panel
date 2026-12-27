@@ -1,0 +1,16 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    .gitignore                                                        #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/27                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: files git must never track (build output, editor state)           #
+#                                                                              #
+# **************************************************************************** #
+
+/target/
+/build/
+/dist/
+*.swp
+.DS_Store
+/shots/
