@@ -18,9 +18,13 @@ use std::time::Duration;
 /// Packages may take a while to download and configure.
 const INSTALL_TIMEOUT: Duration = Duration::from_secs(1800);
 
-/// First package manager present on this machine.
+/// The distribution's own package manager (from os-release), else the first one present.
 pub fn detect() -> Option<PkgManager> {
-    PkgManager::ALL.into_iter().find(|m| which(m.binary()).is_some())
+    let release =
+        ["/etc/os-release", "/usr/lib/os-release"].iter().find_map(|p| std::fs::read_to_string(p).ok());
+    let native = release.map(|r| PkgManager::native(&r)).unwrap_or_default();
+    let present = |m: &PkgManager| which(m.binary()).is_some();
+    native.into_iter().find(present).or_else(|| PkgManager::ALL.into_iter().find(present))
 }
 
 /// Install a catalog tool; runs as the current user for brew/winget and as root otherwise.

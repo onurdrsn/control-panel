@@ -12,6 +12,7 @@
 //! Management actions, strict argument validation and helper command-line encoding.
 
 pub mod catalog;
+pub mod catalog_services;
 pub mod choices;
 pub mod install;
 mod ops;

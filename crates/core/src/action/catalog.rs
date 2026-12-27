@@ -9,7 +9,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-//! Catalog of installable security tools and their package names per package manager.
+//! Catalog of installable security tools and their package names per package manager
+//! (other services: `catalog_services`).
 
 use super::install::PkgManager::*;
 use super::install::Tool;
@@ -19,6 +20,7 @@ pub const TOOLS: &[Tool] = &[
         id: "fail2ban",
         title: "fail2ban",
         units: &["fail2ban.service"],
+        site: "",
         packages: &[
             (Apt, &["fail2ban"]),
             (Dnf, &["fail2ban"]),
@@ -33,6 +35,7 @@ pub const TOOLS: &[Tool] = &[
         id: "auditd",
         title: "auditd",
         units: &["auditd.service"],
+        site: "",
         packages: &[
             (Apt, &["auditd"]),
             (Dnf, &["audit"]),
@@ -46,6 +49,7 @@ pub const TOOLS: &[Tool] = &[
         id: "firewalld",
         title: "firewalld",
         units: &["firewalld.service"],
+        site: "",
         packages: &[
             (Apt, &["firewalld"]),
             (Dnf, &["firewalld"]),
@@ -58,12 +62,20 @@ pub const TOOLS: &[Tool] = &[
         id: "ufw",
         title: "UFW",
         units: &["ufw.service"],
-        packages: &[(Apt, &["ufw"]), (Dnf, &["ufw"]), (Pacman, &["ufw"]), (Apk, &["ufw"])],
+        site: "",
+        packages: &[
+            (Apt, &["ufw"]),
+            (Dnf, &["ufw"]),
+            (Zypper, &["ufw"]),
+            (Pacman, &["ufw"]),
+            (Apk, &["ufw"]),
+        ],
     },
     Tool {
         id: "apparmor",
         title: "AppArmor",
         units: &["apparmor.service"],
+        site: "",
         packages: &[
             (Apt, &["apparmor", "apparmor-utils"]),
             (Zypper, &["apparmor-parser", "apparmor-utils", "apparmor-profiles"]),
@@ -74,6 +86,7 @@ pub const TOOLS: &[Tool] = &[
         id: "aide",
         title: "AIDE",
         units: &["aide-kontrol.timer", "aidecheck.timer", "dailyaidecheck.timer"],
+        site: "",
         packages: &[
             (Apt, &["aide"]),
             (Dnf, &["aide"]),
@@ -87,6 +100,7 @@ pub const TOOLS: &[Tool] = &[
         id: "etckeeper",
         title: "etckeeper",
         units: &["etckeeper.timer"],
+        site: "",
         packages: &[
             (Apt, &["etckeeper"]),
             (Dnf, &["etckeeper"]),
@@ -98,6 +112,7 @@ pub const TOOLS: &[Tool] = &[
         id: "clamav",
         title: "ClamAV",
         units: &["clamd.service", "clamav-daemon.service"],
+        site: "",
         packages: &[
             (Apt, &["clamav", "clamav-daemon"]),
             (Dnf, &["clamav", "clamd", "clamav-update"]),
@@ -111,6 +126,7 @@ pub const TOOLS: &[Tool] = &[
         id: "usbguard",
         title: "USBGuard",
         units: &["usbguard.service"],
+        site: "",
         packages: &[
             (Apt, &["usbguard"]),
             (Dnf, &["usbguard"]),
@@ -122,23 +138,21 @@ pub const TOOLS: &[Tool] = &[
         id: "rkhunter",
         title: "rkhunter",
         units: &["rkhunter.timer"],
-        packages: &[
-            (Apt, &["rkhunter"]),
-            (Dnf, &["rkhunter"]),
-            (Yum, &["rkhunter"]),
-            (Zypper, &["rkhunter"]),
-        ],
+        site: "https://rkhunter.sourceforge.net/",
+        packages: &[(Apt, &["rkhunter"]), (Dnf, &["rkhunter"]), (Yum, &["rkhunter"])],
     },
     Tool {
         id: "crowdsec",
         title: "CrowdSec",
         units: &["crowdsec.service"],
+        site: "https://doc.crowdsec.net/u/getting_started/installation/linux",
         packages: &[(Apt, &["crowdsec"])],
     },
     Tool {
         id: "openssh-server",
         title: "SSH sunucusu",
         units: &["sshd.service", "ssh.service"],
+        site: "",
         packages: &[
             (Apt, &["openssh-server"]),
             (Dnf, &["openssh-server"]),
@@ -152,6 +166,7 @@ pub const TOOLS: &[Tool] = &[
         id: "docker",
         title: "Docker",
         units: &["docker.service"],
+        site: "",
         packages: &[
             (Apt, &["docker.io"]),
             (Dnf, &["moby-engine"]),

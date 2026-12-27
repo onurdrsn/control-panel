@@ -122,3 +122,20 @@ pub fn append_rule(content: &str, text: &str) -> String {
     };
     format!("{base}{text}\n")
 }
+
+/// Problems `visudo -c` reports in `after` that were not already in `before`.
+///
+/// Distributions can ship warnings the user did not cause (openSUSE installs `/usr/etc/sudoers`
+/// with mode 0444, which `visudo -c` always reports). Only a problem a change introduced may
+/// block it; "parsed OK" lines and blank lines are not problems.
+pub fn new_problems(before: &str, after: &str) -> Vec<String> {
+    let problems = |t: &str| -> Vec<String> {
+        t.lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.ends_with("parsed OK"))
+            .map(|l| l.trim_start_matches("visudo:").trim().to_string())
+            .collect()
+    };
+    let old = problems(before);
+    problems(after).into_iter().filter(|p| !old.contains(p)).collect()
+}

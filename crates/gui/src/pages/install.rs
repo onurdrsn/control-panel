@@ -37,6 +37,9 @@ pub fn plan(t: &Tool) -> Result<String, String> {
 /// "Install" button for a catalog tool; asks for confirmation showing the commands.
 pub fn button(app: &mut App, ui: &mut Ui, t: &Tool) {
     let p = plan(t);
+    if p.is_err() && !t.site.is_empty() {
+        return site_button(ui, t);
+    }
     let label = match manager() {
         Some(m) => format!("{}  Kur ({})", ic::DOWNLOAD_SIMPLE, m.binary()),
         None => format!("{}  Kur", ic::DOWNLOAD_SIMPLE),
@@ -62,12 +65,24 @@ pub fn button(app: &mut App, ui: &mut Ui, t: &Tool) {
     }
 }
 
+/// Not in this system's repositories: open the official download page in the browser.
+fn site_button(ui: &mut Ui, t: &Tool) {
+    let label = format!("{}  İndirme sayfası", ic::ARROW_SQUARE_OUT);
+    let tip = format!("{} bu sistemin depolarında yok; resmi indirme sayfası açılır:\n{}", t.title, t.site);
+    let b = eframe::egui::Button::new(eframe::egui::RichText::new(label).color(STRONG))
+        .fill(ACCENT.gamma_multiply(0.2));
+    if ui.add(b).on_hover_text(tip).clicked() {
+        ui.ctx().open_url(eframe::egui::OpenUrl::new_tab(t.site));
+    }
+}
+
 /// Install button for the tool providing `unit`, or a "not installed" chip when there is none.
 pub fn for_unit(app: &mut App, ui: &mut Ui, unit: &str) {
     match tool_for_unit(unit) {
         Some(t) => button(app, ui, t),
         None => {
-            chip(ui, "KURULU DEĞİL", FAINT);
+            chip(ui, "KURULU DEĞİL", FAINT)
+                .on_hover_text("Güvensiz ya da eski bir servis; kurulması önerilmez.");
         }
     }
 }

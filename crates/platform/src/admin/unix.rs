@@ -15,6 +15,7 @@ use super::{Ctx, sh};
 use crate::exec::which;
 use crate::fsx;
 use cp_core::edit::files::{edit_keys, key_parts};
+use cp_core::edit::sudoers::new_problems;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
@@ -32,6 +33,21 @@ fn visudo() -> String {
     which("visudo").unwrap_or_else(|| "/usr/sbin/visudo".into())
 }
 
+/// Output of `visudo -c` for the whole configuration (problems go to stderr, "parsed OK" to stdout).
+fn visudo_all() -> String {
+    let o = crate::exec::output(
+        crate::exec::command(&visudo(), &["-c"], true),
+        std::time::Duration::from_secs(60),
+    );
+    format!("{}\n{}", o.stdout, o.stderr)
+}
+
+/// Check the whole configuration against the state before the change: only new problems fail.
+fn still_valid(before: &str) -> Result<(), String> {
+    let new = new_problems(before, &visudo_all());
+    if new.is_empty() { Ok(()) } else { Err(new.join("\n")) }
+}
+
 fn sudoers_path(name: &str) -> PathBuf {
     if name == "sudoers" { PathBuf::from("/etc/sudoers") } else { Path::new("/etc/sudoers.d").join(name) }
 }
@@ -46,9 +62,10 @@ pub fn sudoers_write(name: &str, ctx: &Ctx) -> Result<String, String> {
     let check = sh(&visudo(), &["-cf", &probe.to_string_lossy()]);
     let _ = std::fs::remove_file(&probe);
     check.map_err(|e| format!("sudoers sözdizimi hatalı, kaydedilmedi:\n{e}"))?;
+    let before = visudo_all();
     let saved = backup(&path);
     fsx::write_mode(&path, text, 0o440).map_err(|e| e.to_string())?;
-    if let Err(e) = sh(&visudo(), &["-c"]) {
+    if let Err(e) = still_valid(&before) {
         restore(&path, saved.as_deref());
         return Err(format!("Toplam sudo yapılandırması bozulacaktı; geri alındı:\n{e}"));
     }
@@ -72,9 +89,10 @@ pub fn sudoers_delete(name: &str) -> Result<String, String> {
         return Err("Ana /etc/sudoers dosyası silinemez; kuralları tek tek kaldırın.".into());
     }
     let path = sudoers_path(name);
+    let before = visudo_all();
     let saved = backup(&path).ok_or_else(|| format!("{} bulunamadı", path.display()))?;
     std::fs::remove_file(&path).map_err(|e| e.to_string())?;
-    if let Err(e) = sh(&visudo(), &["-c"]) {
+    if let Err(e) = still_valid(&before) {
         restore(&path, Some(&saved));
         return Err(format!("Silme sudo yapılandırmasını bozacaktı; geri alındı:\n{e}"));
     }

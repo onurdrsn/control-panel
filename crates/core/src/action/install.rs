@@ -53,6 +53,30 @@ impl PkgManager {
         }
     }
 
+    /// Native managers of a Linux distribution, best first, from `/etc/os-release` (`ID`, then
+    /// `ID_LIKE`). openSUSE ships dnf too, so "first binary found" alone would pick the wrong one.
+    pub fn native(os_release: &str) -> Vec<PkgManager> {
+        let kv = crate::parse::key_values(os_release);
+        let ids = format!("{} {}", crate::parse::kv_get(&kv, "ID"), crate::parse::kv_get(&kv, "ID_LIKE"));
+        let mut v: Vec<PkgManager> = Vec::new();
+        for id in ids.split_whitespace().map(|i| i.trim_matches('"').to_ascii_lowercase()) {
+            let m: &[PkgManager] = match id.as_str() {
+                "suse" | "opensuse" | "sles" | "sled" => &[PkgManager::Zypper],
+                _ if id.starts_with("opensuse") => &[PkgManager::Zypper],
+                "debian" | "ubuntu" | "linuxmint" | "pop" | "raspbian" => &[PkgManager::Apt],
+                "fedora" | "rhel" | "centos" | "rocky" | "almalinux" | "ol" => {
+                    &[PkgManager::Dnf, PkgManager::Yum]
+                }
+                "arch" | "manjaro" | "endeavouros" => &[PkgManager::Pacman],
+                "alpine" => &[PkgManager::Apk],
+                _ => &[],
+            };
+            let add: Vec<PkgManager> = m.iter().copied().filter(|x| !v.contains(x)).collect();
+            v.extend(add);
+        }
+        v
+    }
+
     /// brew and winget refuse to run as root/elevated; everything else needs it.
     pub fn needs_root(self) -> bool {
         !matches!(self, PkgManager::Brew | PkgManager::Winget)
@@ -64,6 +88,8 @@ pub struct Tool {
     pub id: &'static str,
     pub title: &'static str,
     pub units: &'static [&'static str],
+    /// Official download page, offered when the package manager has no package for it.
+    pub site: &'static str,
     /// (manager, packages) — managers missing here cannot install the tool.
     pub packages: &'static [(PkgManager, &'static [&'static str])],
 }
@@ -71,13 +97,18 @@ pub struct Tool {
 pub use super::catalog::TOOLS;
 use PkgManager::*;
 
+/// Every catalog entry: security tools first, then other services.
+pub fn all() -> impl Iterator<Item = &'static Tool> {
+    TOOLS.iter().chain(super::catalog_services::SERVICES)
+}
+
 pub fn tool(id: &str) -> Option<&'static Tool> {
-    TOOLS.iter().find(|t| t.id == id)
+    all().find(|t| t.id == id)
 }
 
 /// Tool that provides a unit (used for "not installed" services).
 pub fn tool_for_unit(unit: &str) -> Option<&'static Tool> {
-    TOOLS.iter().find(|t| t.units.contains(&unit))
+    all().find(|t| t.units.contains(&unit))
 }
 
 impl Tool {

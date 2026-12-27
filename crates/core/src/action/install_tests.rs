@@ -52,8 +52,22 @@ fn root_requirements() {
 
 #[test]
 fn catalog_ids_are_safe_words() {
-    for t in TOOLS {
+    let mut ids = Vec::new();
+    for t in all() {
         assert!(crate::action::valid_word(t.id), "{}", t.id);
-        assert!(!t.packages.is_empty());
+        assert!(!t.packages.is_empty() || t.site.starts_with("https://"), "{} cannot be installed", t.id);
+        assert!(!ids.contains(&t.id), "duplicate {}", t.id);
+        ids.push(t.id);
     }
+    assert_eq!(tool_for_unit("ufw.service").and_then(|t| t.packages_for(Zypper)), Some(&["ufw"][..]));
+    assert_eq!(tool_for_unit("libvirtd.service").map(|t| t.id), Some("libvirt"));
+}
+
+#[test]
+fn native_manager_follows_os_release() {
+    let suse = "NAME=\"openSUSE Tumbleweed\"\nID=\"opensuse-tumbleweed\"\nID_LIKE=\"opensuse suse\"\n";
+    assert_eq!(PkgManager::native(suse), vec![Zypper]);
+    assert_eq!(PkgManager::native("ID=ubuntu\nID_LIKE=debian\n"), vec![Apt]);
+    assert_eq!(PkgManager::native("ID=\"rocky\"\nID_LIKE=\"rhel centos fedora\"\n"), vec![Dnf, Yum]);
+    assert_eq!(PkgManager::native("ID=nixos\n"), Vec::<PkgManager>::new());
 }

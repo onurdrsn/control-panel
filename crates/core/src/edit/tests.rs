@@ -128,3 +128,12 @@ fn authorized_keys_editing() {
     assert!(edit_keys("", Some(k1), None).ends_with("alice@pc\n"));
     assert!(key_parts("not a key").is_none());
 }
+
+#[test]
+fn visudo_baseline_problems_do_not_block() {
+    let perm = "/usr/etc/sudoers: bad permissions, should be mode 0440";
+    let before = format!("{perm}\n/etc/sudoers.d/90-x: parsed OK\n");
+    assert!(new_problems(&before, perm).is_empty());
+    let after = format!("{perm}\n/etc/sudoers.d/50-a:3:7: syntax error\n");
+    assert_eq!(new_problems(&before, &after), vec!["/etc/sudoers.d/50-a:3:7: syntax error".to_string()]);
+}

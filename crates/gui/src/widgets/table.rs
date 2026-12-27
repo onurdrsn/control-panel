@@ -19,7 +19,8 @@ use std::collections::HashMap;
 /// Sort state per table id: (column, ascending).
 pub type SortState = HashMap<String, (usize, bool)>;
 
-/// Column definition: header and initial width (`0.0` = take the remaining space).
+/// Column definition: header and relative width (`0.0` = take the remaining space).
+/// Widths are scaled to the space the table has, so every table fits the window.
 pub type Col<'a> = (&'a str, f32);
 
 pub struct TableSpec<'a> {
@@ -84,9 +85,30 @@ pub fn table<'r, T>(
     clicked
 }
 
+/// Share given to a `0.0` (remainder) column when the widths are scaled.
+const REMAINDER_SHARE: f32 = 180.0;
+const MIN_COL: f32 = 40.0;
+
+/// Fit the requested widths into `avail`: every column is scaled by the same factor; the last
+/// (or any `0.0`) column takes what is left. Returns the widths of the non-remainder columns.
+pub fn fit_widths(cols: &[f32], avail: f32, spacing: f32) -> Vec<f32> {
+    let last = cols.len().saturating_sub(1);
+    let share = |i: usize, w: f32| if i == last || w <= 0.0 { w.max(REMAINDER_SHARE) } else { w };
+    let total: f32 = cols.iter().enumerate().map(|(i, w)| share(i, *w)).sum();
+    let room = (avail - spacing * cols.len() as f32).max(MIN_COL * cols.len() as f32);
+    let scale = if total > 0.0 { room / total } else { 1.0 };
+    cols.iter().map(|w| (w * scale).max(MIN_COL)).collect()
+}
+
 fn builder<'a>(ui: &'a mut Ui, spec: &TableSpec) -> TableBuilder<'a> {
+    let avail = ui.available_width();
+    let widths: Vec<f32> = spec.cols.iter().map(|c| c.1).collect();
+    let fitted = fit_widths(&widths, avail, ui.spacing().item_spacing.x);
+    // The width bucket is part of the id: after a window resize the columns are fitted again,
+    // while a column the user dragged keeps its width until then.
+    let bucket = (avail / 24.0).round() as i32;
     let mut tb = TableBuilder::new(ui)
-        .id_salt(spec.id)
+        .id_salt((spec.id, bucket))
         .striped(true)
         .sense(Sense::click())
         .cell_layout(Layout::left_to_right(Align::Center))
@@ -95,9 +117,9 @@ fn builder<'a>(ui: &'a mut Ui, spec: &TableSpec) -> TableBuilder<'a> {
     let last = spec.cols.len() - 1;
     for (i, (_, w)) in spec.cols.iter().enumerate() {
         tb = tb.column(if i == last || *w <= 0.0 {
-            Column::remainder().clip(true)
+            Column::remainder().at_least(MIN_COL).clip(true)
         } else {
-            Column::initial(*w).at_least(40.0).resizable(true).clip(true)
+            Column::initial(fitted[i]).at_least(MIN_COL).resizable(true).clip(true)
         });
     }
     tb
@@ -140,5 +162,15 @@ mod tests {
         assert!(super::matches("SSH", &["a", "sshd.service"]));
         assert!(super::matches("çalış", &["ÇALIŞIYOR"]));
         assert!(!super::matches("nginx", &["apache"]));
+    }
+
+    #[test]
+    fn widths_fit_the_space() {
+        // 200 + 100 + remainder share 180 = 480 requested; half the room halves every column.
+        let cols = [200.0, 100.0, 0.0];
+        let w = super::fit_widths(&cols, 240.0 + 3.0 * 8.0, 8.0);
+        assert_eq!((w[0], w[1]), (100.0, 50.0));
+        assert!(super::fit_widths(&cols, 3000.0, 8.0)[0] > 200.0);
+        assert!(super::fit_widths(&cols, 10.0, 8.0).iter().all(|x| *x >= super::MIN_COL));
     }
 }
