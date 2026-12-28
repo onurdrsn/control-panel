@@ -11,6 +11,7 @@
 //! Pure text parsers for every data source the collectors read.
 
 pub mod accounts;
+pub mod aide;
 pub mod audit;
 pub mod authlog;
 pub mod cron;
@@ -41,3 +42,7 @@ pub fn key_values(text: &str) -> Vec<(String, String)> {
 pub fn kv_get<'a>(kv: &'a [(String, String)], key: &str) -> &'a str {
     kv.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str()).unwrap_or("")
 }
+
+#[cfg(test)]
+#[path = "aide_tests.rs"]
+mod aide_tests;

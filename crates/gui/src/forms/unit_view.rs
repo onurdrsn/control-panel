@@ -75,6 +75,9 @@ impl UnitView {
         let r = dialog(ctx, (ic::GEAR_SIX, color, &u.name, &u.description), 860.0, |ui| {
             status_row(ui, &u);
             ui.add_space(8.0);
+            if failure(ui, &u, detail.as_ref().and_then(|d| d.as_ref().ok())) {
+                self.run_op(app, &u, UnitOp::ResetFailed);
+            }
             out = self.actions(ui, app, &u, detail.as_ref().and_then(|d| d.as_ref().ok()));
             ui.add_space(10.0);
             let items = [
@@ -198,6 +201,34 @@ fn status_row(ui: &mut Ui, u: &Unit) {
             ui.label(dim(format!("alt durum: {}", u.sub)).size(12.0));
         }
     });
+}
+
+/// Why the unit failed, with a "clear the error" button; returns true when it was clicked.
+fn failure(ui: &mut Ui, u: &Unit, d: Option<&UnitDetail>) -> bool {
+    let result = d.and_then(|d| d.props.iter().find(|(k, _)| k == "Son sonuç")).map(|(_, v)| v.as_str());
+    let hint = result.and_then(cp_core::parse::unit_detail::failure_hint);
+    if !u.is_failed() && hint.is_none() {
+        return false;
+    }
+    let mut clicked = false;
+    callout(ui, if u.is_failed() { RED } else { AMBER }, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(ic::WARNING_CIRCLE).family(fill()).size(18.0).color(RED));
+            let what = format!("Son çalıştırma başarısız: {}", result.unwrap_or("bilinmiyor"));
+            ui.label(title(&what, 13.5));
+            if u.is_failed() {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    clicked = ui.button(format!("{} Hatayı temizle", ic::BROOM)).clicked();
+                });
+            }
+        });
+        if let Some(h) = hint {
+            ui.label(dim(h).size(12.5));
+        }
+    });
+    ui.add_space(8.0);
+    clicked
 }
 
 fn props(ui: &mut Ui, d: &UnitDetail) {

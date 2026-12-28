@@ -18,6 +18,7 @@ pub mod jobs;
 mod layout;
 pub mod loader;
 pub mod nav;
+mod review;
 mod shot;
 mod sidebar;
 pub mod state;
@@ -43,6 +44,8 @@ pub struct App {
     pub sec_tab: SecTab,
     pub report: Option<Report>,
     pub analysis: Analysis,
+    pub review: cp_core::analysis::Review,
+    review_dirty: bool,
     pub error: Option<String>,
     pub load_started: Instant,
     pub ranges: Vec<(String, String)>,
@@ -71,6 +74,8 @@ impl App {
             sec_tab: SecTab::Privileges,
             report: None,
             analysis: Analysis::default(),
+            review: review::load(),
+            review_dirty: false,
             error: None,
             load_started: Instant::now(),
             ranges: loader::ranges(since),
@@ -137,7 +142,7 @@ impl App {
         match m {
             Msg::Report(res) => match *res {
                 Ok(r) => {
-                    self.analysis = analysis::analyze(&r);
+                    self.analysis = analysis::analyze_with(&r, &self.review);
                     self.report = Some(r);
                 }
                 Err(e) => self.error = Some(e),
@@ -198,5 +203,6 @@ impl eframe::App for App {
         }
         self.frame(ui);
         self.dialogs(&ctx);
+        self.reanalyze();
     }
 }

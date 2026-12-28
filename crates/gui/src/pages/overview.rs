@@ -15,7 +15,7 @@ use super::{View, controls, topic_icon};
 use crate::app::{App, Page, nav};
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::analysis::{Sev, Target};
+use cp_core::analysis::Sev;
 use cp_core::text::num;
 use eframe::egui::{self, CornerRadius, Sense, Stroke, Ui, Vec2};
 use egui_phosphor::regular as ic;
@@ -66,12 +66,18 @@ fn summary(app: &mut App, v: &View, lvl: Sev, ui: &mut Ui) {
     )));
     ui.add_space(8.0);
     for f in a.findings.iter().filter(|f| f.sev <= Sev::Warn).take(4) {
-        let text = egui::RichText::new(format!("{}  {}", sev_icon(f.sev), f.title)).color(sev_color(f.sev));
-        let r = ui.add(egui::Label::new(text).truncate().sense(Sense::click()));
-        if r.on_hover_text("İlgili sayfaya git").clicked() {
-            let (p, t) = nav::resolve(f.target);
-            app.go(p, t);
-        }
+        ui.horizontal(|ui| {
+            if icon_button(ui, ic::CHECK, "Gördüm (puanı düşürmesin)", DIM, true).clicked() {
+                app.ack(f);
+            }
+            let text =
+                egui::RichText::new(format!("{}  {}", sev_icon(f.sev), f.title)).color(sev_color(f.sev));
+            let r = ui.add(egui::Label::new(text).truncate().sense(Sense::click()));
+            if r.on_hover_text("İlgili sayfaya git").clicked() {
+                let (p, t) = nav::resolve(f.target);
+                app.go(p, t);
+            }
+        });
     }
 }
 
@@ -168,29 +174,6 @@ fn timeline(v: &View, ui: &mut Ui) {
 }
 
 fn findings(app: &mut App, v: &View, ui: &mut Ui) {
-    if v.a.findings.is_empty() {
-        empty(ui, "Bulgu yok.");
-        return;
-    }
-    for f in &v.a.findings {
-        let r = card_frame().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                sev_chip(ui, f.sev);
-                ui.label(faint(f.cat));
-                ui.label(title(&f.title, 13.5));
-                if !f.detail.is_empty() {
-                    ui.add(egui::Label::new(dim(&f.detail).size(12.0)).truncate());
-                }
-            });
-        });
-        let resp = r.response.interact(Sense::click());
-        if resp.hovered() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
-        if resp.clicked() && f.target != Target::Overview {
-            let (p, t) = nav::resolve(f.target);
-            app.go(p, t);
-        }
-    }
+    let reviewed: Vec<&_> = v.a.reviewed.iter().collect();
+    super::findings::list(app, ui, v.a.findings.iter(), &reviewed);
 }

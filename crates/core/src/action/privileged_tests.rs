@@ -75,3 +75,12 @@ fn input_requirements() {
     assert!(UserOp::Delete.refused_on_self() && !UserOp::Password.refused_on_self());
     assert!(Priv::parse(&args(&["user", "password", "root"])).is_ok());
 }
+
+#[test]
+fn aide_requests_round_trip_and_refuse_wide_paths() {
+    for p in [Priv::AideIgnore { path: "/dev".into() }, Priv::AideRebase] {
+        assert_eq!(Priv::parse(&p.args()), Ok(p.clone()));
+    }
+    let wide = Priv::AideIgnore { path: "/etc".into() }.args();
+    assert!(Priv::parse(&wide).is_err());
+}

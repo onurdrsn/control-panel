@@ -11,9 +11,12 @@
 
 //! Live sampler: TCP states, traffic, CPU and memory every two seconds, without privileges.
 
+mod owners;
 mod tcp;
 
-use cp_core::parse::net::{TcpState, is_public};
+pub use owners::PeerProc;
+
+use cp_core::parse::net::{TcpEntry, TcpState, is_public};
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -51,6 +54,8 @@ pub struct Remote {
     pub ports: Vec<u16>,
     pub local_ports: Vec<u16>,
     pub public: bool,
+    /// Programs holding connections to this peer (one per process, or per user when hidden).
+    pub procs: Vec<PeerProc>,
 }
 
 #[derive(Clone, Default, Debug)]
@@ -98,18 +103,22 @@ struct Sampler {
     sys: Option<sysinfo::System>,
     nets: Option<sysinfo::Networks>,
     counters: HashMap<String, u64>,
+    owners: owners::Owners,
 }
 
 impl Sampler {
     fn new() -> Self {
         let sys = sysinfo::System::new().ok();
         let nets = sysinfo::Networks::new_with_refreshed_list().ok();
-        Sampler { start: Instant::now(), last: Instant::now(), sys, nets, counters: tcp::counters() }
+        let owners = owners::Owners::default();
+        Sampler { start: Instant::now(), last: Instant::now(), sys, nets, counters: tcp::counters(), owners }
     }
 
     fn next(&mut self) -> (Sample, Vec<Remote>, Vec<Iface>) {
         let mut s = Sample { t: self.start.elapsed().as_secs_f64(), ..Default::default() };
-        let remotes = tcp_sample(&mut s);
+        let entries = tcp::entries();
+        let procs = self.owners.resolve(&entries, self.sys.as_mut());
+        let remotes = tcp_sample(&mut s, &entries, &procs);
         let dt = self.last.elapsed().as_secs_f64().max(0.1);
         self.last = Instant::now();
         let ifaces = self.traffic(&mut s, dt);
@@ -159,9 +168,9 @@ impl Sampler {
 }
 
 /// Count TCP states and aggregate remote peers.
-fn tcp_sample(s: &mut Sample) -> Vec<Remote> {
+fn tcp_sample(s: &mut Sample, entries: &[TcpEntry], procs: &[Option<PeerProc>]) -> Vec<Remote> {
     let mut remotes: HashMap<String, Remote> = HashMap::new();
-    for e in tcp::entries() {
+    for (e, owner) in entries.iter().zip(procs) {
         match e.state {
             TcpState::Established => s.established += 1,
             TcpState::SynSent => s.syn_sent += 1,
@@ -182,6 +191,9 @@ fn tcp_sample(s: &mut Sample) -> Vec<Remote> {
             ..Default::default()
         });
         r.count += 1;
+        if let Some(o) = owner.as_ref().filter(|o| !r.procs.contains(o)) {
+            r.procs.push(o.clone());
+        }
         r.syn_recv += usize::from(e.state == TcpState::SynRecv);
         if !r.ports.contains(&e.remote_port) && r.ports.len() < 8 {
             r.ports.push(e.remote_port);

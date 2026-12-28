@@ -163,4 +163,15 @@ pub struct Integrity {
     pub removed: u64,
     pub changed: u64,
     pub files: Vec<String>,
+    /// Per-file entries with AIDE's detail lines (newer reports).
+    pub entries: Vec<IntegrityEntry>,
+}
+
+/// One file in an AIDE report; `kind` is "added", "removed" or "changed".
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct IntegrityEntry {
+    pub kind: String,
+    pub path: String,
+    pub detail: Vec<String>,
 }

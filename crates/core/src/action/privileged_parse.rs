@@ -18,7 +18,7 @@ pub const USAGE: &str = "kullanım: unit <işlem> <birim> | sysctl <anahtar> <de
     log-denied <değer> | lockdown <kip> | port <close|open> <port/tcp|udp> | kill <pid> <ad> | install <araç> | \
     file <write|delete> <sudoers|cron|unit|dropin> <ad> | user add <ad> <admin|standard> | user <işlem> <ad> | \
     apparmor <enforce|complain> <profil> | promisc-off <arayüz> | firewall <on|off> | sshkey <add|del> <kullanıcı> \
-    [anahtar]";
+    [anahtar] | aide <ignore <yol>|rebase>";
 
 fn port_spec(spec: &str) -> Result<(u16, Proto), String> {
     let (p, proto) = spec.split_once('/').ok_or("port/protokol bekleniyor")?;
@@ -75,6 +75,8 @@ pub fn decode(v: &[&str]) -> Result<Priv, String> {
         ["firewall", st] => Priv::Firewall { on: on_off(st, "on", "off")? },
         ["sshkey", "add", user] => Priv::SshKeyAdd { user: o(user) },
         ["sshkey", "del", user, key] => Priv::SshKeyDel { user: o(user), key: o(key) },
+        ["aide", "ignore", path] => Priv::AideIgnore { path: o(path) },
+        ["aide", "rebase"] => Priv::AideRebase,
         _ => return Err(USAGE.into()),
     })
 }

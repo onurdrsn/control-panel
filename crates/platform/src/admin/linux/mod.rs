@@ -10,6 +10,7 @@
 
 //! Linux implementations of the administrator actions.
 
+mod aide;
 mod config;
 mod files;
 mod net;
@@ -35,6 +36,8 @@ pub fn run(p: &Priv, ctx: &Ctx) -> Result<String, String> {
         Priv::User { op, name } => users::change(*op, name, ctx),
         Priv::SshKeyAdd { user } => unix::ssh_key(user, Some(ctx.input()?.trim()), None),
         Priv::SshKeyDel { user, key } => unix::ssh_key(user, None, Some(key)),
+        Priv::AideIgnore { path } => aide::ignore(path),
+        Priv::AideRebase => aide::rebase(),
         Priv::Unit { .. } | Priv::Install { .. } => Err("yanlış yönlendirme".into()),
     }
 }

@@ -11,8 +11,7 @@
 
 //! Live network & system monitor: TCP states, traffic, CPU/RAM and the busiest remote peers.
 
-use super::geo;
-use crate::app::{App, Detail};
+use crate::app::App;
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::text::num;
@@ -42,7 +41,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
             "Uzak bağlantılar",
             &format!("{} uç nokta", remotes.len()),
         );
-        peers(app, &mut cols[0], &remotes);
+        super::peers::peers(app, &mut cols[0], &remotes);
         section(&mut cols[1], ic::NETWORK, "Ağ arayüzleri", "");
         interfaces(&mut cols[1], &ifaces);
     });
@@ -134,74 +133,6 @@ fn charts(ui: &mut Ui, h: &[Sample]) {
             line_chart(ui, "live-cpu", "%", s, 190.0);
         });
     });
-}
-
-fn peers(app: &mut App, ui: &mut Ui, remotes: &[Remote]) {
-    if remotes.is_empty() {
-        return empty(ui, "Uzak bağlantı yok.");
-    }
-    app.locate(remotes.iter().filter(|r| r.public).map(|r| r.ip.as_str()));
-    let cols: &[Col] = &[
-        ("Adres", 170.0),
-        ("Konum", 220.0),
-        ("Bağlantı", 76.0),
-        ("SYN", 50.0),
-        ("Uzak port", 100.0),
-        ("Yerel port", 0.0),
-    ];
-    let spec = TableSpec::new("live-peers", cols, 380.0);
-    let (geos, mut map) = (&app.geo, None);
-    let clicked = table(
-        ui,
-        &spec,
-        &mut app.filters.sort,
-        remotes.iter().collect(),
-        |r, c| match c {
-            0 => r.ip.clone(),
-            1 => geos.get(&r.ip).map(|g| g.place()).unwrap_or_default(),
-            2 => format!("{:08}", r.count),
-            3 => format!("{:08}", r.syn_recv),
-            4 => ports(&r.ports),
-            _ => ports(&r.local_ports),
-        },
-        |ui, c, r| match c {
-            1 => map = map.take().or(geo::cell(ui, geos, &r.ip)),
-            _ => draw_peer(ui, c, r),
-        },
-    );
-    if let Some(g) = map {
-        return geo::show_map(app, g);
-    }
-    if let Some(r) = clicked {
-        app.open(peer_detail(r));
-    }
-}
-
-fn ports(v: &[u16]) -> String {
-    v.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(", ")
-}
-
-fn draw_peer(ui: &mut Ui, c: usize, r: &Remote) {
-    match c {
-        0 => {
-            let (glyph, col) = if r.public { (ic::GLOBE, ACCENT) } else { (ic::HOUSE_LINE, DIM) };
-            ui.label(icon(glyph, 14.0, col));
-            mono(ui, &r.ip);
-        }
-        2 => cell(ui, &num(r.count)),
-        3 => cell(ui, &num(r.syn_recv)),
-        4 => cell_dim(ui, &ports(&r.ports)),
-        _ => cell_dim(ui, &ports(&r.local_ports)),
-    }
-}
-
-fn peer_detail(r: &Remote) -> Detail {
-    Detail::new(&r.ip, ic::GLOBE, ACCENT)
-        .field("Bağlantı", num(r.count))
-        .field("Yarım açık", num(r.syn_recv))
-        .field("Genel internet", if r.public { "evet" } else { "hayır (yerel ağ)" })
-        .field("Uzak portlar", ports(&r.ports))
-        .field("Yerel portlar", ports(&r.local_ports))
 }
 
 fn interfaces(ui: &mut Ui, ifaces: &[Iface]) {

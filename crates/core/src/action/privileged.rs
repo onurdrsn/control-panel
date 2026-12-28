@@ -54,23 +54,75 @@ pub enum UserOp {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Priv {
-    Unit { op: UnitOp, name: String },
-    Sysctl { key: String, value: String },
-    Sshd { key: String, value: String },
-    LogDenied { value: String },
-    Lockdown { mode: String },
-    Port { close: bool, port: u16, proto: Proto },
-    Kill { pid: u32, comm: String },
-    Install { tool: String },
-    FileWrite { kind: FileKind, name: String },
-    FileDelete { kind: FileKind, name: String },
-    UserAdd { name: String, admin: bool },
-    User { op: UserOp, name: String },
-    AppArmor { profile: String, enforce: bool },
-    PromiscOff { iface: String },
-    Firewall { on: bool },
-    SshKeyAdd { user: String },
-    SshKeyDel { user: String, key: String },
+    Unit {
+        op: UnitOp,
+        name: String,
+    },
+    Sysctl {
+        key: String,
+        value: String,
+    },
+    Sshd {
+        key: String,
+        value: String,
+    },
+    LogDenied {
+        value: String,
+    },
+    Lockdown {
+        mode: String,
+    },
+    Port {
+        close: bool,
+        port: u16,
+        proto: Proto,
+    },
+    Kill {
+        pid: u32,
+        comm: String,
+    },
+    Install {
+        tool: String,
+    },
+    FileWrite {
+        kind: FileKind,
+        name: String,
+    },
+    FileDelete {
+        kind: FileKind,
+        name: String,
+    },
+    UserAdd {
+        name: String,
+        admin: bool,
+    },
+    User {
+        op: UserOp,
+        name: String,
+    },
+    AppArmor {
+        profile: String,
+        enforce: bool,
+    },
+    PromiscOff {
+        iface: String,
+    },
+    Firewall {
+        on: bool,
+    },
+    SshKeyAdd {
+        user: String,
+    },
+    SshKeyDel {
+        user: String,
+        key: String,
+    },
+    /// Exclude a path (and what is below it) from AIDE checks.
+    AideIgnore {
+        path: String,
+    },
+    /// Accept the current state: new AIDE database, then a fresh check.
+    AideRebase,
 }
 
 const USER_OPS: &[(UserOp, &str)] = &[
@@ -174,6 +226,8 @@ impl Priv {
             Priv::Firewall { on } => s(&["firewall", if *on { "on" } else { "off" }]),
             Priv::SshKeyAdd { user } => s(&["sshkey", "add", user]),
             Priv::SshKeyDel { user, key } => s(&["sshkey", "del", user, key]),
+            Priv::AideIgnore { path } => s(&["aide", "ignore", path]),
+            Priv::AideRebase => s(&["aide", "rebase"]),
         }
     }
 
@@ -223,6 +277,7 @@ impl Priv {
             Priv::SshKeyDel { user, key } if !valid_account_name(user) || !valid_key_body(key) => {
                 bad("anahtar", user)
             }
+            Priv::AideIgnore { path } if crate::parse::aide::ignore_rule(path).is_none() => bad("yol", path),
             _ => Ok(()),
         }
     }

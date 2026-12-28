@@ -16,6 +16,7 @@ mod exposure;
 mod findings;
 mod keys;
 mod layers;
+mod review;
 mod score;
 mod types;
 mod verdicts;
@@ -28,30 +29,41 @@ mod findings_helpers {
 pub use brute::group as brute_groups;
 pub use exposure::{FwChange, close_plan, exposure, port_allowed};
 pub use keys::{KeyInfo, key_info};
+pub use review::{CHANGE, Review, TRUSTED_EXE, is_own};
 pub use types::*;
 
 use crate::model::Report;
 
-/// Run every rule over a report.
+/// Run every rule over a report (nothing acknowledged).
 pub fn analyze(r: &Report) -> Analysis {
+    analyze_with(r, &Review::default())
+}
+
+/// Run every rule; acknowledged findings are listed apart and do not lower the score.
+pub fn analyze_with(r: &Report, review: &Review) -> Analysis {
     let exposure = exposure(&r.security);
-    let ctx = Ctx { r, exposure: &exposure };
-    let mut findings = findings::collect(&ctx);
+    let ctx = Ctx { r, exposure: &exposure, review };
+    let (mut findings, reviewed) = review.split(findings::collect(&ctx));
     findings.sort_by_key(|f| f.sev);
     let score = score::score(&findings);
     let layers = layers::layers(&ctx);
     let verdicts = verdicts::verdicts(&ctx);
-    let crit_changes = findings::critical_change_count(r);
+    let crit_changes = findings::critical_change_count(&ctx);
     let level = findings.first().map(|f| f.sev);
-    Analysis { findings, score, layers, verdicts, exposure, crit_changes, level }
+    Analysis { findings, reviewed, score, layers, verdicts, exposure, crit_changes, level }
 }
 
 /// Shared inputs of every rule module.
 pub(crate) struct Ctx<'a> {
     pub r: &'a Report,
     pub exposure: &'a [Exposure],
+    pub review: &'a Review,
 }
 
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "review_tests.rs"]
+mod review_tests;

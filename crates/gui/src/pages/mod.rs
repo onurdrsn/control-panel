@@ -14,12 +14,15 @@
 mod changes;
 mod controls;
 mod docker;
+mod findings;
 pub mod geo;
 mod images;
 pub mod install;
+mod integrity;
 mod live;
 mod overview;
 mod packages;
+mod peers;
 mod schedule;
 pub mod security;
 mod services;

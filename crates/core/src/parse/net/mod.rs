@@ -43,6 +43,12 @@ pub struct TcpEntry {
     pub local_port: u16,
     pub remote_ip: String,
     pub remote_port: u16,
+    /// Owner uid (Linux procfs).
+    pub uid: Option<u32>,
+    /// Socket inode (Linux procfs), used to find the owning process.
+    pub inode: u64,
+    /// Owning process when the source names it (Windows `netstat -ano`).
+    pub pid: Option<u32>,
 }
 
 impl TcpState {

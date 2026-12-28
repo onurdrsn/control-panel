@@ -53,7 +53,8 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     if tabs(ui, &mut app.sec_tab, &items) {
         app.detail = None;
     }
-    tab_findings(v, app.sec_tab, ui);
+    let tab = app.sec_tab;
+    tab_findings(app, v, tab, ui);
     match app.sec_tab {
         SecTab::Privileges => privileges::tab(app, v, ui),
         SecTab::Access => access::tab(app, v, ui),
@@ -73,19 +74,14 @@ fn tab_label(v: &View, t: SecTab, l: &str) -> String {
     if n > 0 { format!("{l} · {n}") } else { l.to_string() }
 }
 
-fn tab_findings(v: &View, t: SecTab, ui: &mut Ui) {
-    for f in v.a.findings.iter().filter(|f| f.target == Target::Security(t) && f.sev <= Sev::Info) {
-        callout(ui, sev_color(f.sev), |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal_wrapped(|ui| {
-                sev_chip(ui, f.sev);
-                ui.label(title(&f.title, 13.0));
-                ui.label(dim(&f.detail).size(12.0));
-            });
-        });
-        ui.add_space(4.0);
+fn tab_findings(app: &mut App, v: &View, t: SecTab, ui: &mut Ui) {
+    let mine = |f: &&cp_core::analysis::Finding| f.target == Target::Security(t);
+    let open: Vec<_> = v.a.findings.iter().filter(|f| mine(f) && f.sev <= Sev::Info).collect();
+    let reviewed: Vec<_> = v.a.reviewed.iter().filter(mine).collect();
+    if !open.is_empty() || !reviewed.is_empty() {
+        crate::pages::findings::list(app, ui, open.into_iter(), &reviewed);
+        ui.add_space(6.0);
     }
-    ui.add_space(6.0);
 }
 
 fn ssh(app: &mut App, v: &View, ui: &mut Ui) {

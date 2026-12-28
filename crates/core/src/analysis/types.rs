@@ -82,6 +82,21 @@ pub struct Finding {
     pub title: String,
     pub detail: String,
     pub target: Target,
+    /// Stable identity used to acknowledge the finding (see [`super::Review`]).
+    pub key: String,
+}
+
+impl Finding {
+    /// Replace the default `cat:title` key (titles that carry counts need a stable one).
+    pub(crate) fn keyed(mut self, key: impl Into<String>) -> Self {
+        self.key = key.into();
+        self
+    }
+
+    /// Change findings are acknowledged up to a moment, not forever.
+    pub fn is_change(&self) -> bool {
+        self.key.starts_with(super::review::CHANGE)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -113,6 +128,8 @@ pub struct Exposure {
 #[derive(Clone, Debug, Default)]
 pub struct Analysis {
     pub findings: Vec<Finding>,
+    /// Findings the user acknowledged: still listed, never scored.
+    pub reviewed: Vec<Finding>,
     pub score: u32,
     pub layers: Vec<Layer>,
     pub verdicts: Vec<Verdict>,
@@ -128,5 +145,6 @@ impl Analysis {
 }
 
 pub(crate) fn finding(sev: Sev, cat: &'static str, title: String, detail: String, target: Target) -> Finding {
-    Finding { sev, cat, title, detail, target }
+    let key = format!("{cat}:{title}");
+    Finding { sev, cat, title, detail, target, key }
 }

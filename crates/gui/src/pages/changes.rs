@@ -16,7 +16,7 @@ use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::{Sev, key_info};
-use cp_core::model::{Change, Feature, IntegrityState};
+use cp_core::model::{Change, Feature};
 use cp_core::text::{num, rel};
 use eframe::egui::{self, Sense, Ui};
 use egui_phosphor::regular as ic;
@@ -39,12 +39,11 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         items(app, v, ui);
     }
     ui.add_space(14.0);
-    ui.columns(2, |c| {
-        section(&mut c[0], ic::GIT_BRANCH, "/etc geçmişi", "etckeeper");
-        etc(app, v, &mut c[0]);
-        section(&mut c[1], ic::FINGERPRINT, "Bütünlük denetimi", "AIDE");
-        integrity(v, &mut c[1]);
-    });
+    section(ui, ic::FINGERPRINT, "Bütünlük denetimi", "AIDE");
+    super::integrity::panel(app, v, ui);
+    ui.add_space(14.0);
+    section(ui, ic::GIT_BRANCH, "/etc geçmişi", "etckeeper");
+    etc(app, v, ui);
 }
 
 fn keys(app: &mut App, v: &View, ui: &mut Ui) {
@@ -107,7 +106,12 @@ fn items(app: &mut App, v: &View, ui: &mut Ui) {
                 chip(ui, info.name, sev_color(info.sev));
             }
             2 => cell(ui, &c.auid),
-            3 => mono(ui, &c.comm),
+            3 => {
+                if cp_core::analysis::is_own(c) {
+                    chip(ui, "SİZ", TEAL).on_hover_text("Security Manager ile, sizin onayınızla yapıldı");
+                }
+                mono(ui, &c.comm);
+            }
             _ => mono(ui, &c.paths.join("  ")),
         },
     );
@@ -160,29 +164,4 @@ fn etc(app: &mut App, v: &View, ui: &mut Ui) {
             );
         }
     }
-}
-
-fn integrity(v: &View, ui: &mut Ui) {
-    let i = &v.r.activity.integrity;
-    let (sev, text) = match i.state {
-        IntegrityState::Clean => (Sev::Ok, "Sistem dosyaları temiz"),
-        IntegrityState::Differences => (Sev::Crit, "Değişmiş sistem dosyaları var"),
-        IntegrityState::Interrupted => (Sev::Warn, "Son kontrol yarıda kaldı"),
-        IntegrityState::Missing => (Sev::Info, "AIDE kurulu değil veya hiç çalışmadı"),
-        IntegrityState::Unknown => (Sev::Info, "Sonuç okunamadı"),
-    };
-    callout(ui, sev_color(sev), |ui| {
-        ui.set_width(ui.available_width());
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(sev_icon(sev)).family(fill()).size(20.0).color(sev_color(sev)));
-            ui.label(title(text, 14.0));
-        });
-        if !i.time.is_empty() {
-            ui.label(dim(format!("son kontrol: {}", rel(&i.time))));
-        }
-        ui.label(dim(format!("{} eklenen · {} silinen · {} değişen", i.added, i.removed, i.changed)));
-        for f in i.files.iter().take(12) {
-            ui.label(egui::RichText::new(f).monospace().size(12.0));
-        }
-    });
 }

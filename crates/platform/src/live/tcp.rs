@@ -28,7 +28,7 @@ pub fn entries() -> Vec<TcpEntry> {
 
 #[cfg(windows)]
 pub fn entries() -> Vec<TcpEntry> {
-    cp_core::parse::net::netstat(&crate::exec::run_user("netstat", &["-an", "-p", "TCP"]).stdout, false)
+    cp_core::parse::net::netstat(&crate::exec::run_user("netstat", &["-ano", "-p", "TCP"]).stdout, false)
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]

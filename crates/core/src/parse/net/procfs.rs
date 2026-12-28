@@ -52,7 +52,10 @@ pub fn proc_tcp(text: &str, ipv6: bool) -> Vec<TcpEntry> {
             let p: Vec<&str> = l.split_whitespace().collect();
             let (local_ip, local_port) = addr(p.get(1)?)?;
             let (remote_ip, remote_port) = addr(p.get(2)?)?;
-            Some(TcpEntry { state: state(p.get(3)?), local_ip, local_port, remote_ip, remote_port })
+            let uid = p.get(7).and_then(|u| u.parse().ok());
+            let inode = p.get(9).and_then(|i| i.parse().ok()).unwrap_or(0);
+            let state = state(p.get(3)?);
+            Some(TcpEntry { state, local_ip, local_port, remote_ip, remote_port, uid, inode, pid: None })
         })
         .collect()
 }

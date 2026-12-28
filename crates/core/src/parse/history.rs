@@ -32,6 +32,7 @@ pub fn aide(text: &str, time: String) -> Integrity {
         }
     }
     a.files = FILES.captures_iter(text).take(300).map(|c| c[1].to_string()).collect();
+    a.entries = super::aide::entries(text, 2000);
     a.state = if text.contains("Looks okay") || text.contains("found NO differences") {
         IntegrityState::Clean
     } else if text.contains("found differences") || a.added + a.removed + a.changed > 0 {

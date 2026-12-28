@@ -85,6 +85,8 @@ fn sc(args: &[&str]) -> crate::exec::Output {
 
 pub fn root_action(op: UnitOp, name: &str) -> Result<String, String> {
     let o = match op {
+        // Windows services keep no "failed" latch to clear.
+        UnitOp::ResetFailed => return Ok(format!("{name}: temizlenecek hata durumu yok")),
         UnitOp::Start => sc(&["start", name]),
         UnitOp::Stop => sc(&["stop", name]),
         UnitOp::Restart => {

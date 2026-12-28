@@ -27,7 +27,10 @@ pub fn netstat(text: &str, bsd: bool) -> Vec<TcpEntry> {
                 if bsd { (p.get(3)?, p.get(4)?, p.get(5)?) } else { (p.get(1)?, p.get(2)?, p.get(3)?) };
             let (local_ip, local_port) = split_host_port(local, bsd)?;
             let (remote_ip, remote_port) = split_host_port(remote, bsd).unwrap_or_default();
-            Some(TcpEntry { state: TcpState::from_name(st), local_ip, local_port, remote_ip, remote_port })
+            // `netstat -ano` (Windows) ends with the PID.
+            let pid = if bsd { None } else { p.get(4).and_then(|x| x.parse().ok()) };
+            let state = TcpState::from_name(st);
+            Some(TcpEntry { state, local_ip, local_port, remote_ip, remote_port, uid: None, inode: 0, pid })
         })
         .collect()
 }

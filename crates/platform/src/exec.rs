@@ -125,6 +125,20 @@ pub fn which(name: &str) -> Option<String> {
         .map(|p| p.to_string_lossy().into_owned())
 }
 
+/// Show a folder in the desktop's file manager (detached; reaped on a helper thread).
+pub fn open_folder(dir: &str) -> Result<(), String> {
+    let prog = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    let mut child = Command::new(prog).arg(dir).spawn().map_err(|e| format!("{prog}: {e}"))?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

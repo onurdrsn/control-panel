@@ -71,7 +71,7 @@ pub fn needs_confirm(a: &Action) -> bool {
             Priv::Lockdown { .. } | Priv::FileDelete { .. } | Priv::Kill { .. } | Priv::SshKeyDel { .. } => {
                 true
             }
-            Priv::Sshd { .. } | Priv::Install { .. } => true,
+            Priv::Sshd { .. } | Priv::Install { .. } | Priv::AideIgnore { .. } | Priv::AideRebase => true,
             _ => false,
         },
         _ => false,

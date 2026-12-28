@@ -89,6 +89,28 @@ pub fn rows(text: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Plain-language reason for a systemd `Result=` value other than `success`.
+pub fn failure_hint(result: &str) -> Option<&'static str> {
+    Some(match result {
+        "start-limit-hit" => {
+            "Kısa sürede çok sık başlatıldığı için systemd geçici olarak engelledi (örneğin bir paket kurulumu \
+             sırasında tetikleyicisi art arda çalıştı). Çoğunlukla zararsızdır: “Hatayı temizle” sayacı sıfırlar, \
+             sonra servis yeniden başlatılabilir."
+        }
+        "exit-code" => "Program hata koduyla çıktı; nedeni Günlükler sekmesinde.",
+        "signal" | "core-dump" => {
+            "Program bir sinyalle sonlandırıldı ya da çöktü; Günlükler sekmesine bakın."
+        }
+        "timeout" => "Program zamanında başlayamadı ya da duramadı.",
+        "oom-kill" => "Bellek yetmediği için çekirdek programı sonlandırdı.",
+        "resources" => "Gerekli bir kaynak (dosya, dizin, izin) hazırlanamadı; Günlükler sekmesine bakın.",
+        "watchdog" => "Program yanıt vermeyi bıraktığı için yeniden başlatıldı.",
+        "exec-condition" | "condition" => "Başlama koşulu sağlanmadı (hata değil, atlandı).",
+        "dependency" => "Bağlı olduğu başka bir birim başarısız oldu.",
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

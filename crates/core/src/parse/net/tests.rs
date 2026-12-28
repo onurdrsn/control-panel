@@ -42,6 +42,10 @@ fn proc_net_tcp_v4_and_v6() {
     assert_eq!((e[1].remote_ip.as_str(), e[1].remote_port), ("93.184.216.34", 443));
     let v6 = "h\n 0: 00000000000000000000000001000000:0016 00000000000000000000000000000000:0000 0A 0\n";
     assert_eq!(proc_tcp(v6, true)[0].local_ip, "::1");
+    let full = "h\n   0: 0200000A:D431 22D8B85D:01BB 01 00000000:00000000 00:00000000 00000000  1000  \
+                0 98765 1\n";
+    let e = proc_tcp(full, false);
+    assert_eq!((e[0].uid, e[0].inode), (Some(1000), 98765));
 }
 
 #[test]
@@ -49,6 +53,7 @@ fn windows_and_macos_netstat() {
     let win = "  TCP    0.0.0.0:135     0.0.0.0:0      LISTENING     1044\n  TCP    10.0.0.2:5050   20.1.2.3:44\
         3   ESTABLISHED   99\n";
     let e = netstat(win, false);
+    assert_eq!((e[0].pid, e[1].pid), (Some(1044), Some(99)));
     assert_eq!((e[1].state, e[1].remote_ip.as_str()), (TcpState::Established, "20.1.2.3"));
     let lp = netstat_listen(win, false);
     assert_eq!((lp[0].port, lp[0].pid.as_str(), lp[0].public), (135, "1044", true));

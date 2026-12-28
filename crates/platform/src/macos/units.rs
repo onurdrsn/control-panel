@@ -111,6 +111,8 @@ fn launchctl_args(op: UnitOp, target: &str) -> Vec<Vec<String>> {
         UnitOp::Disable => vec![one(&["disable", target])],
         UnitOp::EnableNow => vec![one(&["enable", target]), one(&["kickstart", target])],
         UnitOp::DisableNow => vec![one(&["disable", target]), one(&["kill", "SIGTERM", target])],
+        // launchd keeps no failed latch; printing the job is a harmless no-op.
+        UnitOp::ResetFailed => vec![one(&["print", target])],
     }
 }
 

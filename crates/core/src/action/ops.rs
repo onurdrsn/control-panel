@@ -23,10 +23,12 @@ pub enum UnitOp {
     EnableNow,
     /// Stop now and never start at boot (one-click "off").
     DisableNow,
+    /// Forget a failed state (e.g. "start request repeated too quickly") and try again.
+    ResetFailed,
 }
 
 impl UnitOp {
-    pub const ALL: [UnitOp; 7] = [
+    pub const ALL: [UnitOp; 8] = [
         UnitOp::Start,
         UnitOp::Stop,
         UnitOp::Restart,
@@ -34,6 +36,7 @@ impl UnitOp {
         UnitOp::Disable,
         UnitOp::EnableNow,
         UnitOp::DisableNow,
+        UnitOp::ResetFailed,
     ];
 
     /// Keyword used on the helper command line.
@@ -46,6 +49,7 @@ impl UnitOp {
             UnitOp::Disable => "disable",
             UnitOp::EnableNow => "enable-now",
             UnitOp::DisableNow => "disable-now",
+            UnitOp::ResetFailed => "reset-failed",
         }
     }
 
@@ -63,6 +67,7 @@ impl UnitOp {
             UnitOp::Disable => "Açılışta başlatma",
             UnitOp::EnableNow => "Aç (şimdi ve açılışta)",
             UnitOp::DisableNow => "Kapat (şimdi ve açılışta)",
+            UnitOp::ResetFailed => "Hatayı temizle",
         }
     }
 
@@ -81,6 +86,7 @@ impl UnitOp {
             UnitOp::Disable => &["disable"],
             UnitOp::EnableNow => &["enable", "--now"],
             UnitOp::DisableNow => &["disable", "--now"],
+            UnitOp::ResetFailed => &["reset-failed"],
         }
     }
 }
