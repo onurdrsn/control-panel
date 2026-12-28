@@ -42,3 +42,17 @@ fn other_lines_and_services() {
     assert_eq!(service("udp", 5353), Some("mDNS/Bonjour (yerel ağda cihaz ve servis keşfi)"));
     assert_eq!(service("udp", 15600), None);
 }
+
+#[test]
+fn tally_separates_noise_from_scans() {
+    let mut lines = vec![LINE.to_string(), LINE.to_string()];
+    for port in 20..30 {
+        lines.push(format!(
+            "FINAL_REJECT: IN=eth0 OUT= SRC=203.0.113.7 DST=10.0.0.2 PROTO=TCP SPT=4444 DPT={port} SYN"
+        ));
+    }
+    lines.push("FINAL_REJECT: IN=eth0 OUT= SRC=198.51.100.1 DST=10.0.0.2 PROTO=TCP SPT=1 DPT=22 SYN".into());
+    let t = tally(lines.iter().map(String::as_str));
+    assert_eq!((t.broadcast, t.direct), (2, 11));
+    assert_eq!(t.scanners, vec![("203.0.113.7".to_string(), 10)]);
+}

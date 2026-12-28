@@ -182,3 +182,36 @@ pub fn os_hint(ttl: u8) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// Distinct destination ports from one source above which the traffic looks like a port scan.
+pub const SCAN_PORTS: usize = 8;
+
+/// Blocked packets grouped by meaning.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Tally {
+    /// Broadcast / multicast announcements (device discovery; noise).
+    pub broadcast: usize,
+    /// Packets addressed to this computer.
+    pub direct: usize,
+    /// Sources that tried at least `SCAN_PORTS` different ports: (address, port count).
+    pub scanners: Vec<(String, usize)>,
+}
+
+pub fn tally<'a>(messages: impl Iterator<Item = &'a str>) -> Tally {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut t = Tally::default();
+    let mut ports: BTreeMap<String, BTreeSet<u16>> = BTreeMap::new();
+    for p in messages.filter_map(parse) {
+        if target(&p) != Target::Host {
+            t.broadcast += 1;
+            continue;
+        }
+        t.direct += 1;
+        if let Some(d) = p.dpt {
+            ports.entry(p.src).or_default().insert(d);
+        }
+    }
+    t.scanners = ports.into_iter().map(|(s, p)| (s, p.len())).filter(|(_, n)| *n >= SCAN_PORTS).collect();
+    t.scanners.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    t
+}

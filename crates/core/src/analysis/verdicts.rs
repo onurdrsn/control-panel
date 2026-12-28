@@ -14,6 +14,7 @@
 use super::findings_helpers::unexpected;
 use super::{Ctx, Sev, Topic, Verdict};
 use crate::model::ServiceCategory;
+use crate::parse::fwlog::tally;
 
 fn v(title: &'static str, topic: Topic, sev: Sev, headline: String, detail: String) -> Verdict {
     Verdict { title, topic, sev, headline, detail }
@@ -87,36 +88,26 @@ fn ddos(ctx: &Ctx) -> Verdict {
 }
 
 fn scan(ctx: &Ctx) -> Verdict {
-    let drops = ctx.r.threats.kernel_events.iter().filter(|e| e.kind == "Engellenen paket").count();
-    let off = ctx
-        .r
-        .security
-        .firewalls
-        .iter()
-        .find(|f| f.name == "firewalld")
-        .map(|f| f.log_denied == "off")
-        .unwrap_or(false);
-    let sev = if drops > 200 {
-        Sev::Warn
-    } else if off {
-        Sev::Info
-    } else {
-        Sev::Ok
+    let ev = ctx.r.threats.kernel_events.iter().filter(|e| e.kind == "Engellenen paket");
+    let t = tally(ev.map(|e| e.message.as_str()));
+    let fw = ctx.r.security.firewalls.iter().find(|f| f.name == "firewalld" && f.active);
+    let logging = fw.map(|f| f.log_denied.as_str()).filter(|l| !l.is_empty());
+    let (sev, head) = match (t.scanners.first(), logging) {
+        (Some((src, n)), _) => (Sev::Warn, format!("Olası tarama: {src} ({n} port)")),
+        (None, Some("off")) => (Sev::Info, "Kayıt kapalı".into()),
+        _ if t.direct > 200 => (Sev::Warn, format!("{} doğrudan istek engellendi", t.direct)),
+        _ if t.direct + t.broadcast > 0 => (Sev::Ok, "Tarama yok".into()),
+        _ => (Sev::Ok, "Yok".into()),
     };
-    let head = if drops > 0 {
-        format!("{drops} engellenen paket")
-    } else if off {
-        "Kayıt kapalı".into()
-    } else {
-        "Yok".into()
+    let detail = match logging {
+        Some("off") => "Engellenen bağlantıların kaydı kapalı: açın ki taramalar görünsün".into(),
+        Some(l) => format!(
+            "Kayıt açık ({l}) · {} yerel yayın (zararsız keşif) · {} doğrudan istek engellendi",
+            t.broadcast, t.direct
+        ),
+        None => format!("{} yayın · {} doğrudan istek engellendi", t.broadcast, t.direct),
     };
-    v(
-        "Port tarama / engellenen",
-        Topic::Scan,
-        sev,
-        head,
-        "Engellenen bağlantıların kaydı açık olmalı ki tarama görünsün".into(),
-    )
+    v("Port tarama / engellenen", Topic::Scan, sev, head, detail)
 }
 
 fn process(ctx: &Ctx) -> Verdict {
