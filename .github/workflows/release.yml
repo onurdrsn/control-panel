@@ -80,7 +80,7 @@ jobs:
           fpm "${common[@]}" -t deb -p "dist/security-manager_${VERSION}_amd64.deb" \
             -d "pkexec | policykit-1" -d libxkbcommon0 -d libgl1 usr
           fpm "${common[@]}" -t rpm -p "dist/security-manager-${VERSION}-1.x86_64.rpm" \
-            -d polkit -d libxkbcommon usr
+            -d polkit -d 'libxkbcommon.so.0()(64bit)' usr
           tar -C stage/usr -czf "dist/security-manager-${VERSION}-linux-x86_64.tar.gz" .
           dpkg-deb --info dist/*.deb | head -20
           rpm -qip dist/*.rpm
