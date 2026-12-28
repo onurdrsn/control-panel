@@ -16,8 +16,10 @@ use std::path::PathBuf;
 /// File name of the privileged helper executable.
 pub const HELPER_NAME: &str = if cfg!(windows) { "control-panel-helper.exe" } else { "control-panel-helper" };
 
-/// Root-owned install location of the helper on Linux (pkexec requires a fixed path).
+/// Root-owned install location of the helper on Linux (pkexec requires a fixed path):
+/// `make install` / in-app setup put it under /usr/local, distribution packages under /usr.
 pub const LINUX_HELPER: &str = "/usr/local/libexec/control-panel/control-panel-helper";
+pub const LINUX_PACKAGED_HELPER: &str = "/usr/libexec/control-panel/control-panel-helper";
 
 /// Where the GUI expects the helper: fixed path on Linux, next to the GUI elsewhere.
 pub fn helper() -> PathBuf {
@@ -25,7 +27,9 @@ pub fn helper() -> PathBuf {
         return PathBuf::from(p);
     }
     if cfg!(target_os = "linux") {
-        return PathBuf::from(LINUX_HELPER);
+        let local = PathBuf::from(LINUX_HELPER);
+        let packaged = PathBuf::from(LINUX_PACKAGED_HELPER);
+        return if !local.is_file() && packaged.is_file() { packaged } else { local };
     }
     std::env::current_exe()
         .ok()
@@ -38,6 +42,14 @@ pub fn home() -> PathBuf {
     std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .map(PathBuf::from)
         .unwrap_or_default()
+}
+
+/// `$XDG_DATA_HOME` or `~/.local/share`.
+pub fn data_dir() -> PathBuf {
+    std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .unwrap_or_else(|| home().join(".local/share"))
 }
 
 /// `$XDG_CONFIG_HOME` or `~/.config`.

@@ -29,7 +29,23 @@ goes through a small root helper that accepts only a fixed, re-validated vocabul
 travel in a private temporary file, never on a command line, and edited system files are backed up to
 `/var/lib/control-panel/backup`.
 
-## Install
+## Download
+
+Every `v*` tag builds and publishes a GitHub Release (`.github/workflows/release.yml`):
+
+| System | Package |
+|---|---|
+| Windows 10/11 | `SecurityManager-<v>-windows-x64-setup.exe` (installer) or `-portable.zip` |
+| Debian, Ubuntu, Mint | `security-manager_<v>_amd64.deb` |
+| Fedora, openSUSE, RHEL | `security-manager-<v>-1.x86_64.rpm` |
+| Arch and any other distribution | `SecurityManager-<v>-x86_64.AppImage` or `security-manager-<v>-linux-x86_64.tar.gz` |
+| macOS 11+ (Apple Silicon + Intel) | `SecurityManager-<v>-macos-universal.dmg` |
+| Source | `control-panel-<v>-source.zip` / `.tar.gz` |
+
+Packages put the helper in `/usr/libexec/control-panel/`. The AppImage carries it inside and offers to install
+it on first start (one password prompt). To publish a release: `git tag v1.0.0 && git push origin v1.0.0`.
+
+## Install from source
 
 Requirements: a Rust toolchain (`rustup`, Rust ≥ 1.95). On Linux also `polkit` (`pkexec`).
 
@@ -42,7 +58,8 @@ make install        # build (release) → install → clean
 * copies the GUI to **`~/.local/bin/control-panel`**,
 * adds **Security Manager** to *Show Apps* / the dock (desktop entry `io.github.onurdrsn.SecurityManager` + icons in every size),
 * installs the bundled fonts to the user font directory,
-* installs the privileged helper root-owned to `/usr/local/libexec/control-panel/` with a polkit policy (asks for `sudo` once),
+* installs the privileged helper root-owned to `/usr/local/libexec/control-panel/` with a polkit policy (asks for `sudo` once;
+  if `sudo` is not possible, the app shows an "install / update helper" button that asks through polkit instead),
 * runs `cargo clean`.
 
 macOS: the same command creates `~/Applications/Security Manager.app` (Launchpad/Spotlight).

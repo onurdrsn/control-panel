@@ -27,10 +27,13 @@ pub fn detect() -> Option<PkgManager> {
     native.into_iter().find(present).or_else(|| PkgManager::ALL.into_iter().find(present))
 }
 
-/// Install a catalog tool; runs as the current user for brew/winget and as root otherwise.
-pub fn run(id: &str) -> Result<String, String> {
+/// Install a catalog tool with the manager the user was shown; runs as the current user for
+/// brew/winget and as root otherwise.
+pub fn run(id: &str, m: PkgManager) -> Result<String, String> {
     let t = tool(id).ok_or_else(|| format!("bilinmeyen araç: {id}"))?;
-    let m = detect().ok_or("Desteklenen bir paket yöneticisi bulunamadı")?;
+    if which(m.binary()).is_none() {
+        return Err(format!("{} bu sistemde kurulu değil", m.binary()));
+    }
     let pkgs = t.packages_for(m).ok_or_else(|| {
         format!("{} bu sistemin paket yöneticisinde ({}) tanımlı değil", t.title, m.binary())
     })?;

@@ -14,6 +14,7 @@
 pub mod detail;
 pub mod exec;
 mod geo;
+mod helper;
 pub mod jobs;
 mod layout;
 pub mod loader;
@@ -46,6 +47,7 @@ pub struct App {
     pub analysis: Analysis,
     pub review: cp_core::analysis::Review,
     review_dirty: bool,
+    pub helper: cp_platform::helper_setup::HelperState,
     pub error: Option<String>,
     pub load_started: Instant,
     pub ranges: Vec<(String, String)>,
@@ -76,6 +78,7 @@ impl App {
             analysis: Analysis::default(),
             review: review::load(),
             review_dirty: false,
+            helper: cp_platform::helper_setup::state(),
             error: None,
             load_started: Instant::now(),
             ranges: loader::ranges(since),
@@ -160,6 +163,7 @@ impl App {
             Msg::Logs(id, r) => self.manage.logs = Some((id, r)),
             Msg::UnitDetail(n, r) => self.manage.unit_detail = Some((n, r)),
             Msg::Geo(found) => self.geo.extend(found),
+            Msg::Helper(state, r) => self.helper_done(state, r),
             Msg::Tile(key, bytes) => self.tile_arrived(ctx, key, bytes),
             Msg::Done { ok, text, then } => {
                 self.toasts.push(ok, text);
@@ -197,7 +201,9 @@ impl eframe::App for App {
         if let Some(s) = self.shot.as_mut() {
             let ready = (self.report.is_some() || self.error.is_some()) && self.jobs.idle();
             if let Some((page, tab, demo)) = s.step(ui.ctx(), ready) {
-                self.go(page, tab);
+                if page != self.page || tab.is_some_and(|t| t != self.sec_tab) {
+                    self.go(page, tab);
+                }
                 self.demo(demo);
             }
         }

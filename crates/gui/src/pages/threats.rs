@@ -17,6 +17,7 @@ use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::Sev;
 use cp_core::model::BruteGroup;
+use cp_core::model::KernelEvent;
 use cp_core::text::{num, rel};
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
@@ -180,32 +181,29 @@ fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
     if ev.is_empty() {
         return empty(ui, "Dikkat çeken çekirdek olayı yok.");
     }
-    let cols: &[Col] = &[("Zaman", 140.0), ("Tür", 170.0), ("Mesaj", 0.0)];
+    let sources = super::fwdetail::sources(ev);
+    app.locate(sources.iter().map(String::as_str));
+    let cols: &[Col] = &[("Zaman", 140.0), ("Tür", 170.0), ("Anlamı", 380.0), ("Mesaj", 0.0)];
     let spec = TableSpec::new("kernel-events", cols, 300.0);
-    let clicked = table(
-        ui,
-        &spec,
-        &mut app.filters.sort,
-        ev.iter().rev().collect(),
-        |e, c| match c {
-            0 => e.time.clone(),
-            1 => e.kind.clone(),
-            _ => e.message.clone(),
-        },
-        |ui, c, e| match c {
+    let key = |e: &KernelEvent, c: usize| match c {
+        0 => e.time.clone(),
+        1 => e.kind.clone(),
+        2 => super::fwdetail::summary(e).unwrap_or_default(),
+        _ => e.message.clone(),
+    };
+    let clicked =
+        table(ui, &spec, &mut app.filters.sort, ev.iter().rev().collect(), key, |ui, c, e| match c {
             0 => cell_dim(ui, &rel(&e.time)),
             1 => {
-                chip(
-                    ui,
-                    &e.kind,
-                    if e.kind == "SYN seli" || e.kind == "İmzasız modül" { RED } else { AMBER },
-                );
+                let red = e.kind == "SYN seli" || e.kind == "İmzasız modül";
+                chip(ui, &e.kind, if red { RED } else { AMBER });
             }
+            2 => cell(ui, &super::fwdetail::summary(e).unwrap_or_default()),
             _ => mono(ui, &e.message),
-        },
-    );
+        });
     if let Some(e) = clicked {
-        app.open(Detail::new(&e.kind, ic::CPU, AMBER).field("Zaman", &e.time).body(&e.message));
+        let d = super::fwdetail::detail(e, ev, &app.geo);
+        app.open(d);
     }
 }
 

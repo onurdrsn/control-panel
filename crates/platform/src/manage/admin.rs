@@ -29,8 +29,8 @@ pub fn run(p: &Priv, input: Option<&str>) -> Result<String, String> {
 /// Install a catalog tool: Homebrew/winget run as the user, every other manager through the helper.
 pub fn install(tool: &str) -> Result<String, String> {
     match crate::admin::install::detect() {
-        Some(m) if !m.needs_root() => crate::admin::install::run(tool),
-        Some(_) => run(&Priv::Install { tool: tool.to_string() }, None),
+        Some(m) if !m.needs_root() => crate::admin::install::run(tool, m),
+        Some(manager) => run(&Priv::Install { tool: tool.to_string(), manager }, None),
         None => {
             Err("Desteklenen bir paket yöneticisi bulunamadı (apt, dnf, zypper, pacman, apk, brew, winget…)"
                 .into())

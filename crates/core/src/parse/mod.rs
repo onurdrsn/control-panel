@@ -17,6 +17,7 @@ pub mod authlog;
 pub mod cron;
 pub mod desktop;
 pub mod docker;
+pub mod fwlog;
 pub mod geo;
 pub mod history;
 pub mod launchd;
@@ -46,3 +47,7 @@ pub fn kv_get<'a>(kv: &'a [(String, String)], key: &str) -> &'a str {
 #[cfg(test)]
 #[path = "aide_tests.rs"]
 mod aide_tests;
+
+#[cfg(test)]
+#[path = "fwlog_tests.rs"]
+mod fwlog_tests;

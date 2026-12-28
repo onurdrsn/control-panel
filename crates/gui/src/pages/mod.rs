@@ -15,6 +15,7 @@ mod changes;
 mod controls;
 mod docker;
 mod findings;
+pub mod fwdetail;
 pub mod geo;
 mod images;
 pub mod install;

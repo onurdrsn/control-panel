@@ -46,7 +46,7 @@ pub fn run(p: &Priv, ctx: &Ctx) -> Result<String, String> {
     p.check()?;
     match p {
         Priv::Unit { op, name } => crate::manage::units::root_action(*op, name),
-        Priv::Install { tool } => install::run(tool),
+        Priv::Install { tool, manager } => install::run(tool, *manager),
         _ => imp::run(p, ctx),
     }
 }

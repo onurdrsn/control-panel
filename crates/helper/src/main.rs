@@ -23,6 +23,10 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args == ["--version"] {
+        println!("{}", cp_core::helper_version_line());
+        return ExitCode::SUCCESS;
+    }
     let req = match cli::parse(&args) {
         Ok(r) => r,
         Err(e) => {

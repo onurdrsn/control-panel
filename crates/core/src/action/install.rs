@@ -77,6 +77,10 @@ impl PkgManager {
         v
     }
 
+    pub fn from_binary(b: &str) -> Option<PkgManager> {
+        PkgManager::ALL.into_iter().find(|m| m.binary() == b)
+    }
+
     /// brew and winget refuse to run as root/elevated; everything else needs it.
     pub fn needs_root(self) -> bool {
         !matches!(self, PkgManager::Brew | PkgManager::Winget)

@@ -83,12 +83,26 @@ install_linux_desktop() {
     ok "uygulama menüsü: $DATA/applications/$APP_ID.desktop (Security Manager)"
 }
 
+# A copy for the app's "install / update helper" button (pkexec), used when sudo is not possible here.
+stage_helper() {
+    local dir="$DATA/control-panel"
+    install -d "$dir"
+    install -m 0755 "$ROOT/target/release/control-panel-helper" "$dir/control-panel-helper"
+    install -m 0644 "$ROOT/packaging/linux/io.github.onurdrsn.control-panel.policy" "$dir/"
+}
+
 install_linux_helper() {
+    stage_helper
     say "Yetkili yardımcı kuruluyor (sudo şifresi istenebilir)…"
-    sudo install -d -o root -g root -m 0755 "$HELPER_DIR"
-    sudo install -o root -g root -m 0755 "$ROOT/target/release/control-panel-helper" "$HELPER_DIR/control-panel-helper"
-    sudo install -o root -g root -m 0644 "$ROOT/packaging/linux/io.github.onurdrsn.control-panel.policy" "$POLICY_DIR/"
-    ok "yardımcı: $HELPER_DIR/control-panel-helper (root:root 0755) + polkit politikası"
+    local policy="$ROOT/packaging/linux/io.github.onurdrsn.control-panel.policy"
+    if sudo install -d -o root -g root -m 0755 "$HELPER_DIR" \
+        && sudo install -o root -g root -m 0755 "$ROOT/target/release/control-panel-helper" "$HELPER_DIR/" \
+        && sudo install -o root -g root -m 0644 "$policy" "$POLICY_DIR/"; then
+        ok "yardımcı: $HELPER_DIR/control-panel-helper (root:root 0755) + polkit politikası"
+    else
+        say "Yardımcı şimdi kurulamadı (sudo). Uygulamayı açınca üstteki “Yardımcıyı kur / güncelle”"
+        say "düğmesiyle (yönetici şifresi bir kez sorulur) kurabilirsiniz."
+    fi
 }
 
 install_macos_app() {

@@ -20,6 +20,7 @@ pub mod elevate;
 pub mod exec;
 pub mod fsx;
 pub mod geo;
+pub mod helper_setup;
 pub mod live;
 pub mod manage;
 pub mod paths;

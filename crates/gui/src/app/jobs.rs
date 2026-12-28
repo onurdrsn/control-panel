@@ -15,6 +15,7 @@ use super::geo::TileKey;
 use cp_core::action::Action;
 use cp_core::model::{CronEntry, Geo, Report, Scope, StartupItem, Timer, Unit, UnitDetail};
 use cp_platform::docker::{self, Snapshot};
+use cp_platform::helper_setup::HelperState;
 use cp_platform::manage::{schedule, startup, units};
 use eframe::egui;
 use std::collections::HashMap;
@@ -31,7 +32,13 @@ pub enum Msg {
     UnitDetail(String, Result<UnitDetail, String>),
     Geo(HashMap<String, Geo>),
     Tile(TileKey, Option<Vec<u8>>),
-    Done { ok: bool, text: String, then: Option<Job> },
+    Done {
+        ok: bool,
+        text: String,
+        then: Option<Job>,
+    },
+    /// Helper (re)installed: its new state and what happened.
+    Helper(HelperState, Result<String, String>),
 }
 
 /// Named jobs, so the UI can show which list is refreshing.
@@ -47,6 +54,7 @@ pub enum Job {
     Detail,
     Geo,
     Tile,
+    Helper,
 }
 
 pub struct Jobs {
@@ -100,7 +108,7 @@ impl Jobs {
             Job::Schedule => {
                 self.spawn(j, || Msg::UserSchedule(schedule::user_cron(), schedule::user_timers()))
             }
-            Job::Report | Job::Logs | Job::Action | Job::Detail | Job::Geo | Job::Tile => {}
+            Job::Report | Job::Logs | Job::Action | Job::Detail | Job::Geo | Job::Tile | Job::Helper => {}
         }
     }
 

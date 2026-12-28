@@ -1,0 +1,181 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    .github/workflows/release.yml                                     #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2026/12/28                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: on a v* tag, build every package (.deb .rpm .AppImage .tar.gz,    #
+#            Windows setup .exe + .zip, macOS .dmg, source .zip) and publish   #
+#            them as a GitHub Release                                          #
+#                                                                              #
+# **************************************************************************** #
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  # Manual run: builds every package and keeps them as workflow artifacts, without a release.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 22.04: the oldest supported glibc, so the binaries run on older distributions too.
+          - { name: linux, os: ubuntu-22.04 }
+          - { name: windows, os: windows-latest }
+          - { name: macos, os: macos-latest }
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories yet, so fetch with plain git.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -q .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch --depth=1 -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %s'
+      - name: Version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"
+          else v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"; fi
+          echo "VERSION=$v" >>"$GITHUB_ENV"
+          mkdir -p dist
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+
+      # ---------------------------------------------------------------- Linux
+      - name: Linux build
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev libgl1-mesa-dev rpm ruby ruby-dev build-essential desktop-file-utils
+          sudo gem install --no-document fpm
+          cargo build --release --locked -p cp-gui -p cp-helper
+      - name: Linux packages (.deb .rpm .tar.gz)
+        if: matrix.name == 'linux'
+        run: |
+          packaging/linux/stage.sh usr stage
+          common=(-s dir -C stage -n security-manager -v "$VERSION" --iteration 1 -a x86_64
+            --license "see README" --maintainer "onurdrsn <github.com/onurdrsn>"
+            --url "https://github.com/onurdrsn/control-panel"
+            --description "Security Manager: who did what, attack detection, service and startup management")
+          fpm "${common[@]}" -t deb -p "dist/security-manager_${VERSION}_amd64.deb" \
+            -d "pkexec | policykit-1" -d libxkbcommon0 -d libgl1 usr
+          fpm "${common[@]}" -t rpm -p "dist/security-manager-${VERSION}-1.x86_64.rpm" \
+            -d polkit -d libxkbcommon usr
+          tar -C stage/usr -czf "dist/security-manager-${VERSION}-linux-x86_64.tar.gz" .
+          dpkg-deb --info dist/*.deb | head -20
+          rpm -qip dist/*.rpm
+      - name: Linux AppImage
+        if: matrix.name == 'linux'
+        run: |
+          packaging/linux/stage.sh appdir AppDir
+          desktop-file-validate AppDir/*.desktop
+          curl -fsSL -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream AppDir \
+            "dist/SecurityManager-${VERSION}-x86_64.AppImage"
+
+      # -------------------------------------------------------------- Windows
+      - name: Windows build
+        if: matrix.name == 'windows'
+        shell: bash
+        run: cargo build --release --locked -p cp-gui -p cp-helper
+      - name: Windows installer (.exe) and portable zip
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DVersion=$env:VERSION" `
+            "/DBin=$pwd\target\release" "/DOut=$pwd\dist" packaging\windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = "dist\SecurityManager-$env:VERSION-windows-x64-portable"
+          New-Item -ItemType Directory $p | Out-Null
+          Copy-Item target\release\control-panel.exe, target\release\control-panel-helper.exe, README.md $p
+          Compress-Archive -Path "$p\*" -DestinationPath "$p.zip"
+          Remove-Item -Recurse $p
+          Get-ChildItem dist
+
+      # ---------------------------------------------------------------- macOS
+      - name: macOS universal build and .dmg
+        if: matrix.name == 'macos'
+        run: |
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --locked -p cp-gui -p cp-helper --target "$t"
+          done
+          mkdir -p universal
+          for b in control-panel control-panel-helper; do
+            lipo -create -output "universal/$b" \
+              "target/aarch64-apple-darwin/release/$b" "target/x86_64-apple-darwin/release/$b"
+          done
+          BIN=universal packaging/macos/dmg.sh "$VERSION" "dist/SecurityManager-${VERSION}-macos-universal.dmg"
+
+      # --------------------------------------------------------------- source
+      - name: Source archive
+        if: matrix.name == 'linux'
+        run: |
+          git archive --format=zip --prefix="control-panel-${VERSION}/" -o "dist/control-panel-${VERSION}-source.zip" HEAD
+          git archive --format=tar.gz --prefix="control-panel-${VERSION}/" -o "dist/control-panel-${VERSION}-source.tar.gz" HEAD
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    name: GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * | tee SHA256SUMS.txt
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cat >notes.md <<EOF
+          ## İndirme / Downloads
+
+          | Sistem | Dosya |
+          |---|---|
+          | Windows 10/11 | \`SecurityManager-*-windows-x64-setup.exe\` (kurulum) veya \`-portable.zip\` |
+          | Debian, Ubuntu, Mint, Pop!_OS | \`security-manager_*_amd64.deb\` → \`sudo apt install ./security-manager_*.deb\` |
+          | Fedora, openSUSE, RHEL, Alma, Rocky | \`security-manager-*.x86_64.rpm\` → \`sudo dnf install ./…rpm\` / \`sudo zypper install ./…rpm\` |
+          | Arch, Manjaro ve diğer tüm dağıtımlar | \`SecurityManager-*-x86_64.AppImage\` (çalıştırılabilir yapıp açın) veya \`linux-x86_64.tar.gz\` |
+          | macOS 11+ (Apple Silicon + Intel) | \`SecurityManager-*-macos-universal.dmg\` |
+          | Kaynak kod | \`control-panel-*-source.zip\` / \`.tar.gz\` |
+
+          AppImage ilk açılışta yetkili yardımcıyı kurmayı önerir (yönetici şifresi bir kez sorulur).
+          macOS sürümü imzasızdır: ilk açılışta Finder'da sağ tık → Aç.
+          Dosyaların SHA-256 özetleri \`SHA256SUMS.txt\` içindedir.
+          EOF
+          gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --title "Security Manager $TAG" \
+            --notes-file notes.md --verify-tag

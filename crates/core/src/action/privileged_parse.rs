@@ -11,11 +11,13 @@
 
 //! Decoding of helper arguments into a [`Priv`] (shape only; values are checked by `Priv::check`).
 
+use super::install::PkgManager;
 use super::ops::UnitOp;
 use super::privileged::{Priv, Proto, file_kind, user_op};
 
 pub const USAGE: &str = "kullanım: unit <işlem> <birim> | sysctl <anahtar> <değer> | sshd <anahtar> <değer> | \
-    log-denied <değer> | lockdown <kip> | port <close|open> <port/tcp|udp> | kill <pid> <ad> | install <araç> | \
+    log-denied <değer> | lockdown <kip> | port <close|open> <port/tcp|udp> | kill <pid> <ad> | \
+    install <araç> <yönetici> | \
     file <write|delete> <sudoers|cron|unit|dropin> <ad> | user add <ad> <admin|standard> | user <işlem> <ad> | \
     apparmor <enforce|complain> <profil> | promisc-off <arayüz> | firewall <on|off> | sshkey <add|del> <kullanıcı> \
     [anahtar] | aide <ignore <yol>|rebase>";
@@ -56,7 +58,10 @@ pub fn decode(v: &[&str]) -> Result<Priv, String> {
         ["kill", pid, comm] => {
             Priv::Kill { pid: pid.parse().map_err(|_| format!("geçersiz pid: {pid}"))?, comm: o(comm) }
         }
-        ["install", t] => Priv::Install { tool: o(t) },
+        ["install", t, m] => Priv::Install {
+            tool: o(t),
+            manager: PkgManager::from_binary(m).ok_or(format!("bilinmeyen paket yöneticisi: {m}"))?,
+        },
         ["file", op, kind, name] => {
             let kind = file_kind(kind)?;
             match on_off(op, "write", "delete")? {

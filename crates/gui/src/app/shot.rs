@@ -28,6 +28,7 @@ pub enum Demo {
     Cron,
     Run,
     User,
+    Packet,
 }
 
 const STEPS: &[(Page, Option<SecTab>, &str, Demo)] = &[
@@ -58,6 +59,7 @@ const STEPS: &[(Page, Option<SecTab>, &str, Demo)] = &[
     (Page::Schedule, None, "25-dlg-cron", Demo::Cron),
     (Page::Docker, None, "26-dlg-run", Demo::Run),
     (Page::Security, Some(SecTab::Accounts), "27-dlg-user", Demo::User),
+    (Page::Threats, None, "28-detail-packet", Demo::Packet),
 ];
 
 pub struct Shot {
@@ -118,6 +120,7 @@ impl super::App {
         let me = cp_platform::paths::user_name();
         let m = match d {
             Demo::None => return,
+            Demo::Packet => return self.demo_packet(),
             Demo::Sudo => {
                 let mut f = files::SudoForm::add("50-local", "", true);
                 (f.draft.who, f.draft.commands) = (me, "/usr/bin/systemctl restart nginx".into());
@@ -135,6 +138,15 @@ impl super::App {
             Demo::User => Modal::User(people::UserForm::default()),
         };
         self.modal = Some(m);
+    }
+
+    fn demo_packet(&mut self) {
+        self.modal = None;
+        let Some(r) = self.report.as_ref() else { return };
+        let ev = &r.threats.kernel_events;
+        if let Some(e) = ev.iter().find(|e| e.message.contains("IN=")) {
+            self.detail = Some(crate::pages::fwdetail::detail(e, ev, &self.geo));
+        }
     }
 }
 

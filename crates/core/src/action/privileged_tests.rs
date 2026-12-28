@@ -11,6 +11,7 @@
 //! Round-trip and rejection tests for privileged helper requests.
 
 use super::*;
+use crate::action::install::PkgManager;
 
 fn args(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| s.to_string()).collect()
@@ -26,7 +27,7 @@ fn every_request_roundtrips() {
         Priv::Lockdown { mode: "integrity".into() },
         Priv::Port { close: true, port: 22, proto: Proto::Tcp },
         Priv::Kill { pid: 4242, comm: "Web Content".into() },
-        Priv::Install { tool: "fail2ban".into() },
+        Priv::Install { tool: "fail2ban".into(), manager: PkgManager::Zypper },
         Priv::FileWrite { kind: FileKind::Sudoers, name: "50-control-panel".into() },
         Priv::FileDelete { kind: FileKind::UnitDropin, name: "nginx.service".into() },
         Priv::UserAdd { name: "deniz".into(), admin: true },
@@ -74,6 +75,16 @@ fn input_requirements() {
     assert!(!Priv::User { op: UserOp::Lock, name: "a".into() }.needs_input());
     assert!(UserOp::Delete.refused_on_self() && !UserOp::Password.refused_on_self());
     assert!(Priv::parse(&args(&["user", "password", "root"])).is_ok());
+}
+
+#[test]
+fn install_names_its_package_manager() {
+    let p = Priv::Install { tool: "fail2ban".into(), manager: PkgManager::Zypper };
+    assert_eq!(p.args(), args(&["install", "fail2ban", "zypper"]));
+    assert!(Priv::parse(&args(&["install", "fail2ban"])).is_err());
+    assert!(Priv::parse(&args(&["install", "fail2ban", "nope"])).is_err());
+    // ufw has no winget package: refused before anything runs.
+    assert!(Priv::parse(&args(&["install", "ufw", "winget"])).is_err());
 }
 
 #[test]

@@ -15,7 +15,7 @@
 //! with [`Priv::parse`], which re-checks every value against the allow-lists.
 
 use super::choices::{LOCKDOWN, LOG_DENIED, sshd_choices, sysctl_choices};
-use super::install::tool;
+use super::install::{PkgManager, tool};
 use super::ops::UnitOp;
 use super::validate::*;
 
@@ -81,8 +81,10 @@ pub enum Priv {
         pid: u32,
         comm: String,
     },
+    /// The GUI names the manager it showed the user, so the helper runs exactly that plan.
     Install {
         tool: String,
+        manager: PkgManager,
     },
     FileWrite {
         kind: FileKind,
@@ -212,7 +214,7 @@ impl Priv {
                 s(&["port", if *close { "close" } else { "open" }, &spec])
             }
             Priv::Kill { pid, comm } => s(&["kill", &pid.to_string(), comm]),
-            Priv::Install { tool } => s(&["install", tool]),
+            Priv::Install { tool, manager } => s(&["install", tool, manager.binary()]),
             Priv::FileWrite { kind, name } => s(&["file", "write", kind.keyword(), name]),
             Priv::FileDelete { kind, name } => s(&["file", "delete", kind.keyword(), name]),
             Priv::UserAdd { name, admin } => {
@@ -263,7 +265,11 @@ impl Priv {
             Priv::Lockdown { mode } if !LOCKDOWN.contains(&mode.as_str()) => bad("kilit kipi", mode),
             Priv::Port { port: 0, .. } => bad("port", "0"),
             Priv::Kill { pid, comm } if *pid <= 1 || !valid_comm(comm) => bad("süreç", &pid.to_string()),
-            Priv::Install { tool: t } if tool(t).is_none() => bad("araç", t),
+            Priv::Install { tool: t, manager }
+                if tool(t).and_then(|x| x.packages_for(*manager)).is_none() =>
+            {
+                bad("araç", &format!("{t} ({})", manager.binary()))
+            }
             Priv::FileWrite { kind, name } | Priv::FileDelete { kind, name } if !kind.valid_name(name) => {
                 bad("dosya adı", name)
             }
