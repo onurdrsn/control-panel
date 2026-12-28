@@ -1,71 +1,182 @@
+<div align="center">
+
+<img src="assets/icons/png/128.png" width="96" alt="Security Manager icon">
+
 # Security Manager
 
-*(repository / binary name: `control-panel`)*
+**Who did what on this computer? Is anyone attacking it? Fix it from one window.**
 
-A fast, native **security monitoring and system management** desktop application written in Rust.
-It answers *"who did what on this machine?"*, detects attacks, and lets you **manage** the system —
-services, startup applications, scheduled jobs and Docker — from one window.
+A fast, native desktop app written in Rust that monitors the security of your machine and lets you manage it:
+services, firewall, sudo rules, accounts, startup apps, scheduled jobs and Docker.
 
-> Türkçe belge: [docs/README.tr.md](docs/README.tr.md)
+[![ci](https://github.com/onurdrsn/control-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/onurdrsn/control-panel/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/onurdrsn/control-panel?label=download)](https://github.com/onurdrsn/control-panel/releases/latest)
+![platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-blue)
+![rust](https://img.shields.io/badge/rust-1.95%2B-orange)
 
-## Features
+**English** · [Türkçe](README.tr.md)
 
-| Area | What you get |
-| --- | --- |
-| **Overview** | Security score, protection layers (firewall, MAC, audit, integrity, sudo, Secure Boot, disk encryption, SYN cookies, fail2ban), ranked findings, activity timeline |
-| **Threat analysis** | Brute-force sources, SYN flood / DDoS indicators, port-scan and RST counters, suspicious processes (deleted binaries, temp dirs), kernel events, AppArmor/SELinux denials, promiscuous interfaces |
-| **Live network** | 2-second sampler: TCP states, traffic, CPU/RAM, busiest remote peers, per-interface throughput — no privileges needed |
-| **Who did what** | `sudo` commands **kept separate** from ordinary terminal commands, sessions & logins, failed authentication, watched-file changes, `/etc` history (etckeeper), AIDE integrity, package history |
-| **Services** | Every systemd unit (system and user): start, stop, restart, enable/disable (also "now and at boot"); socket-activated units shown as *ready on socket*; a detail window per service (properties, unit file, journal); create a new service, edit an override drop-in, delete custom units |
-| **Startup apps** | XDG autostart / Windows Run keys & Startup folder / macOS LaunchAgents — add, edit, remove, switch on/off |
-| **Scheduled jobs** | System and user crontabs, cron.d and periodic directories, at jobs, systemd timers — add / edit / delete jobs in your crontab and in `/etc/cron.d` with presets and a human-readable schedule |
-| **Docker** | Containers (start, stop, restart, pause, resume, remove, **run new** with ports/env/volumes), live CPU/memory, logs, images (**pull**, run, remove) |
-| **Security settings** | sudoers rules (**add / edit / delete** with live preview, raw editor, `visudo` validation and automatic rollback), accounts (create, lock, unlock, grant/revoke admin, password, delete), AppArmor profiles (enforce ↔ complain), firewall on/off and denied-packet logging, **close / open a listening port** or stop the service behind it, SSH server options and authorized keys (add / remove), kernel sysctl values, kernel lockdown — every setting has the control its type needs (switch, segmented choice) |
-| **One-click install** | Missing tools (fail2ban, auditd, firewalld/ufw, AppArmor, AIDE, ClamAV, USBGuard, rkhunter, Docker…) install with the system's own package manager — apt, dnf, yum, zypper, pacman, apk, Homebrew, winget, Chocolatey — non-interactive (`-y` / `--noconfirm` / `--non-interactive`…) and without keeping a package cache |
-| **Location** | Remote addresses (live peers, brute-force sources, logins, failed logins) show country / city / network from free services (ipwho.is → ipinfo.io → geojs.io, cached on disk); click for a map (CARTO dark / OpenStreetMap tiles) with a pin |
+<img src="docs/screenshots/overview.png" width="900" alt="Overview: security score, urgent findings and protection layers">
 
-Disruptive actions (stop, disable, close, delete, kill) always ask for confirmation first. Every privileged change
-goes through a small root helper that accepts only a fixed, re-validated vocabulary; file contents and passwords
-travel in a private temporary file, never on a command line, and edited system files are backed up to
-`/var/lib/control-panel/backup`.
+</div>
+
+> The interface is in **Turkish**. The screenshots below were taken with sample data.
+
+---
+
+## Contents
+
+* [Why](#why)
+* [Screenshots](#screenshots)
+* [Download](#download)
+* [Features](#features)
+* [How it stays safe](#how-it-stays-safe)
+* [Platform support](#platform-support)
+* [Install from source](#install-from-source)
+* [Usage](#usage)
+* [Development](#development)
+* [Project layout](#project-layout)
+
+## Why
+
+Linux already records almost everything: `journald`, `auditd`, `sudo` logs, `last`, firewalld, AIDE, etckeeper…
+but the answers are spread across a dozen tools and log formats. Security Manager collects them in one place,
+**explains them in plain language**, ranks what needs attention, and gives every finding a button that fixes it.
+
+* **One score, ranked findings.** Critical items come first; anything you have checked can be marked
+  *seen* and stops lowering the score.
+* **Explained, not dumped.** A blocked packet is shown as *"a device on your LAN broadcast to UDP 15600;
+  harmless discovery, rejected by the `public` zone"*, not as a raw kernel line.
+* **Manage, not just watch.** Start/stop services, close a port, add a sudo rule, lock an account,
+  install fail2ban: each with confirmation, validation and automatic rollback.
+* **Fast and light.** Native Rust + egui. The window opens instantly; data is collected in the background.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/threats.png" alt="Threat analysis with a blocked packet explained"><br>
+<b>Threat analysis</b>: brute force, SSH, SYN flood, port scans, suspicious processes. Each kernel event is
+explained: where it came from, what it tried, why it was blocked.</td>
+<td width="50%"><img src="docs/screenshots/map.png" alt="Map of a remote address"><br>
+<b>Location</b>: every remote address shows country, city and network; click it for a map.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/services.png" alt="Service list"><br>
+<b>Services</b>: every systemd unit (system and user) with start / stop / restart and on-boot switches.</td>
+<td><img src="docs/screenshots/service-detail.png" alt="Service detail window"><br>
+<b>Service detail</b>: properties, unit file, journal, and a plain explanation when a unit has failed.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/startup.png" alt="Startup apps"><br>
+<b>Startup apps</b>: XDG autostart, Windows Run keys, macOS LaunchAgents: add, edit, remove, toggle.</td>
+<td><img src="docs/screenshots/schedule.png" alt="New scheduled job"><br>
+<b>Scheduled jobs</b>: cron, at and systemd timers, with presets and a human-readable schedule.</td>
+</tr>
+</table>
 
 ## Download
 
-Every `v*` tag builds and publishes a GitHub Release (`.github/workflows/release.yml`):
+Pre-built packages are attached to every [release](https://github.com/onurdrsn/control-panel/releases/latest):
 
-| System | Package |
-|---|---|
-| Windows 10/11 | `SecurityManager-<v>-windows-x64-setup.exe` (installer) or `-portable.zip` |
-| Debian, Ubuntu, Mint | `security-manager_<v>_amd64.deb` |
-| Fedora, openSUSE, RHEL | `security-manager-<v>-1.x86_64.rpm` |
-| Arch and any other distribution | `SecurityManager-<v>-x86_64.AppImage` or `security-manager-<v>-linux-x86_64.tar.gz` |
-| macOS 11+ (Apple Silicon + Intel) | `SecurityManager-<v>-macos-universal.dmg` |
-| Source | `control-panel-<v>-source.zip` / `.tar.gz` |
+| System | File | Install |
+| --- | --- | --- |
+| **Windows 10 / 11** | `SecurityManager-<v>-windows-x64-setup.exe` | run the installer (or use `-portable.zip`) |
+| **Debian, Ubuntu, Mint, Pop!_OS** | `security-manager_<v>_amd64.deb` | `sudo apt install ./security-manager_<v>_amd64.deb` |
+| **Fedora, RHEL, Alma, Rocky** | `security-manager-<v>-1.x86_64.rpm` | `sudo dnf install ./security-manager-<v>-1.x86_64.rpm` |
+| **openSUSE** | `security-manager-<v>-1.x86_64.rpm` | `sudo zypper install ./security-manager-<v>-1.x86_64.rpm` |
+| **Arch, Manjaro, any other distro** | `SecurityManager-<v>-x86_64.AppImage` | `chmod +x` and run (or use `linux-x86_64.tar.gz`) |
+| **macOS 11+** (Apple Silicon + Intel) | `SecurityManager-<v>-macos-universal.dmg` | drag to *Applications*; first start: right-click → *Open* |
+| Source code | `control-panel-<v>-source.zip` / `.tar.gz` | see [Install from source](#install-from-source) |
 
-Packages put the helper in `/usr/libexec/control-panel/`. The AppImage carries it inside and offers to install
-it on first start (one password prompt). To publish a release: `git tag v1.0.0 && git push origin v1.0.0`.
+`SHA256SUMS.txt` lists the checksum of every file. The AppImage carries the privileged helper inside and offers to
+install it on first start (one password prompt). The macOS build is not notarised, hence the right-click → *Open*.
+
+## Features
+
+### Monitor: *who did what*
+
+| Page | What it shows |
+| --- | --- |
+| **Overview** | Security score, urgent findings (acknowledge with one click), protection layers (firewall, AppArmor/SELinux, audit, AIDE, sudo, Secure Boot, disk encryption, SYN cookies, fail2ban), activity chart |
+| **Threat analysis** | Brute-force sources, SSH attacks, SYN flood / DDoS indicators, port scans (a source hitting many ports) vs. harmless LAN broadcasts, suspicious processes (deleted binaries, temp dirs), kernel events, AppArmor/SELinux denials, promiscuous interfaces |
+| **Live network** | 2-second sampler without privileges: TCP states, traffic, CPU/RAM, remote peers with **the program behind each connection** (PID, user, path, open folder), per-interface throughput |
+| **sudo commands** | Every privileged command, **separate** from ordinary terminal commands; refused attempts highlighted |
+| **Terminal commands** | Commands typed in terminals (auditd), filterable by user, folder, root only, failures |
+| **Sessions & logins** | Open sessions, login history, failed authentication with source location |
+| **File changes** | Watched files (sudoers, SSH, PAM, cron, systemd…), changes made by the app itself marked as *yours*, `/etc` history (etckeeper), **AIDE integrity** with details, *ignore this path* and *accept as new baseline* |
+| **Packages** | Installed / removed / upgraded packages and the package-manager commands that did it |
+
+### Manage
+
+| Page | What you can do |
+| --- | --- |
+| **Services** | Start, stop, restart, enable/disable (also *now and at boot*), reset a failed unit, create a service, edit an override drop-in, delete custom units; socket-activated units shown as *ready on socket* |
+| **Startup apps** | Add, edit, remove, switch on/off |
+| **Scheduled jobs** | Add / edit / delete jobs in your crontab and `/etc/cron.d`; view at jobs and systemd timers |
+| **Docker** | Containers: start, stop, restart, pause, resume, remove, **run new** (ports, env, volumes, restart policy); live CPU/memory; logs; images: **pull**, run, remove |
+| **Security settings** | sudoers rules (**add / edit / delete** with live preview, `visudo` validation and automatic rollback); accounts (create, lock, unlock, grant/revoke admin, password, delete); AppArmor profiles (enforce ↔ complain); firewall on/off and denied-packet logging; **close / open a listening port**; SSH server options and authorized keys; kernel sysctl values; kernel lockdown |
+| **One-click install** | Missing tools (fail2ban, auditd, firewalld/ufw, AppArmor, AIDE, ClamAV, USBGuard, rkhunter, Docker…) are installed with the distribution's own package manager (apt, dnf, yum, **zypper**, pacman, apk, Homebrew, winget, Chocolatey), non-interactive and without keeping a package cache. The command shown is exactly the command that runs. |
+
+## How it stays safe
+
+A tool that changes system settings must not become a hole itself:
+
+* **Two processes.** The window runs as you. Anything that needs root goes through a small helper
+  (`control-panel-helper`) started by polkit / UAC / macOS authorisation, which asks for your password.
+* **Fixed vocabulary.** The helper accepts only a short list of requests (`unit restart sshd.service`,
+  `port close 8080/tcp`, `install fail2ban zypper`, …). Every argument is validated again inside the helper,
+  so a compromised window cannot ask it for anything else.
+* **No secrets on the command line.** File contents and passwords travel in a private temporary file (mode 0600).
+* **Validate, then apply, else roll back.** sudoers changes are checked with `visudo`, SSH changes with
+  `sshd -t`, AIDE changes with `aide --config-check`. If the check fails, the previous file is restored.
+  Edited system files are backed up to `/var/lib/control-panel/backup`.
+* **Confirmation first.** Stop, disable, close, delete and kill always ask.
+* **Version check.** The window detects an outdated or missing helper and offers to update it.
+* **Privacy.** Location lookups send only the remote IP address to free services
+  (ipwho.is → ipinfo.io → geojs.io) with a generic User-Agent; results are cached on disk. Nothing else leaves the computer.
+
+## Platform support
+
+| Capability | Linux | macOS | Windows |
+| --- | :---: | :---: | :---: |
+| Live network, CPU, RAM | ✓ | ✓ | ✓ |
+| Program behind each connection | ✓ | — | ✓ |
+| Services | systemd | launchd | Service Control Manager |
+| Startup apps | XDG autostart | LaunchAgents | Run keys, Startup folder |
+| Scheduled jobs | cron, at, systemd timers | cron, periodic | Task Scheduler |
+| Docker | ✓ | ✓ (Docker Desktop) | ✓ (Docker Desktop) |
+| Logins & failed logins | `last`, journald | `last`, unified log | Security event log |
+| sudo history & sudoers | ✓ | ✓ | — |
+| Terminal commands, file changes | auditd | — | — |
+| File integrity | AIDE, etckeeper | — | — |
+| Mandatory access control | AppArmor / SELinux | SIP, Gatekeeper | Defender, UAC |
+| Firewall | firewalld, ufw, nftables | Application Firewall, pf | Windows Firewall |
+| Disk encryption | LUKS | FileVault | BitLocker |
+
+Sections that an operating system cannot provide are shown as *not supported* instead of failing.
 
 ## Install from source
 
-Requirements: a Rust toolchain (`rustup`, Rust ≥ 1.95). On Linux also `polkit` (`pkexec`).
+Requirements: Rust ≥ 1.95 (`rustup`). On Linux also `polkit` (`pkexec`).
 
 ```sh
+git clone https://github.com/onurdrsn/control-panel.git
+cd control-panel
 make install        # build (release) → install → clean
 ```
 
-`make install` builds the optimised binaries, then:
+`make install`:
 
-* copies the GUI to **`~/.local/bin/control-panel`**,
-* adds **Security Manager** to *Show Apps* / the dock (desktop entry `io.github.onurdrsn.SecurityManager` + icons in every size),
-* installs the bundled fonts to the user font directory,
-* installs the privileged helper root-owned to `/usr/local/libexec/control-panel/` with a polkit policy (asks for `sudo` once;
-  if `sudo` is not possible, the app shows an "install / update helper" button that asks through polkit instead),
+* copies the app to **`~/.local/bin/control-panel`**,
+* adds **Security Manager** to the app menu and dock (desktop entry `io.github.onurdrsn.SecurityManager` and icons in every size),
+* installs the fonts,
+* installs the helper root-owned in `/usr/local/libexec/control-panel/` with its polkit policy
+  (asks for `sudo` once; if that is not possible, the app shows an **install / update helper** button instead),
 * runs `cargo clean`.
 
-macOS: the same command creates `~/Applications/Security Manager.app` (Launchpad/Spotlight).
-Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File scripts\install.ps1` — installs to `~\.local\bin`,
-adds a Start Menu shortcut and the fonts.
-
+macOS: the same command creates `~/Applications/Security Manager.app`.
+Windows (PowerShell): `powershell -ExecutionPolicy Bypass -File scripts\install.ps1`.
 Uninstall with `make uninstall`.
 
 ## Usage
@@ -75,60 +186,47 @@ control-panel                                   # report since midnight
 control-panel --since "2026-12-27 08:00:00"     # report since a given time
 ```
 
-The window opens immediately. The full report needs administrator rights, so the platform's own
-consent dialog (polkit / UAC / macOS authorization) appears once; *Live network*, *Services*,
-*Startup apps*, *Scheduled jobs* and *Docker* work without it. Press **F5** to refresh.
-
-## Platform support
-
-| Capability | Linux | macOS | Windows |
-| --- | :---: | :---: | :---: |
-| Live network, CPU, RAM | ✓ | ✓ | ✓ |
-| Services (list / start / stop / enable) | systemd | launchd | Service Control Manager |
-| Startup apps (toggle) | XDG autostart | LaunchAgents | Run keys, Startup folder |
-| Scheduled jobs | cron, at, systemd timers | cron, periodic | Task Scheduler |
-| Docker | ✓ | ✓ (Docker Desktop) | ✓ (Docker Desktop) |
-| Logins & failed logins | `last`, journald | `last`, unified log | Security event log |
-| sudo history & sudoers | ✓ | ✓ | — |
-| Terminal commands, file changes | auditd | — | — |
-| MAC (AppArmor / SELinux) | ✓ | SIP, Gatekeeper | Defender, UAC |
-| Firewall | firewalld, ufw, nftables | Application Firewall, pf | Windows Firewall |
-| Disk encryption | LUKS | FileVault | BitLocker |
-
-Sections that an operating system cannot provide are shown as *not available* instead of failing.
+The window opens immediately. The full report needs administrator rights, so the system's consent dialog appears once.
+*Live network*, *Services*, *Startup apps*, *Scheduled jobs* and *Docker* work without it. **F5** refreshes.
+Acknowledged findings are kept in `~/.config/control-panel/review.json`.
 
 ## Development
 
 ```sh
 make            # debug build
-make run        # start the GUI
-make test       # unit tests (every crate)
-make lint       # clippy -D warnings
-make norm       # project norm (see NORM.md)
+make run        # start the app
+make test       # unit tests of every crate
+make lint       # clippy, warnings are errors
+make norm       # project norm (NORM.md)
 make check      # everything CI runs
+make shots      # screenshot every page (REPORT=sample.json)
 make help       # all targets
 ```
 
 CMake works too: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
-Project layout — details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md):
+CI runs format, clippy, tests and the norm on Linux, macOS and Windows for every push.
+Pushing a tag `v*` builds every package and publishes the release.
+
+## Project layout
 
 ```
-crates/core       pure model, parsers, analysis, action validation (no I/O, fully unit-tested)
-crates/platform   OS layer: collectors, service/startup/docker management, elevation, live sampler
-crates/helper     minimal privileged helper (collect + a fixed vocabulary of validated admin actions)
-crates/gui        egui/eframe desktop application
-tools/norm        42-style norm checker (cp-norm)
-packaging         desktop entry, polkit policy, macOS bundle metadata
-scripts           install / uninstall / font preparation
+crates/core       model, parsers, analysis, request validation: no I/O, fully unit-tested
+crates/platform   OS layer: collectors, management, elevation, live sampler
+crates/helper     the privileged helper: collect + a fixed vocabulary of validated actions
+crates/gui        egui / eframe desktop app
+tools/norm        norm checker (headers, ≤ 50-line functions, ≤ 300-line files, ≤ 120 columns)
+packaging         desktop entry, polkit policy, macOS bundle, .deb/.rpm/AppImage/.dmg/installer scripts
+scripts           install / uninstall / fonts
 ```
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [NORM.md](NORM.md).
 
 ## Fonts
 
 The UI embeds [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/)
-(SIL Open Font License, licenses in `assets/fonts/`), plus Phosphor icons. `make fonts` re-downloads them,
-verifies SHA-256 and strips the private-use area so they never clash with the icon font.
+(SIL Open Font License, licences in `assets/fonts/`) and Phosphor icons.
 
 ## Author
 
-onurdrsn — <https://github.com/onurdrsn>
+**onurdrsn**: <https://github.com/onurdrsn>
