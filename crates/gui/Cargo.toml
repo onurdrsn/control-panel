@@ -17,6 +17,7 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "control-panel"
