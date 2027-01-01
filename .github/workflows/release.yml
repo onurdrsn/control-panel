@@ -114,6 +114,28 @@ jobs:
           Compress-Archive -Path "$p\*" -DestinationPath "$p.zip"
           Remove-Item -Recurse $p
           Get-ChildItem dist
+      # Uploaded to Partner Center by hand; the Store signs it. Separate target directory: the Store
+      # edition is built without administrator features and with a static C runtime.
+      - name: Microsoft Store package (.msix)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          MSIX_NAME: ${{ vars.MSIX_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
+        run: |
+          cargo build --release --locked -p cp-gui -p cp-helper --features cp-gui/store,cp-helper/store `
+            --target-dir target\store
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          packaging\windows\msix.ps1 -Version $env:VERSION -Bin target\store\release -Out store
+      - name: Upload Store package
+        if: matrix.name == 'windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-msix
+          path: store/*.msix
+          if-no-files-found: error
 
       - name: Windows MSIX package
         if: matrix.name == 'windows'
@@ -196,7 +218,7 @@ jobs:
           git archive --format=zip --prefix="control-panel-${VERSION}/" -o "dist/control-panel-${VERSION}-source.zip" HEAD
           git archive --format=tar.gz --prefix="control-panel-${VERSION}/" -o "dist/control-panel-${VERSION}-source.tar.gz" HEAD
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.name }}
           path: dist/*
@@ -210,8 +232,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
+          # Not store-msix: unsigned until the Store signs it, so nobody could install it from here.
+          pattern: packages-*
           path: dist
           merge-multiple: true
       - name: Checksums

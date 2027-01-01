@@ -14,10 +14,19 @@
 //! * Linux   — `pkexec` (polkit dialog, helper must be root-owned at a fixed path)
 //! * macOS   — `osascript … with administrator privileges`
 //! * Windows — `Start-Process -Verb RunAs` (UAC prompt)
+//!
+//! The Microsoft Store edition (`store` feature) never elevates: it collects what the current user
+//! can read and refuses every administrator action.
 
 use crate::exec::{command, output};
 use crate::paths;
 use std::time::Duration;
+
+/// Built as the Microsoft Store edition?
+pub const STORE: bool = cfg!(feature = "store");
+
+/// Shown instead of running anything the Store edition must not do.
+pub const STORE_REFUSAL: &str = "Bu işlem Microsoft Store sürümünde yok; GitHub'daki tam sürümü gerektirir.";
 
 /// Why an elevated call did not produce output.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +37,8 @@ pub enum ElevError {
     Missing(String),
     /// The helper ran but failed.
     Failed(String),
+    /// Administrator actions are left out of the Store edition.
+    StoreEdition,
 }
 
 impl std::fmt::Display for ElevError {
@@ -36,6 +47,7 @@ impl std::fmt::Display for ElevError {
             ElevError::Cancelled => write!(f, "Yetki verilmedi — şifre penceresi kapatıldı veya reddedildi."),
             ElevError::Missing(p) => write!(f, "Yetkili yardımcı bulunamadı: {p}\nKurulum: make install"),
             ElevError::Failed(e) => write!(f, "Yardımcı hata verdi:\n{e}"),
+            ElevError::StoreEdition => write!(f, "{STORE_REFUSAL}"),
         }
     }
 }
@@ -79,7 +91,18 @@ pub fn run_helper_at(helper: &std::path::Path, args: &[String]) -> Result<String
     if !helper.is_file() {
         return Err(ElevError::Missing(helper.display().to_string()));
     }
-    platform_run(&helper.to_string_lossy(), args)
+    let helper = helper.to_string_lossy();
+    if STORE { plain_run(&helper, args) } else { platform_run(&helper, args) }
+}
+
+/// Store edition: run the collector with the user's own rights, refuse everything else.
+fn plain_run(helper: &str, args: &[String]) -> Result<String, ElevError> {
+    if args.first().map(String::as_str) != Some("collect") {
+        return Err(ElevError::StoreEdition);
+    }
+    let a: Vec<&str> = args.iter().map(String::as_str).collect();
+    let o = output(command(helper, &a, false), ELEVATED_TIMEOUT);
+    if o.ok { Ok(o.stdout) } else { Err(ElevError::Failed(o.stderr)) }
 }
 
 #[cfg(target_os = "linux")]
@@ -163,6 +186,14 @@ mod tests {
     fn quoting_is_injection_safe() {
         assert_eq!(sh_quote("a'b"), r"'a'\''b'");
         assert_eq!(ps_quote("C:\\it's"), "'C:\\it''s'");
+    }
+
+    #[test]
+    fn store_edition_only_collects() {
+        let r = plain_run("/nonexistent/cp-helper", &["admin".to_string()]);
+        assert_eq!(r, Err(ElevError::StoreEdition));
+        let r = plain_run("/nonexistent/cp-helper", &["collect".to_string()]);
+        assert!(matches!(r, Err(ElevError::Failed(_))));
     }
 
     #[test]

@@ -23,6 +23,10 @@ repository.workspace = true
 name = "control-panel"
 path = "src/main.rs"
 
+[features]
+# Microsoft Store edition, see cp-platform.
+store = ["cp-platform/store"]
+
 [dependencies]
 cp-core.workspace = true
 cp-platform.workspace = true
