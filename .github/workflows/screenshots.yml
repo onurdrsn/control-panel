@@ -1,0 +1,59 @@
+# **************************************************************************** #
+#                                                                              #
+#   File:    .github/workflows/screenshots.yml                                 #
+#   By:      onurdrsn <github.com/onurdrsn>                                    #
+#   Created: 2027/01/01                                                        #
+#   Project: control-panel                                                     #
+#   Purpose: manual run — starts the Microsoft Store edition on Windows and    #
+#            saves a picture of every page for the store listing               #
+#                                                                              #
+# **************************************************************************** #
+
+name: screenshots
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      # actions/checkout cannot fetch SHA-256 repositories yet, so fetch with plain git.
+      - name: Checkout (SHA-256 repository)
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -q .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch --depth=1 -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+          git log -1 --format='%H %s'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the Store edition
+        run: cargo build --release --locked -p cp-gui -p cp-helper --features cp-gui/store,cp-helper/store
+      - name: Take the screenshots
+        shell: pwsh
+        env:
+          WGPU_BACKEND: dx12 # drawn in software: the runner has no graphics card
+        run: |
+          # The default screen is smaller than the app window. This cmdlet needs Windows PowerShell.
+          powershell -NoProfile -Command "Set-DisplayResolution -Width 1920 -Height 1080 -Force"
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $env:CP_SHOT = "$pwd\shots"
+          $p = Start-Process target\release\control-panel.exe -PassThru `
+            -RedirectStandardError err.txt -RedirectStandardOutput out.txt
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); Write-Warning 'The tour did not finish in 15 minutes' }
+          Get-Content err.txt, out.txt
+          Get-ChildItem shots | Format-Table Name, Length
+          if (-not (Get-ChildItem shots\*.png)) { throw "No screenshot was saved (exit code $($p.ExitCode))" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: shots/*.png
+          if-no-files-found: error
