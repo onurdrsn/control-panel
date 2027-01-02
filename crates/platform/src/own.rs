@@ -21,7 +21,9 @@ pub fn collect(r: &mut Report, since: &str) {
     let own = crate::windows::history::collect(since);
     r.activity.terminal_total = own.len();
     r.activity.terminal = own;
+    let programs = std::thread::spawn(crate::windows::programs::collect);
     r.activity.system = crate::windows::snapshot::collect(since);
+    r.activity.programs = programs.join().unwrap_or_default();
     crate::report::keep_newest(&mut r.activity.terminal);
 }
 

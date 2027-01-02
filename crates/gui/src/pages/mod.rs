@@ -25,6 +25,7 @@ mod overview;
 mod packages;
 mod peers;
 mod preferences;
+mod programs;
 mod schedule;
 pub mod security;
 mod services;
@@ -81,6 +82,7 @@ fn route(app: &mut App, v: Option<&View>, ui: &mut Ui) {
             system_changes::page(app, v, ui)
         }
         (Page::Changes, Some(v)) => changes::page(app, v, ui),
+        (Page::Packages, Some(v)) if v.r.meta.platform == Platform::Windows => programs::page(app, v, ui),
         (Page::Packages, Some(v)) => packages::page(app, v, ui),
         (Page::Security, Some(v)) => security::page(app, v, ui),
         _ => {}

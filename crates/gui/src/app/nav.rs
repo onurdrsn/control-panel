@@ -76,6 +76,7 @@ impl Page {
     pub fn label_on(self, p: Platform) -> &'static str {
         match (self, p) {
             (Page::Changes, Platform::Windows) => "Sistem Değişiklikleri",
+            (Page::Packages, Platform::Windows) => "Programlar",
             _ => self.label(),
         }
     }
@@ -126,6 +127,10 @@ mod tests {
         assert_eq!(resolve(Target::Security(SecTab::Ssh)), (Page::Security, Some(SecTab::Ssh)));
         assert_eq!(resolve(Target::Docker).0, Page::Docker);
         assert!(!Page::Sudo.exists_on(Platform::Windows) && Page::Sudo.exists_on(Platform::Macos));
+        assert_eq!(Page::Packages.label_on(Platform::Windows), "Programlar");
+        for p in [Platform::Linux, Platform::Macos] {
+            assert_eq!(Page::Packages.label_on(p), Page::Packages.label());
+        }
         for p in [Page::Terminal, Page::Changes] {
             assert!(p.exists_on(Platform::Windows) && !p.exists_on(Platform::Macos));
         }

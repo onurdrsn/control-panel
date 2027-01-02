@@ -100,7 +100,11 @@ impl App {
                 r.activity.sudo.len(),
                 r.activity.terminal_total,
                 r.activity.auth_failures.len(),
-                r.activity.packages_total,
+                if r.activity.programs.is_empty() {
+                    r.activity.packages_total
+                } else {
+                    r.activity.programs.len()
+                },
                 a.crit_changes + r.activity.system.items.len(),
             )
         });

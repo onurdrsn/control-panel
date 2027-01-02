@@ -13,6 +13,7 @@
 
 mod activity;
 pub mod history;
+pub mod programs;
 pub mod ps;
 mod security;
 pub mod snapshot;

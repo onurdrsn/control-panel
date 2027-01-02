@@ -26,6 +26,7 @@ pub mod mask;
 pub mod net;
 pub mod netaccounts;
 pub mod packages;
+pub mod programs;
 pub mod psreadline;
 pub mod sshd;
 pub mod sudoers;

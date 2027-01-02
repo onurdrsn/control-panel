@@ -35,6 +35,12 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     if v.r.lacks(Feature::Packages) {
         return unavailable(ui, false, "Paket geçmişi");
     }
+    history(app, v, ui);
+}
+
+/// Install and removal events (also shown below the Windows program list).
+pub fn history(app: &mut App, v: &View, ui: &mut Ui) {
+    let act = &v.r.activity;
     kpis(&act.packages, ui);
     ui.add_space(12.0);
     search(ui, app.filters.text("pkg"), "paket, sürüm, kullanıcı ara…");

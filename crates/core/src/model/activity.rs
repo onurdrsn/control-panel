@@ -32,6 +32,29 @@ pub struct Activity {
     pub integrity: Integrity,
     /// Windows: differences between system snapshots.
     pub system: SystemChanges,
+    /// Windows: installed programs.
+    pub programs: Vec<Program>,
+}
+
+/// Who an installed program is registered for.
+#[derive(Serialize, Deserialize, Default, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgramScope {
+    #[default]
+    Machine,
+    Machine32,
+    User,
+}
+
+/// One entry of the Windows list of installed programs; `installed` is empty when unknown.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Program {
+    pub name: String,
+    pub version: String,
+    pub publisher: String,
+    pub installed: String,
+    pub scope: ProgramScope,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
