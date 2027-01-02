@@ -11,11 +11,11 @@
 
 //! Who is logged in, login history and failed authentication attempts.
 
-use super::{View, count_line, geo};
+use super::{View, account_note, count_line, geo};
 use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::model::{AuthFail, Feature, Login, Session};
+use cp_core::model::{AuthFail, Feature, Login, Platform, Session};
 use cp_core::text::rel;
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
@@ -36,7 +36,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     if v.r.lacks(Feature::Logins) {
         unavailable(ui, "Giriş geçmişi");
     } else {
-        logins(app, &act.logins, ui);
+        logins(app, v.r.meta.platform, &act.logins, ui);
     }
     ui.add_space(12.0);
     section(
@@ -103,12 +103,12 @@ fn session_detail(x: &Session) -> Detail {
     .field("Başlangıç", &x.since)
 }
 
-fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
+fn logins(app: &mut App, platform: Platform, l: &[Login], ui: &mut Ui) {
     if l.is_empty() {
         return empty(ui, "Bu aralıkta giriş yok.");
     }
     let cols: &[Col] =
-        &[("Başlangıç", 140.0), ("Kullanıcı", 110.0), ("Terminal", 90.0), ("Kaynak", 380.0), ("Bitiş", 0.0)];
+        &[("Başlangıç", 140.0), ("Kullanıcı", 260.0), ("Terminal", 90.0), ("Kaynak", 300.0), ("Bitiş", 0.0)];
     let spec = TableSpec::new("logins", cols, 300.0);
     app.locate(l.iter().map(|x| x.host.as_str()));
     let (geos, mut map) = (&app.geo, None);
@@ -131,6 +131,7 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
                     ui.label(icon(ic::POWER, 13.0, VIOLET()));
                 }
                 cell(ui, &x.user);
+                account_note(ui, platform, &x.user, &x.sid);
             }
             2 => cell_dim(ui, &x.tty),
             3 => {

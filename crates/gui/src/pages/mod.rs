@@ -36,9 +36,10 @@ mod terminal;
 mod threats;
 
 use crate::app::{App, Page};
+use crate::i18n::tr;
 use crate::widgets::*;
 use cp_core::analysis::{Analysis, Topic};
-use cp_core::model::Report;
+use cp_core::model::{KnownAccount, Platform, Report, known_account};
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
 
@@ -102,6 +103,20 @@ pub fn topic_icon(t: Topic) -> &'static str {
         Topic::Sniff => ic::BINOCULARS,
         Topic::Kernel => ic::CPU,
         Topic::Remote => ic::DESKTOP_TOWER,
+    }
+}
+
+/// Dimmed explanation after a system account's name; says so when only the name matched.
+pub fn account_note(ui: &mut Ui, p: Platform, name: &str, sid: &str) {
+    let Some(n) = known_account(p, name, sid) else { return };
+    let text = match n.kind {
+        KnownAccount::FontDriver => "(Windows yazı tipi sürücüsü)",
+        KnownAccount::WindowManager => "(Windows pencere yöneticisi)",
+        KnownAccount::CodexSandbox => "(OpenAI Codex korumalı alan hesabı)",
+    };
+    let r = ui.add(egui::Label::new(dim(text).size(12.0)).truncate());
+    if n.by_name {
+        r.on_hover_text(tr("Yalnızca adına göre eşleştirildi; hesabın kimliği doğrulanmadı."));
     }
 }
 

@@ -41,6 +41,8 @@ pub struct Login {
     pub start: String,
     pub end: String,
     pub reboot: bool,
+    /// Security identifier of the account (Windows only).
+    pub sid: String,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]

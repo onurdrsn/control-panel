@@ -14,7 +14,7 @@
 use crate::app::{App, Detail};
 use crate::forms::Modal;
 use crate::forms::people::{KeyForm, PasswordForm, UserForm};
-use crate::pages::View;
+use crate::pages::{View, account_note};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::action::{Action, Priv, UserOp};
@@ -43,7 +43,7 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     let rows: Vec<&Account> = acc.iter().filter(|a| all || a.can_login || a.uid0).collect();
     section(ui, ic::USERS_THREE, "Hesaplar", &format!("{} / {} hesap", rows.len(), acc.len()));
     let cols: &[Col] = &[
-        ("Kullanıcı", 160.0),
+        ("Kullanıcı", 240.0),
         ("UID", 70.0),
         ("Şifre", 110.0),
         ("Yetki", 120.0),
@@ -53,6 +53,7 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     ];
     let spec = TableSpec { row_h: 32.0, ..TableSpec::new("accounts", cols, 420.0) };
     let me = cp_platform::paths::user_name();
+    let platform = v.r.meta.platform;
     let mut req: Option<(UserOp, String)> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, rows, key_acc, |ui, c, a| {
         if c == 4 {
@@ -61,6 +62,9 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
             }
         } else {
             draw_acc(ui, if c > 4 { c - 1 } else { c }, a);
+            if c == 0 {
+                account_note(ui, platform, &a.name, &a.sid);
+            }
         }
     });
     if let Some((op, name)) = req {

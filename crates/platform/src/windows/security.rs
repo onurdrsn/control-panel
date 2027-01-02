@@ -58,24 +58,28 @@ fn accounts() -> (Vec<Account>, Vec<String>) {
         .iter()
         .map(|m| ps::s(m, "Name").rsplit('\\').next().unwrap_or("").to_string())
         .collect();
-    let accounts = ps::json("Get-LocalUser | Select-Object Name, Enabled, PasswordRequired, PasswordLastSet")
-        .iter()
-        .map(|u| {
-            let name = ps::s(u, "Name");
-            Account {
-                admin: admins.contains(&name),
-                can_login: ps::s(u, "Enabled") == "true",
-                password: if ps::s(u, "PasswordRequired") == "false" {
-                    PasswordState::Empty
-                } else {
-                    PasswordState::Set
-                },
-                last_change: cp_core::text::fmt_epoch(ps::date(u, "PasswordLastSet")),
-                name,
-                ..Default::default()
-            }
-        })
-        .collect();
+    let accounts = ps::json(
+        "Get-LocalUser | Select-Object Name, Enabled, PasswordRequired, PasswordLastSet, \
+         @{n='Sid';e={$_.SID.Value}}",
+    )
+    .iter()
+    .map(|u| {
+        let name = ps::s(u, "Name");
+        Account {
+            admin: admins.contains(&name),
+            can_login: ps::s(u, "Enabled") == "true",
+            password: if ps::s(u, "PasswordRequired") == "false" {
+                PasswordState::Empty
+            } else {
+                PasswordState::Set
+            },
+            last_change: cp_core::text::fmt_epoch(ps::date(u, "PasswordLastSet")),
+            sid: ps::s(u, "Sid"),
+            name,
+            ..Default::default()
+        }
+    })
+    .collect();
     (accounts, admins)
 }
 

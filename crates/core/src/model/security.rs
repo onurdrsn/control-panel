@@ -185,6 +185,8 @@ pub struct Account {
     pub password: PasswordState,
     pub last_change: String,
     pub can_login: bool,
+    /// Security identifier (Windows only).
+    pub sid: String,
 }
 
 /// Configuration value compared with its recommended value.

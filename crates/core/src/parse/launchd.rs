@@ -98,6 +98,7 @@ pub fn last_bsd(text: &str, year: i32) -> Vec<Login> {
             let reboot = user == "reboot" || user == "shutdown";
             let host = if mi >= 4 { p[2].to_string() } else { String::new() };
             Some(Login {
+                sid: String::new(),
                 tty: if reboot { String::new() } else { p.get(1).unwrap_or(&"").to_string() },
                 start: format!("{year}-{mon:02}-{:0>2} {hm}:00", day),
                 end: p
