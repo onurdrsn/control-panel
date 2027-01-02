@@ -111,7 +111,9 @@ impl App {
             updates: updates::Updates::default(),
         };
         // Looking for winget starts a program: do it before a page needs the answer.
-        std::thread::spawn(crate::pages::install::manager);
+        if exec::ADMIN {
+            std::thread::spawn(crate::pages::install::manager);
+        }
         *app.filters.flag("sudo_repeat") = true;
         app.reload();
         #[cfg(not(feature = "store"))]

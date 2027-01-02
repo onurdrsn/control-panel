@@ -12,6 +12,7 @@
 //! Service manager: list every unit and start/stop/restart/enable/disable it.
 
 use super::{count_line, fill_height};
+use crate::app::exec::ADMIN;
 use crate::app::{App, Job};
 use crate::forms::{Modal, create::ServiceForm, unit_view::UnitView};
 use crate::theme::*;
@@ -187,6 +188,10 @@ fn draw_unit(ui: &mut Ui, c: usize, u: &Unit) -> Option<UnitOp> {
             }
         }
         2 => {
+            if !ADMIN {
+                cell_dim(ui, if u.is_enabled() { "açık" } else { "kapalı" });
+                return None;
+            }
             let r = switch(ui, u.is_enabled(), toggleable(u));
             if r.on_hover_text(tr(format!("açılış durumu: {}", u.file_state))).clicked() {
                 op = Some(if u.is_enabled() { UnitOp::Disable } else { UnitOp::Enable });
@@ -212,7 +217,7 @@ fn draw_unit(ui: &mut Ui, c: usize, u: &Unit) -> Option<UnitOp> {
 fn unit_table(app: &mut App, ui: &mut Ui, rows: Vec<&Unit>) -> Option<(Action, Unit)> {
     let cols: &[Col] =
         &[("Birim", 280.0), ("Durum", 110.0), ("Açılışta", 80.0), ("İşlemler", 120.0), ("Açıklama", 0.0)];
-    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("units", cols, fill_height(ui)) };
+    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("units", cols, fill_height(ui)).admin_col(3) };
     let mut req: Option<(Action, Unit)> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, rows, key_unit, |ui, c, u| {
         if let Some(op) = draw_unit(ui, c, u) {

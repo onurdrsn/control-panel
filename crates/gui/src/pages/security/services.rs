@@ -12,6 +12,7 @@
 //! Security-relevant services: protection, remote access and network exposure — with controls.
 
 use crate::app::App;
+use crate::app::exec::ADMIN;
 use crate::forms::{Modal, unit_view::UnitView};
 use crate::pages::View;
 use crate::pages::install;
@@ -114,6 +115,10 @@ fn row(app: &mut App, ui: &mut Ui, s: &Service) -> Option<UnitOp> {
                 if !s.installed {
                     install::for_unit(app, ui, &s.unit);
                     return;
+                }
+                if !ADMIN {
+                    ui.label(faint(if enabled { "açılışta açık" } else { "açılışta kapalı" }));
+                    return status(ui, s);
                 }
                 let toggleable =
                     matches!(s.enabled.as_str(), "enabled" | "disabled" | "manual" | "auto" | "demand");

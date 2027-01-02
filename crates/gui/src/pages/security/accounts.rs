@@ -11,6 +11,7 @@
 
 //! Accounts tab (login-capable users, password state, admin rights) and authorized SSH keys.
 
+use crate::app::exec::ADMIN;
 use crate::app::{App, Detail};
 use crate::forms::Modal;
 use crate::forms::people::{KeyForm, PasswordForm, UserForm};
@@ -51,7 +52,7 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
         ("Kabuk", 140.0),
         ("Gruplar", 0.0),
     ];
-    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("accounts", cols, 420.0) };
+    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("accounts", cols, 420.0).admin_col(4) };
     let me = cp_platform::paths::user_name();
     let platform = v.r.meta.platform;
     let mut req: Option<(UserOp, String)> = None;
@@ -90,7 +91,12 @@ pub fn ssh_keys(app: &mut App, v: &View, ui: &mut Ui) {
     let me = cp_platform::paths::user_name();
     if action_button(ui, ic::PLUS, "Anahtar ekle", TEAL()).clicked() {
         let users: Vec<String> =
-            v.r.security.accounts.iter().filter(|a| a.can_login).map(|a| a.name.clone()).collect();
+            v.r.security
+                .accounts
+                .iter()
+                .filter(|a| a.can_login && (ADMIN || a.name == me))
+                .map(|a| a.name.clone())
+                .collect();
         app.dialog(Modal::Key(KeyForm::new(&me, users)));
     }
     if k.is_empty() {
@@ -102,7 +108,8 @@ pub fn ssh_keys(app: &mut App, v: &View, ui: &mut Ui) {
     let mut del: Option<SshKey> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, k.iter().collect(), key_ssh, |ui, c, x| match c {
         3 => {
-            if icon_button(ui, ic::TRASH, "Anahtarı kaldır", RED(), !x.key.is_empty()).clicked() {
+            let allowed = !x.key.is_empty() && (ADMIN || x.user == me);
+            if icon_button(ui, ic::TRASH, "Anahtarı kaldır", RED(), allowed).clicked() {
                 del = Some(x.clone());
             }
         }

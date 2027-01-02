@@ -12,6 +12,7 @@
 //! Startup applications: see every program launched at login and switch each one on or off.
 
 use super::count_line;
+use crate::app::exec::ADMIN;
 use crate::app::{App, Detail, Job};
 use crate::forms::{Modal, tasks::StartupForm};
 use crate::theme::*;
@@ -37,7 +38,9 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     ];
     kpi_row(ui, &tiles);
     ui.add_space(10.0);
-    note(ui);
+    if ADMIN {
+        note(ui);
+    }
     search(ui, app.filters.text("startup"), "uygulama veya komut ara…");
     let q = app.filters.get("startup");
     let rows: Vec<&StartupItem> =
@@ -71,7 +74,7 @@ fn header(app: &mut App, ui: &mut Ui, busy: bool) {
             ui.spinner();
         }
         let tip = "Oturum açılınca çalışacak program ekle";
-        if action_button(ui, ic::PLUS, "Yeni", VIOLET()).on_hover_text(tr(tip)).clicked() {
+        if ADMIN && action_button(ui, ic::PLUS, "Yeni", VIOLET()).on_hover_text(tr(tip)).clicked() {
             app.dialog(Modal::Startup(StartupForm::new()));
         }
     });
@@ -135,6 +138,10 @@ fn controls(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
     let mut req = None;
     if icon_button(ui, ic::INFO, "Ayrıntı", DIM(), true).clicked() {
         app.open(detail(it));
+    }
+    if !ADMIN {
+        ui.label(dim(if it.enabled { "açık" } else { "kapalı" }).size(12.0));
+        return None;
     }
     if icon_button(ui, ic::TRASH, "Kaldır", RED(), true).clicked() {
         req = Some(Action::StartupDelete { id: it.id.clone() });

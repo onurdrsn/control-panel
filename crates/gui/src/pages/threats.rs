@@ -12,12 +12,12 @@
 //! Attack analysis: verdict cards, brute-force sources, TCP counters, processes, kernel and MAC events.
 
 use super::{View, controls, geo, topic_icon};
+use crate::app::exec::ADMIN;
 use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::Sev;
-use cp_core::model::BruteGroup;
-use cp_core::model::{Feature, KernelEvent};
+use cp_core::model::{BruteGroup, Feature, KernelEvent};
 use cp_core::text::{num, rel};
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
@@ -148,9 +148,10 @@ fn suspicious(app: &mut App, v: &View, ui: &mut Ui) {
         });
         let comm: String =
             p.exe.rsplit('/').next().unwrap_or("").split(' ').next().unwrap_or("").chars().take(15).collect();
-        if ui
-            .small_button(egui::RichText::new(tr(format!("{} Sonlandır", ic::X_CIRCLE))).color(RED()))
-            .clicked()
+        if ADMIN
+            && ui
+                .small_button(egui::RichText::new(tr(format!("{} Sonlandır", ic::X_CIRCLE))).color(RED()))
+                .clicked()
         {
             let a = cp_core::action::Action::Kill { pid: p.pid, comm: comm.clone() };
             let body =

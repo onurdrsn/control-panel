@@ -41,7 +41,7 @@ pub fn ports(app: &mut App, v: &View, ui: &mut Ui) {
         ("İşlemler", 250.0),
         ("Güvenlik duvarı", 0.0),
     ];
-    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("ports", cols, 520.0) };
+    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("ports", cols, 520.0).admin_col(4) };
     let mut req: Option<(PortOp, Exposure)> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, ex.iter().collect(), key_port, |ui, c, e| {
         if let Some(op) = draw_port(ui, c, e) {

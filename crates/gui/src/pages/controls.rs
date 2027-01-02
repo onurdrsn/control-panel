@@ -14,6 +14,7 @@
 
 use super::{View, install};
 use crate::app::App;
+use crate::app::exec::ADMIN;
 use crate::widgets::*;
 use cp_core::action::choices::{LOCKOUT, LOCKOUT_MINUTES};
 use cp_core::action::{Action, Priv, Proto, UnitOp};
@@ -24,11 +25,14 @@ use egui_phosphor::regular as ic;
 
 /// Whether the topic has an inline control (so callers can reserve space).
 pub fn has_control(t: Topic) -> bool {
-    !matches!(t, Topic::SecureBoot | Topic::Disk | Topic::Kernel | Topic::Denial | Topic::Process)
+    ADMIN && !matches!(t, Topic::SecureBoot | Topic::Disk | Topic::Kernel | Topic::Denial | Topic::Process)
 }
 
 /// Draw the control of a topic, right-aligned content expected from the caller's layout.
 pub fn control(app: &mut App, v: &View, ui: &mut Ui, t: Topic) {
+    if !has_control(t) {
+        return;
+    }
     match t {
         Topic::Firewall => firewall(app, v, ui),
         Topic::AccessControl => service(app, v, ui, &["apparmor.service"], "apparmor"),
@@ -176,5 +180,18 @@ fn promisc(app: &mut App, v: &View, ui: &mut Ui) {
                 "Kapat",
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_store_edition_has_no_controls() {
+        for t in [Topic::Firewall, Topic::Lockout, Topic::Brute, Topic::Ssh, Topic::Remote, Topic::Sudo] {
+            assert_eq!(has_control(t), ADMIN, "{t:?}");
+        }
+        assert!(!has_control(Topic::Disk));
     }
 }

@@ -23,6 +23,8 @@ impl App {
     /// Warn about a missing/outdated helper; offers to install the copy shipped with the app.
     pub(super) fn helper_banner(&mut self, ui: &mut egui::Ui) {
         let text = match &self.helper {
+            // The Store edition carries its helper in the package and cannot install another one.
+            _ if !super::exec::ADMIN => return,
             HelperState::Ready => return,
             HelperState::Missing => {
                 "Yetkili yardımcı kurulu değil: tarama ve yönetici işlemleri çalışmaz.".into()

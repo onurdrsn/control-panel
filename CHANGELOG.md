@@ -17,8 +17,22 @@ All notable changes to Security Manager. Dates are UTC.
 - Settings are saved to `<config dir>/control-panel/settings.json`.
 - `make i18n-sync`; `make norm` now fails when a string is missing in any language.
 - `CP_LANG` / `CP_THEME` environment overrides (used by the screenshot tour).
+- **Windows: terminal commands** from your own PowerShell history. Values that may be secrets are hidden;
+  entries without a recorded time say so.
+- **Windows: System Changes** page: hosts, Startup folders, scheduled tasks, services and critical registry
+  entries are compared with the previous scan, with old and new values.
+- **Windows: Programs** page: installed programs with version, publisher and installation date.
+- **Updates** (GitHub edition): a daily check that can be turned off, a banner for new versions, and an
+  installer that only accepts packages listed in a signed manifest. See `docs/RELEASING.md`.
+- **Account lockout** switch on Windows, and one-click installs through winget.
+- Windows and macOS system accounts are explained next to their names.
 - License: **Apache License 2.0 with the Commons Clause**. You may use, change and share the project;
   selling it is not allowed.
+
+### Changed
+- Pages, tabs and cards that the operating system cannot have are no longer shown.
+- The Microsoft Store edition no longer shows buttons that need administrator rights or install software.
+- The privacy policy covers the new features and is now also in Turkish.
 
 ### Fixed
 - **AIDE "cannot get lock for aide.db.new"**: rebuilding the baseline now waits (up to 10 minutes)
@@ -36,6 +50,10 @@ All notable changes to Security Manager. Dates are UTC.
 - Yeni **Ayarlar** sayfası: dil, tema, arayüz boyutu, hakkında.
 - **18 dil**; ilk açılışta bilgisayarın dili otomatik seçilir. Arayüzün tamamı çevrildi.
 - **8 tema** (koyu ve açık seçenekler).
+- **Windows**: kendi PowerShell geçmişiniz, sistem değişiklikleri, kurulu programlar, hesap kilitleme ve
+  winget ile kurulum.
+- **Güncellemeler** (GitHub sürümü): günde bir denetim, imzalı ve doğrulanmış kurulum; ayarlardan kapatılabilir.
+- Microsoft Store sürümünde yönetici yetkisi isteyen düğmeler gizlendi.
 - AIDE "kilit alınamadı" hatası giderildi: çalışan gece taraması bitene kadar beklenir.
 - Dosya değişikliklerinde değişen dosyaların tam yolu, komut, klasör ve sistem çağrısının anlamı
   gösterilir; cron değişiklikleri de buna dahil.

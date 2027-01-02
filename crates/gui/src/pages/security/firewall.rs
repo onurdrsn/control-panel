@@ -11,6 +11,7 @@
 
 //! Firewall tab (every installed firewall and its zones) and the listening-ports tab.
 
+use crate::app::exec::ADMIN;
 use crate::app::{App, Detail};
 use crate::pages::{View, install};
 use crate::theme::*;
@@ -77,6 +78,9 @@ fn tool_id(fw: &Firewall) -> Option<&'static str> {
 
 /// On/off switch (or install button) for a firewall.
 fn power(app: &mut App, fw: &Firewall, ui: &mut Ui) {
+    if !ADMIN {
+        return;
+    }
     if !fw.installed {
         if let Some(id) = tool_id(fw) {
             install::for_tool(app, ui, id);

@@ -12,6 +12,7 @@
 //! One-click install buttons: the tool catalog resolved against this system's package manager.
 
 use crate::app::App;
+use crate::app::exec::ADMIN;
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::action::Action;
@@ -47,8 +48,11 @@ enum Offer {
     Nothing,
 }
 
-/// On Windows a tool without a verified winget ID gets no button at all.
+/// On Windows a tool without a verified winget ID gets no button at all, in the Store edition none does.
 fn offer(windows: bool, m: Option<PkgManager>, t: &Tool) -> Offer {
+    if !ADMIN {
+        return Offer::Nothing;
+    }
     let known = |m| t.packages_for(m).is_some();
     match m {
         _ if windows && !known(PkgManager::Winget) => Offer::Nothing,
@@ -139,6 +143,18 @@ pub fn for_tool(app: &mut App, ui: &mut Ui, id: &str) {
 mod tests {
     use super::*;
 
+    #[cfg(feature = "store")]
+    #[test]
+    fn the_store_edition_offers_no_installs() {
+        for id in ["anydesk", "docker", "fail2ban", "rustdesk"] {
+            for (windows, m) in [(true, Some(PkgManager::Winget)), (true, None), (false, None)] {
+                assert_eq!(offer(windows, m, tool(id).unwrap()), Offer::Nothing, "{id}");
+            }
+        }
+    }
+
+    #[cfg(not(feature = "store"))]
+    #[cfg(not(feature = "store"))]
     #[test]
     fn windows_offers_only_verified_packages() {
         let o = |w, m, id| offer(w, m, tool(id).unwrap());

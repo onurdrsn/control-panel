@@ -115,7 +115,7 @@ fn control(ui: &mut Ui, kind: Kind, s: &Setting, svc: Option<&Service>) -> Optio
 pub fn table_of(app: &mut App, ui: &mut Ui, kind: Kind, id: &str, rows: &[Setting], svc: Option<&Service>) {
     let cols: &[Col] =
         &[("Durum", 90.0), ("Ayar", 250.0), ("Değer", 170.0), ("Değiştir", 300.0), ("Açıklama", 0.0)];
-    let spec = TableSpec { row_h: 32.0, ..TableSpec::new(id, cols, 560.0) };
+    let spec = TableSpec { row_h: 32.0, ..TableSpec::new(id, cols, 560.0).admin_col(3) };
     let mut change: Option<(Setting, Change)> = None;
     let clicked = table(
         ui,

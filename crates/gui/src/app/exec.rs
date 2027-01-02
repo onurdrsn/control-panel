@@ -17,6 +17,10 @@ use cp_core::model::Scope;
 use cp_platform::docker;
 use cp_platform::manage::{admin, schedule, startup, units};
 
+/// Whether administrator actions and installs exist at all. The Store edition shows no button for
+/// them; what the signed-in user may do alone (Docker, own SSH keys) stays.
+pub const ADMIN: bool = !cp_platform::elevate::STORE;
+
 /// Perform the action; the job tells which data to reload when it is done.
 pub fn execute(a: Action) -> (Result<String, String>, Job) {
     match a {

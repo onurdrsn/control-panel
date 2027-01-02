@@ -95,7 +95,10 @@ impl App {
             ui.add(egui::Spinner::new().size(48.0).color(ACCENT()));
             ui.add_space(14.0);
             ui.label(title("Sistem taranıyor", 21.0));
-            ui.label(dim("Kayıtlar, ayarlar ve ağ inceleniyor. Yönetici şifresi istenebilir."));
+            ui.label(dim("Kayıtlar, ayarlar ve ağ inceleniyor."));
+            if super::exec::ADMIN {
+                ui.label(dim("Yönetici şifresi istenebilir."));
+            }
             ui.add_space(6.0);
             ui.label(faint("Bu sırada Canlı Ağ ve yönetim sayfalarını kullanabilirsiniz."));
         });

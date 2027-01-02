@@ -29,11 +29,25 @@ pub struct TableSpec<'a> {
     pub cols: &'a [Col<'a>],
     pub height: f32,
     pub row_h: f32,
+    /// Column left out (the others keep their numbers); never the last one.
+    pub hide: Option<usize>,
 }
 
 impl<'a> TableSpec<'a> {
     pub fn new(id: &'a str, cols: &'a [Col<'a>], height: f32) -> Self {
-        TableSpec { id, cols, height, row_h: 28.0 }
+        TableSpec { id, cols, height, row_h: 28.0, hide: None }
+    }
+
+    /// Show the column with administrator buttons only where there are any.
+    pub fn admin_col(mut self, i: usize) -> Self {
+        self.hide = (!crate::app::exec::ADMIN).then_some(i);
+        self
+    }
+
+    /// Visible columns with their numbers.
+    fn shown(&self) -> impl Iterator<Item = (usize, &'a Col<'a>)> {
+        let hide = self.hide;
+        self.cols.iter().enumerate().filter(move |(i, _)| Some(*i) != hide)
     }
 }
 
@@ -57,7 +71,7 @@ pub fn table<'r, T>(
     let (mut clicked, mut new_sort) = (None, None);
     let tb = builder(ui, spec);
     tb.header(30.0, |mut h| {
-        for (i, (name, _)) in spec.cols.iter().enumerate() {
+        for (i, (name, _)) in spec.shown() {
             h.col(|ui| {
                 if header_cell(ui, name, st, i) {
                     new_sort = Some(i);
@@ -68,7 +82,7 @@ pub fn table<'r, T>(
     .body(|body| {
         body.rows(spec.row_h, rows.len(), |mut row| {
             let item = rows[row.index()];
-            for c in 0..spec.cols.len() {
+            for (c, _) in spec.shown() {
                 row.col(|ui| cell(ui, c, item));
             }
             if row.response().clicked() {
@@ -103,7 +117,7 @@ pub fn fit_widths(cols: &[f32], avail: f32, spacing: f32) -> Vec<f32> {
 
 fn builder<'a>(ui: &'a mut Ui, spec: &TableSpec) -> TableBuilder<'a> {
     let avail = ui.available_width();
-    let widths: Vec<f32> = spec.cols.iter().map(|c| c.1).collect();
+    let widths: Vec<f32> = spec.shown().map(|(_, c)| c.1).collect();
     let fitted = fit_widths(&widths, avail, ui.spacing().item_spacing.x);
     // The width bucket is part of the id: after a window resize the columns are fitted again,
     // while a column the user dragged keeps its width until then.
@@ -115,9 +129,8 @@ fn builder<'a>(ui: &'a mut Ui, spec: &TableSpec) -> TableBuilder<'a> {
         .cell_layout(Layout::left_to_right(Align::Center))
         .min_scrolled_height(spec.height.min(220.0))
         .max_scroll_height(spec.height);
-    let last = spec.cols.len() - 1;
-    for (i, (_, w)) in spec.cols.iter().enumerate() {
-        tb = tb.column(if i == last || *w <= 0.0 {
+    for (i, w) in widths.iter().enumerate() {
+        tb = tb.column(if i + 1 == widths.len() || *w <= 0.0 {
             Column::remainder().at_least(MIN_COL).clip(true)
         } else {
             Column::initial(fitted[i]).at_least(MIN_COL).resizable(true).clip(true)

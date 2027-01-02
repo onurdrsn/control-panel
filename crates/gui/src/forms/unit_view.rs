@@ -13,6 +13,7 @@
 
 use super::files::FileEditor;
 use super::{Modal, Out};
+use crate::app::exec::ADMIN;
 use crate::app::{App, Job};
 use crate::theme::*;
 use crate::widgets::*;
@@ -112,6 +113,9 @@ impl UnitView {
     /// Operation buttons; returns `Out::Open` for the override editor.
     fn actions(&mut self, ui: &mut Ui, app: &mut App, u: &Unit, d: Option<&UnitDetail>) -> Out {
         let mut out = Out::Keep;
+        if !ADMIN {
+            return out;
+        }
         let run = u.is_running();
         let busy = app.jobs.busy(Job::Action);
         ui.horizontal_wrapped(|ui| {
@@ -218,7 +222,7 @@ fn failure(ui: &mut Ui, u: &Unit, d: Option<&UnitDetail>) -> bool {
             ui.label(RichText::new(tr(ic::WARNING_CIRCLE)).family(fill()).size(18.0).color(RED()));
             let what = format!("Son çalıştırma başarısız: {}", result.unwrap_or("bilinmiyor"));
             ui.label(title(&what, 13.5));
-            if u.is_failed() {
+            if u.is_failed() && ADMIN {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     clicked = ui.button(tr(format!("{} Hatayı temizle", ic::BROOM))).clicked();
                 });
