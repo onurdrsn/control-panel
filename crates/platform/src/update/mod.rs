@@ -32,8 +32,8 @@ pub use install::install;
 pub use version::Version;
 
 /// minisign public key of the releases (second line of `minisign.pub`, starts with `RW`); see
-/// docs/RELEASING.md. While it is empty nothing can be verified, so "Update" opens the release page.
-pub const PUBLIC_KEY: &str = "";
+/// docs/RELEASING.md. Copies already installed trust only the key they were built with.
+pub const PUBLIC_KEY: &str = "RWQC8cP4N6a84wQr7/VZpvxyNciZW4bI446cXqwyuhHky+sNenVYqSMq";
 
 const REPO: &str = "https://github.com/onurdrsn/control-panel";
 

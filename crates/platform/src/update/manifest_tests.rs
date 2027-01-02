@@ -44,6 +44,11 @@ fn nothing_is_read_without_a_valid_signature() {
 }
 
 #[test]
+fn the_release_key_is_usable() {
+    assert!(PublicKey::from_base64(super::super::PUBLIC_KEY).is_ok());
+}
+
+#[test]
 fn a_valid_signature_reaches_the_content() {
     // `test` is signed correctly but is no manifest: the error comes from the second step.
     assert!(signed("test", SIG).open(KEY).unwrap_err().contains("bozuk"));
