@@ -12,6 +12,7 @@
 //! Windows collector: Security event log, Defender, BitLocker, firewall profiles, services, tasks.
 
 mod activity;
+pub mod history;
 pub mod ps;
 mod security;
 pub mod startup;
@@ -28,7 +29,6 @@ const UNAVAILABLE: &[Feature] = &[
     Feature::EtcHistory,
     Feature::Audit,
     Feature::Sudo,
-    Feature::Terminal,
     Feature::Changes,
     Feature::Integrity,
     Feature::AccessControl,

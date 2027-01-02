@@ -89,3 +89,11 @@ Kas
 Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara
 store
 lockout
+((?:echo|write-output|write-host)\\s+){}(.*\\|.*(?:-stdin|with-token|login))
+(?:pass(?:word|wd|phrase|code)?|pwd|pw|secret|token|credentials?|cred|api[_-]?key|access[_-]?key|account[_-]?key|private[_-]?key|shared[_-]?key|connection[_-]?string|auth(?:orization)?|sifre|şifre|parola)
+(ConvertTo-SecureString\\s+(?:-String\\s+)?)({})
+(TTY|PWD|USER|COMMAND)=(.*?)(?: ; |$)
+(^\\s*){}(\\s*\\|.*(?:password-stdin|with-token))
+Get-WinEvent -FilterHashtable @{{LogName='Microsoft-Windows-PowerShell/Operational';Id=4104;UserID=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;StartTime={}}} -MaxEvents 2000 -ErrorAction SilentlyContinue | Select-Object TimeCreated, @{{n='part';e={{$_.Properties[0].Value}}}}, @{{n='text';e={{[string]$_.Properties[2].Value}}}}, @{{n='id';e={{[string]$_.Properties[3].Value}}}}, @{{n='path';e={{[string]$_.Properties[4].Value}}}}
+PWD
+şifre

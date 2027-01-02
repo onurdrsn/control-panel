@@ -117,8 +117,9 @@ mod tests {
     fn targets_resolve_to_pages() {
         assert_eq!(resolve(Target::Security(SecTab::Ssh)), (Page::Security, Some(SecTab::Ssh)));
         assert_eq!(resolve(Target::Docker).0, Page::Docker);
-        let hidden = |p| [Page::Sudo, Page::Terminal, Page::Changes].iter().all(|x: &Page| !x.exists_on(p));
+        let hidden = |p| [Page::Sudo, Page::Changes].iter().all(|x: &Page| !x.exists_on(p));
         assert!(hidden(Platform::Windows) && Page::Sudo.exists_on(Platform::Macos));
+        assert!(Page::Terminal.exists_on(Platform::Windows) && !Page::Terminal.exists_on(Platform::Macos));
         assert!(Page::Sudo.exists_on(Platform::Linux) && Page::Security.exists_on(Platform::Windows));
         assert!(!Page::Live.needs_report() && Page::Sudo.needs_report());
     }

@@ -14,11 +14,12 @@
 use crate::exec::{TIMEOUT, command, output, output_input};
 use serde_json::Value;
 
+/// How every script of this app starts (used to leave them out of the command history).
+pub const PRELUDE: &str = "$ProgressPreference='SilentlyContinue';";
+
 /// Run a PowerShell script and return stdout.
 pub fn script(code: &str) -> crate::exec::Output {
-    let full = format!(
-        "$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; {code}"
-    );
+    let full = format!("{PRELUDE} [Console]::OutputEncoding=[Text.Encoding]::UTF8; {code}");
     output(
         command(
             "powershell",
@@ -31,7 +32,7 @@ pub fn script(code: &str) -> crate::exec::Output {
 
 /// Run a script with `input` on stdin (read with `[Console]::In.ReadToEnd()`), e.g. a password.
 pub fn script_input(code: &str, input: Option<&str>) -> crate::exec::Output {
-    let full = format!("$ProgressPreference='SilentlyContinue'; $ErrorActionPreference='Stop'; {code}");
+    let full = format!("{PRELUDE} $ErrorActionPreference='Stop'; {code}");
     let args = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &full];
     output_input(command("powershell", &args, false), input, TIMEOUT)
 }

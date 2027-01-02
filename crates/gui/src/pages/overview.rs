@@ -16,7 +16,7 @@ use crate::app::{App, Page, nav};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::Sev;
-use cp_core::model::Feature;
+use cp_core::model::{Feature, Platform};
 use cp_core::text::num;
 use eframe::egui::{self, CornerRadius, Sense, Stroke, Ui, Vec2};
 use egui_phosphor::regular as ic;
@@ -105,7 +105,7 @@ fn kpis(app: &mut App, v: &View, ui: &mut Ui) {
         Kpi::new(ic::LOCK_KEY, num(act.sudo.len()), "sudo komutu", VIOLET())
             .sub(format!("{} reddedildi", act.sudo.iter().filter(|s| s.denied).count())),
         Kpi::new(ic::TERMINAL_WINDOW, num(act.terminal_total), "terminal komutu", ACCENT())
-            .sub("audit kaydı"),
+            .sub(if v.r.meta.platform == Platform::Windows { "PowerShell" } else { "audit kaydı" }),
         fails,
         Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(v.a.crit_changes), "kritik dosya değişikliği", PINK())
             .sub(format!("{} kategori", act.changes.len())),
@@ -182,7 +182,7 @@ fn timeline(v: &View, ui: &mut Ui) {
     let changes: Vec<i64> = act.changes.values().flat_map(|k| k.items.iter().map(|c| c.epoch)).collect();
     let series = [
         ("sudo", VIOLET(), act.sudo.iter().map(|s| s.epoch).collect()),
-        ("terminal", ACCENT(), act.terminal.iter().map(|t| t.epoch).collect()),
+        ("terminal", ACCENT(), act.terminal.iter().map(|t| t.epoch).filter(|e| *e > 0).collect()),
         ("başarısız giriş", AMBER(), act.auth_failures.iter().map(|f| f.epoch).collect()),
         ("dosya değişikliği", PINK(), changes),
     ];

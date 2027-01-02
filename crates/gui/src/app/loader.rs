@@ -22,14 +22,14 @@ pub fn start(jobs: &mut Jobs, since: String) {
 }
 
 fn load(since: &str) -> Result<Report, String> {
-    let json = match std::env::var(TEST_REPORT) {
-        Ok(p) => std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?,
-        Err(_) => {
-            let args = ["collect", "--since", since].map(String::from);
-            cp_platform::elevate::run_helper(&args).map_err(|e| e.to_string())?
-        }
-    };
-    serde_json::from_str(&json).map_err(|e| format!("Veri okunamadı: {e}"))
+    let parse = |json: &str| serde_json::from_str(json).map_err(|e| format!("Veri okunamadı: {e}"));
+    if let Ok(p) = std::env::var(TEST_REPORT) {
+        return parse(&std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?);
+    }
+    let args = ["collect", "--since", since].map(String::from);
+    let mut r = parse(&cp_platform::elevate::run_helper(&args).map_err(|e| e.to_string())?)?;
+    cp_platform::own::collect(&mut r, since);
+    Ok(r)
 }
 
 /// Selectable time windows: optional "since last notification" then fixed spans.
