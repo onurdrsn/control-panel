@@ -22,6 +22,8 @@ app="$work/Security Manager.app"
 
 install -d "$app/Contents/MacOS" "$app/Contents/Resources"
 sed "s|@VERSION@|$version|g" "$ROOT/packaging/macos/Info.plist" >"$app/Contents/Info.plist"
+[ -z "${MSIX_PUBLISHER_NAME:-}" ] ||
+    plutil -insert NSHumanReadableCopyright -string "© $MSIX_PUBLISHER_NAME" "$app/Contents/Info.plist"
 install -m 0755 "$BIN/control-panel" "$BIN/control-panel-helper" "$app/Contents/MacOS/"
 
 set_dir="$work/control-panel.iconset"

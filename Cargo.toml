@@ -43,6 +43,8 @@ egui-phosphor = { version = "0.15", features = ["regular", "fill"] }
 png = "0.18"
 minisign-verify = "0.3"
 sha2 = "0.11"
+# Build scripts only: publisher, product and version in the Windows executables.
+winresource = { version = "0.1", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

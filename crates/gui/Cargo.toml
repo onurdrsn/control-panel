@@ -41,5 +41,8 @@ egui-phosphor.workspace = true
 png.workspace = true
 sys-locale = "0.3"
 
+[build-dependencies]
+winresource.workspace = true
+
 [lints]
 workspace = true

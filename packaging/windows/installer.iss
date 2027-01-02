@@ -8,6 +8,7 @@
 ;            GUI and its helper side by side, Start menu and desktop entries   ;
 ;                                                                              ;
 ; **************************************************************************** ;
+; The publisher is the repository variable MSIX_PUBLISHER_NAME, passed as an environment variable.
 ; iscc /DVersion=1.0.1 /DBin=..\..\target\release /DOut=..\..\dist installer.iss
 
 #ifndef Version
@@ -19,12 +20,18 @@
 #ifndef Out
   #define Out "..\..\dist"
 #endif
+#define Publisher GetEnv("MSIX_PUBLISHER_NAME")
+#if Publisher == ""
+  #error MSIX_PUBLISHER_NAME is not set
+#endif
 
 [Setup]
 AppId={{6E0C3C1B-5B7E-4E43-9D35-0F1E4C2B9A11}
 AppName=Security Manager
 AppVersion={#Version}
-AppPublisher=onurdrsn
+AppPublisher={#Publisher}
+VersionInfoVersion={#Version}
+VersionInfoCompany={#Publisher}
 AppPublisherURL=https://github.com/onurdrsn/control-panel
 DefaultDirName={autopf}\Security Manager
 DefaultGroupName=Security Manager
