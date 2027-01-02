@@ -2,7 +2,7 @@
 
 All notable changes to Security Manager. Dates are UTC.
 
-## [Unreleased]
+## [1.0.3] - 2027-01-02
 
 ### Changed
 - **One `.msix`**: the GitHub Release now contains the Microsoft Store package itself. The separate unsigned

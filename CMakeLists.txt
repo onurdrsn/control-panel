@@ -10,7 +10,7 @@
 # **************************************************************************** #
 
 cmake_minimum_required(VERSION 3.16)
-project(control-panel VERSION 1.0.2 LANGUAGES NONE)
+project(control-panel VERSION 1.0.3 LANGUAGES NONE)
 
 find_program(CARGO cargo REQUIRED)
 
