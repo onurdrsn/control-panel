@@ -2,6 +2,14 @@
 
 All notable changes to Security Manager. Dates are UTC.
 
+## [1.0.3] - 2027-01-02
+
+### Changed
+- **One `.msix`**: the GitHub Release now contains the Microsoft Store package itself. The separate unsigned
+  package for Windows 11 is gone; use the setup program or the portable zip outside the Store.
+- Windows programs (setup and portable too), `.deb`, `.rpm` and `.dmg` name their publisher, taken from the
+  repository variables.
+
 ## [1.0.2] - 2027-01-02
 
 ### Added

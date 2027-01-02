@@ -41,6 +41,19 @@ stick, then delete the working copy. GitHub never shows a secret again, so it is
 * **Key leaked**: replace the secret and `PUBLIC_KEY` at once, publish a new version, and announce
   that it has to be installed by hand. Older copies still trust the old key.
 
+## The publisher (once)
+
+Every package gets its publisher from repository variables (Settings › Secrets and variables › Actions ›
+Variables), never from a name in the code. The values are in Partner Center › Product identity:
+
+| Variable | Used in |
+| --- | --- |
+| `MSIX_PUBLISHER_NAME` | `.exe` properties (also in the portable zip), setup, `.deb`, `.rpm`, `.dmg`, MSIX display name |
+| `MSIX_NAME`, `MSIX_PUBLISHER` | identity of the MSIX |
+
+The build fails when one is missing. There is one `.msix`, the Store edition: upload the file of the
+GitHub Release to Partner Center. Windows installs it only after the Store has signed it.
+
 ## Every release
 
 1. Raise the version, either way:

@@ -20,7 +20,7 @@ members = [
 default-members = ["crates/core", "crates/platform", "crates/helper", "crates/gui", "tools/norm"]
 
 [workspace.package]
-version = "1.0.2"
+version = "1.0.3"
 license-file = "LICENSE"
 edition = "2024"
 rust-version = "1.95"
@@ -43,6 +43,8 @@ egui-phosphor = { version = "0.15", features = ["regular", "fill"] }
 png = "0.18"
 minisign-verify = "0.3"
 sha2 = "0.11"
+# Build scripts only: publisher, product and version in the Windows executables.
+winresource = { version = "0.1", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
