@@ -56,11 +56,16 @@ fn section(krate: &str, src: &Path, p: &Path) -> String {
     }
 }
 
+/// A source file with the line ends the compiler sees: git on Windows checks out CRLF.
+fn source(p: &Path) -> Option<String> {
+    std::fs::read_to_string(p).ok().map(|t| t.replace("\r\n", "\n"))
+}
+
 /// Interface strings of the code as catalog keys, in source order, without duplicates.
 pub fn keys(root: &Path) -> Keys {
     let lits: Vec<(String, String)> = sources(root)
         .into_iter()
-        .filter_map(|(sec, p)| Some((sec, std::fs::read_to_string(p).ok()?)))
+        .filter_map(|(sec, p)| Some((sec, source(&p)?)))
         .flat_map(|(sec, s)| strings::literals(&s).into_iter().map(move |(t, _)| (sec.clone(), t)))
         .collect();
     let ignore = read_lines(&root.join(DIR).join("ignore.txt"));
