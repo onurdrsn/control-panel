@@ -23,12 +23,14 @@ pub mod history;
 pub mod launchd;
 pub mod logins;
 pub mod net;
+pub mod netaccounts;
 pub mod packages;
 pub mod sshd;
 pub mod sudoers;
 pub mod sysctl;
 pub mod systemd;
 pub mod unit_detail;
+pub mod winget;
 pub mod winreg;
 
 /// Split `key=value` lines (systemd, loginctl, os-release style) into pairs.

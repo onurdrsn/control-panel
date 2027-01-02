@@ -69,12 +69,10 @@ mod imp {
 pub(crate) const UNSUPPORTED: &str = "Bu işlem bu işletim sisteminde desteklenmiyor.";
 
 /// Run a system command with a clean environment; Ok(stdout) or Err(stderr).
-#[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn sh(cmd: &str, args: &[&str]) -> Result<String, String> {
     sh_in(cmd, args, None, Duration::from_secs(60))
 }
 
-#[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn sh_in(cmd: &str, args: &[&str], input: Option<&str>, t: Duration) -> Result<String, String> {
     let o: Output = output_input(command(cmd, args, true), input, t);
     if o.ok {

@@ -34,6 +34,17 @@ pub struct Security {
     pub system: Vec<Setting>,
     pub startup: Vec<StartupItem>,
     pub audit_rules: Vec<String>,
+    /// Account lockout policy (Windows only).
+    pub lockout: Option<Lockout>,
+}
+
+/// When accounts are locked after wrong passwords; a threshold of 0 never locks.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Lockout {
+    pub threshold: u32,
+    pub duration_min: u32,
+    pub window_min: u32,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]

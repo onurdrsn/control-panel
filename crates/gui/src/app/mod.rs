@@ -104,6 +104,8 @@ impl App {
             tiles: HashMap::new(),
             shot: shot::Shot::from_env(),
         };
+        // Looking for winget starts a program: do it before a page needs the answer.
+        std::thread::spawn(crate::pages::install::manager);
         *app.filters.flag("sudo_repeat") = true;
         app.reload();
         app
@@ -188,7 +190,14 @@ impl App {
             Msg::Helper(state, r) => self.helper_done(state, r),
             Msg::Tile(key, bytes) => self.tile_arrived(ctx, key, bytes),
             Msg::Done { ok, text, then } => {
-                self.toasts.push(ok, text);
+                // Output of an installer: too long for a notification that disappears.
+                if let Some((first, out)) = text.split_once('\n').filter(|(_, r)| r.lines().count() > 2) {
+                    let c = if ok { crate::theme::GREEN() } else { crate::theme::RED() };
+                    self.open(
+                        Detail::new(first, egui_phosphor::regular::TERMINAL_WINDOW, c).body(out.trim()),
+                    );
+                }
+                self.toasts.push(ok, text.lines().next().unwrap_or_default());
                 match then {
                     Some(Job::Report) => self.reload(),
                     Some(j) => self.jobs.refresh(j),

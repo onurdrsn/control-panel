@@ -15,9 +15,10 @@
 use super::{View, install};
 use crate::app::App;
 use crate::widgets::*;
+use cp_core::action::choices::{LOCKOUT, LOCKOUT_MINUTES};
 use cp_core::action::{Action, Priv, Proto, UnitOp};
 use cp_core::analysis::{SecTab, Topic};
-use cp_core::model::{Scope, Service};
+use cp_core::model::{Platform, Scope, Service};
 use eframe::egui::Ui;
 use egui_phosphor::regular as ic;
 
@@ -33,6 +34,8 @@ pub fn control(app: &mut App, v: &View, ui: &mut Ui, t: Topic) {
         Topic::AccessControl => service(app, v, ui, &["apparmor.service"], "apparmor"),
         Topic::Audit => service(app, v, ui, &["auditd.service"], "auditd"),
         Topic::Integrity => install_if_missing(app, v, ui),
+        Topic::Lockout => lockout(app, v, ui),
+        Topic::Brute if v.r.meta.platform == Platform::Windows => lockout(app, v, ui),
         Topic::Fail2ban | Topic::Brute => service(app, v, ui, &["fail2ban.service"], "fail2ban"),
         Topic::Syn | Topic::Ddos => sysctl(app, v, ui, "net.ipv4.tcp_syncookies", "SYN cookies"),
         Topic::Ssh => ssh(app, v, ui),
@@ -66,6 +69,30 @@ pub fn service(app: &mut App, v: &View, ui: &mut Ui, units: &[&str], tool: &str)
         let a = Action::Unit { scope: Scope::System, op, name: s.unit.clone() };
         let body = format!("{} ({}) için \"{}\" uygulanacak.", s.title, s.unit, op.label());
         app.request(a, format!("{} — {}", op.label(), s.title), body, op.label());
+    }
+}
+
+/// Windows account lockout policy, the counterpart of fail2ban.
+fn lockout(app: &mut App, v: &View, ui: &mut Ui) {
+    let Some(p) = &v.r.security.lockout else { return };
+    let on = p.threshold > 0;
+    let tip = if on {
+        format!("Hesap kilitleme açık: {} yanlış şifre, {} dakika", p.threshold, p.duration_min)
+    } else {
+        "Hesap kilitleme kapalı: şifre sınırsız denenebilir".into()
+    };
+    if switch(ui, on, true).on_hover_text(tr(tip)).clicked() {
+        let threshold = if on { 0 } else { LOCKOUT[LOCKOUT.len() - 1] };
+        let body = if on {
+            "Yanlış şifre ne kadar denenirse denensin hesaplar kilitlenmeyecek.".to_string()
+        } else {
+            format!(
+                "{threshold} yanlış şifreden sonra hesap {LOCKOUT_MINUTES} dakika kilitlenecek. \
+                 Ağdan şifre deneyen biri de hesabınızı bu süre boyunca kilitleyebilir."
+            )
+        };
+        let a = Action::admin(Priv::Lockout { threshold }, "Hesap kilitleme");
+        app.request(a, "Hesap kilitleme".into(), body, if on { "Kapat" } else { "Aç" });
     }
 }
 

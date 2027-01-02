@@ -34,12 +34,50 @@ pub fn plan(t: &Tool) -> Result<String, String> {
     Ok(render(&install_steps(m, pkgs, "<geçici önbellek>")))
 }
 
+/// What can be offered for a tool that is not installed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Offer {
+    Install,
+    /// Not in the repositories: open the official download page.
+    Site,
+    /// Windows without winget: it comes with App Installer.
+    AppInstaller,
+    /// Explain why it cannot be installed.
+    Explain,
+    Nothing,
+}
+
+/// On Windows a tool without a verified winget ID gets no button at all.
+fn offer(windows: bool, m: Option<PkgManager>, t: &Tool) -> Offer {
+    let known = |m| t.packages_for(m).is_some();
+    match m {
+        _ if windows && !known(PkgManager::Winget) => Offer::Nothing,
+        None if windows => Offer::AppInstaller,
+        Some(m) if known(m) => Offer::Install,
+        _ if !t.site.is_empty() => Offer::Site,
+        _ => Offer::Explain,
+    }
+}
+
+const APP_INSTALLER: &str = "https://apps.microsoft.com/detail/9nblggh4nns1";
+
+fn app_installer_button(ui: &mut Ui) {
+    let text = tr(format!("{}  App Installer'ı edinin", ic::ARROW_SQUARE_OUT));
+    let tip = "Kurulum için winget gerekir; Microsoft Store'daki App Installer ile gelir.";
+    if ui.button(text).on_hover_text(tr(tip)).clicked() {
+        ui.ctx().open_url(eframe::egui::OpenUrl::new_tab(APP_INSTALLER));
+    }
+}
+
 /// "Install" button for a catalog tool; asks for confirmation showing the commands.
 pub fn button(app: &mut App, ui: &mut Ui, t: &Tool) {
-    let p = plan(t);
-    if p.is_err() && !t.site.is_empty() {
-        return site_button(ui, t);
+    match offer(cfg!(windows), manager(), t) {
+        Offer::Nothing => return,
+        Offer::AppInstaller => return app_installer_button(ui),
+        Offer::Site => return site_button(ui, t),
+        Offer::Install | Offer::Explain => {}
     }
+    let p = plan(t);
     let label = match manager() {
         Some(m) => format!("{}  Kur ({})", ic::DOWNLOAD_SIMPLE, m.binary()),
         None => format!("{}  Kur", ic::DOWNLOAD_SIMPLE),
@@ -79,8 +117,11 @@ fn site_button(ui: &mut Ui, t: &Tool) {
 /// Install button for the tool providing `unit`, or a "not installed" chip when there is none.
 pub fn for_unit(app: &mut App, ui: &mut Ui, unit: &str) {
     match tool_for_unit(unit) {
-        Some(t) => button(app, ui, t),
-        None => {
+        Some(t) if offer(cfg!(windows), manager(), t) != Offer::Nothing => button(app, ui, t),
+        _ if cfg!(windows) => {
+            chip(ui, "KURULU DEĞİL", FAINT());
+        }
+        _ => {
             chip(ui, "KURULU DEĞİL", FAINT())
                 .on_hover_text(tr("Güvensiz ya da eski bir servis; kurulması önerilmez."));
         }
@@ -91,5 +132,23 @@ pub fn for_unit(app: &mut App, ui: &mut Ui, unit: &str) {
 pub fn for_tool(app: &mut App, ui: &mut Ui, id: &str) {
     if let Some(t) = tool(id) {
         button(app, ui, t);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_offers_only_verified_packages() {
+        let o = |w, m, id| offer(w, m, tool(id).unwrap());
+        let winget = Some(PkgManager::Winget);
+        assert_eq!(o(true, winget, "anydesk"), Offer::Install);
+        assert_eq!(o(true, None, "anydesk"), Offer::AppInstaller);
+        assert_eq!(o(true, winget, "rustdesk"), Offer::Nothing);
+        assert_eq!(o(true, None, "fail2ban"), Offer::Nothing);
+        assert_eq!(o(false, Some(PkgManager::Zypper), "fail2ban"), Offer::Install);
+        assert_eq!(o(false, Some(PkgManager::Zypper), "anydesk"), Offer::Site);
+        assert_eq!(o(false, None, "auditd"), Offer::Explain);
     }
 }

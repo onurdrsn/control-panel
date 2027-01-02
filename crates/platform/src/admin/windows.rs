@@ -14,6 +14,7 @@
 use super::{Ctx, UNSUPPORTED};
 use crate::elevate::ps_quote;
 use crate::windows::ps::script_input;
+use cp_core::action::choices::LOCKOUT_MINUTES;
 use cp_core::action::{Priv, Proto, UserOp};
 
 const ADMINS_SID: &str = "S-1-5-32-544";
@@ -35,10 +36,24 @@ pub fn run(p: &Priv, ctx: &Ctx) -> Result<String, String> {
             ps(&format!("Set-NetFirewallProfile -All -Enabled {st}"), None)?;
             Ok(format!("Windows Güvenlik Duvarı {}", if *on { "açıldı" } else { "kapatıldı" }))
         }
+        Priv::Lockout { threshold } => lockout(*threshold),
         Priv::UserAdd { name, admin } => add_user(name, *admin, ctx),
         Priv::User { op, name } => user(*op, name, ctx),
         _ => Err(UNSUPPORTED.into()),
     }
+}
+
+/// Duration and window are only accepted together with a threshold.
+fn lockout(threshold: u32) -> Result<String, String> {
+    let count = format!("/lockoutthreshold:{threshold}");
+    if threshold == 0 {
+        super::sh("net", &["accounts", &count])?;
+        return Ok("Hesap kilitleme kapatıldı".into());
+    }
+    let (time, window) =
+        (format!("/lockoutduration:{LOCKOUT_MINUTES}"), format!("/lockoutwindow:{LOCKOUT_MINUTES}"));
+    super::sh("net", &["accounts", &count, &time, &window])?;
+    Ok(format!("Hesap kilitleme açıldı: {threshold} yanlış şifre → {LOCKOUT_MINUTES} dakika"))
 }
 
 fn kill(pid: u32, comm: &str) -> Result<String, String> {

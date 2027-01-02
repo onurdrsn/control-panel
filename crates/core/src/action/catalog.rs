@@ -120,6 +120,7 @@ pub const TOOLS: &[Tool] = &[
             (Pacman, &["clamav"]),
             (Apk, &["clamav"]),
             (Brew, &["clamav"]),
+            (Winget, &["Cisco.ClamAV"]),
         ],
     },
     Tool {
@@ -165,7 +166,7 @@ pub const TOOLS: &[Tool] = &[
     Tool {
         id: "docker",
         title: "Docker",
-        units: &["docker.service"],
+        units: &["docker.service", "com.docker.service"],
         site: "",
         packages: &[
             (Apt, &["docker.io"]),

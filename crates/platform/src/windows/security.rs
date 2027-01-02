@@ -16,7 +16,7 @@ use crate::exec::{run, which};
 use cp_core::model::{
     Account, CronEntry, Firewall, PasswordState, Security, Service, ServiceCategory as C, Setting, Status,
 };
-use cp_core::parse::{net::netstat_listen, sshd, winreg};
+use cp_core::parse::{net::netstat_listen, netaccounts, sshd, winreg};
 
 const CURATED: &[(&str, &str, C, &str)] = &[
     ("WinDefend", "Microsoft Defender", C::Protection, "Virüs ve kötü amaçlı yazılım koruması"),
@@ -48,6 +48,7 @@ pub fn collect() -> Security {
         ports: ports(),
         cron: tasks(),
         system: system(),
+        lockout: netaccounts::lockout(&run("net", &["accounts"])),
         startup: super::startup::items(),
         ..Default::default()
     }

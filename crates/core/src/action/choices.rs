@@ -14,6 +14,10 @@
 //! The helper accepts a change only when the key and the value are listed here,
 //! so the GUI can never be used to write arbitrary kernel or SSH configuration.
 
+/// Wrong passwords before a Windows account is locked (0 = never), and for how many minutes.
+pub const LOCKOUT: &[u32] = &[0, 5, 10];
+pub const LOCKOUT_MINUTES: u32 = 15;
+
 /// (dotted sysctl key, allowed values, value that cannot be undone until reboot)
 const SYSCTL: &[(&str, &[&str], Option<&str>)] = &[
     ("kernel.randomize_va_space", &["2", "1", "0"], None),

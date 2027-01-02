@@ -1,4 +1,4 @@
-kullanım: unit <işlem> <birim> | sysctl <anahtar> <değer> | sshd <anahtar> <değer> | log-denied <değer> | lockdown <kip> | port <close|open> <port/tcp|udp> | kill <pid> <ad> | install <araç> <yönetici> | file <write|delete> <sudoers|cron|unit|dropin> <ad> | user add <ad> <admin|standard> | user <işlem> <ad> | apparmor <enforce|complain> <profil> | promisc-off <arayüz> | firewall <on|off> | sshkey <add|del> <kullanıcı> [anahtar] | aide <ignore <yol>|rebase>
+kullanım: unit <işlem> <birim> | sysctl <anahtar> <değer> | sshd <anahtar> <değer> | log-denied <değer> | lockdown <kip> | port <close|open> <port/tcp|udp> | kill <pid> <ad> | install <araç> <yönetici> | file <write|delete> <sudoers|cron|unit|dropin> <ad> | user add <ad> <admin|standard> | user <işlem> <ad> | apparmor <enforce|complain> <profil> | promisc-off <arayüz> | firewall <on|off> | sshkey <add|del> <kullanıcı> [anahtar] | aide <ignore <yol>|rebase> | lockout <sayı>
 Restart={}\n
 X-GNOME-Autostart-enabled={}\nHidden={}\n
 NOPASSWD: 
@@ -88,3 +88,4 @@ Eki
 Kas
 Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara
 store
+lockout

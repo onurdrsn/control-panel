@@ -28,6 +28,7 @@ pub fn topic_visible(r: &Report, t: Topic) -> bool {
         Topic::Sudo => r.has(Feature::Sudo),
         Topic::Syn | Topic::Ddos | Topic::Scan | Topic::Sniff | Topic::Kernel => r.has(Feature::Kernel),
         Topic::Fail2ban => r.meta.platform != Platform::Windows,
+        Topic::Lockout => r.meta.platform == Platform::Windows && r.security.lockout.is_some(),
         Topic::Ssh => ssh(r),
         Topic::Firewall | Topic::SecureBoot | Topic::Disk | Topic::Brute | Topic::Process | Topic::Remote => {
             true

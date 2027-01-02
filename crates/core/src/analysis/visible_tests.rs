@@ -33,7 +33,11 @@ fn windows_hides_unix_sections() {
         assert!(!tab_visible(&r, t), "{t:?}");
         assert!(tab_visible(&report(Platform::Linux), t), "{t:?}");
     }
+    let mut r = r;
+    r.security.lockout = Some(Default::default());
     let a = analyze(&r);
+    assert!(a.layers.iter().any(|l| l.topic == Topic::Lockout && l.sev == Sev::Warn));
+    assert!(!topic_visible(&report(Platform::Linux), Topic::Lockout));
     let unix =
         [Topic::AccessControl, Topic::Audit, Topic::Integrity, Topic::Sudo, Topic::Syn, Topic::Fail2ban];
     assert!(a.layers.iter().all(|l| !unix.contains(&l.topic)));

@@ -68,9 +68,11 @@ pub fn needs_confirm(a: &Action) -> bool {
             Priv::Firewall { on } => !on,
             Priv::User { op, .. } => !matches!(op, UserOp::Unlock | UserOp::Password),
             Priv::Sysctl { key, value } => cp_core::action::choices::sysctl_irreversible(key, value),
-            Priv::Lockdown { .. } | Priv::FileDelete { .. } | Priv::Kill { .. } | Priv::SshKeyDel { .. } => {
-                true
-            }
+            Priv::Lockout { .. }
+            | Priv::Lockdown { .. }
+            | Priv::FileDelete { .. }
+            | Priv::Kill { .. }
+            | Priv::SshKeyDel { .. } => true,
             Priv::Sshd { .. } | Priv::Install { .. } | Priv::AideIgnore { .. } | Priv::AideRebase => true,
             _ => false,
         },
@@ -89,6 +91,7 @@ pub fn is_danger(a: &Action) -> bool {
                 | Priv::Kill { .. }
                 | Priv::User { op: UserOp::Delete | UserOp::DeleteWithHome, .. }
                 | Priv::Firewall { on: false }
+                | Priv::Lockout { threshold: 0 }
                 | Priv::Unit { op: UnitOp::Stop | UnitOp::DisableNow, .. }
         ),
         _ => false,

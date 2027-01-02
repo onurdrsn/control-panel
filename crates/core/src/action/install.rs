@@ -164,10 +164,12 @@ pub fn install_steps(m: PkgManager, pkgs: &[&str], cache_dir: &str) -> Vec<Step>
         Winget => pkgs
             .iter()
             .map(|p| {
-                let a = ["install", "--exact", "--id", p, "--silent", "--disable-interactivity"];
+                let a = ["install", "--id", p, "--exact", "--source", "winget"];
+                let quiet = ["--silent", "--disable-interactivity"];
                 step(
                     "winget",
-                    &[&a[..], &["--accept-package-agreements", "--accept-source-agreements"]].concat(),
+                    &[&a[..], &quiet, &["--accept-package-agreements", "--accept-source-agreements"]]
+                        .concat(),
                     &[],
                 )
             })

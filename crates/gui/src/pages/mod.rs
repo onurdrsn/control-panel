@@ -93,7 +93,7 @@ pub fn topic_icon(t: Topic) -> &'static str {
         Topic::SecureBoot => ic::POWER,
         Topic::Disk => ic::HARD_DRIVES,
         Topic::Syn => ic::LIGHTNING,
-        Topic::Fail2ban => ic::PROHIBIT,
+        Topic::Fail2ban | Topic::Lockout => ic::PROHIBIT,
         Topic::Brute => ic::KEY,
         Topic::Ssh => ic::TERMINAL,
         Topic::Ddos => ic::CLOUD_LIGHTNING,
