@@ -703,7 +703,7 @@ dependencies = [
 
 [[package]]
 name = "cp-core"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "regex",
@@ -713,7 +713,7 @@ dependencies = [
 
 [[package]]
 name = "cp-gui"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "cp-core",
@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "cp-helper"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "cp-core",
@@ -740,14 +740,14 @@ dependencies = [
 
 [[package]]
 name = "cp-norm"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "cp-platform"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "chrono",
  "cp-core",

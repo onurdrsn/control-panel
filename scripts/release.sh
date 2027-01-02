@@ -5,8 +5,8 @@
 #   By:      onurdrsn <github.com/onurdrsn>                                    #
 #   Created: 2027/01/01                                                        #
 #   Project: control-panel                                                     #
-#   Purpose: raises the version, commits, tags and pushes; the tag starts the  #
-#            release workflow                                                  #
+#   Purpose: raises the version, commits and pushes main; the release workflow #
+#            tags and publishes it                                             #
 #                                                                              #
 # **************************************************************************** #
 
@@ -38,21 +38,17 @@ case "$bump" in
 esac
 tag="v$new"
 
-# A tag that is only on this computer is a leftover; one on GitHub is a published version.
-remote="$(git ls-remote --tags origin "refs/tags/$tag")"
-[[ -z "$remote" ]] || die "$tag already exists on GitHub"
-if [[ -n "$(git tag --list "$tag")" ]]; then
-    echo "removing leftover local tag $tag"
-    git tag -d "$tag"
-fi
+[[ "$new" != "$old" ]] || die "$tag is already the version in Cargo.toml"
+[[ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ]] || die "$tag already exists on GitHub"
 
-if [[ "$new" != "$old" ]]; then
-    sed -i.bak "s/^version = \"$old\"/version = \"$new\"/" Cargo.toml
-    rm -f Cargo.toml.bak
-    cargo update --workspace
-    git add Cargo.toml Cargo.lock
-    git commit -m "Release $tag"
-fi
-git tag "$tag"
-git push --atomic origin main "$tag"
-echo "$tag pushed: https://github.com/onurdrsn/control-panel/actions"
+sed -i.bak "s/^version = \"$old\"/version = \"$new\"/" Cargo.toml
+sed -i.bak "s/^project(control-panel VERSION $old /project(control-panel VERSION $new /" CMakeLists.txt
+# The section of this version becomes the release notes.
+sed -i.bak "s/^## \[Unreleased\]$/## [$new] - $(date -u +%F)/" CHANGELOG.md
+rm -f Cargo.toml.bak CMakeLists.txt.bak CHANGELOG.md.bak
+grep -qF "## [$new]" CHANGELOG.md || die "CHANGELOG.md has no [Unreleased] or [$new] section"
+cargo update --workspace
+git add Cargo.toml Cargo.lock CMakeLists.txt CHANGELOG.md
+git commit -m "Release $tag"
+git push origin main
+echo "pushed; GitHub builds, tags and publishes $tag: https://github.com/onurdrsn/control-panel/actions"

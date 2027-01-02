@@ -1,7 +1,8 @@
 # Releasing
 
-A tag `vX.Y.Z` on `main` starts `.github/workflows/release.yml`: it builds every package, writes and
-signs `update.json`, and publishes the GitHub Release. Installed copies of the GitHub edition then
+Releases are automatic. When `main` receives a commit whose version in `Cargo.toml` has no release yet,
+`.github/workflows/release.yml` builds every package, writes and signs `update.json`, creates the tag
+`vX.Y.Z` and publishes the GitHub Release. Nobody creates tags or releases by hand. Installed copies of the GitHub edition then
 offer the new version. The Microsoft Store edition has no update code; the Store updates it.
 
 ## The signing key (once)
@@ -42,15 +43,16 @@ stick, then delete the working copy. GitHub never shows a secret again, so it is
 
 ## Every release
 
-1. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` and commit: this section
-   becomes the release notes.
-2. Run `scripts/release.sh` (or `minor`, `major`, or a version). It raises the version, commits, tags
-   and pushes.
+1. Raise the version, either way:
+   * in a pull request: change it in `Cargo.toml` and `CMakeLists.txt`, run `cargo update --workspace`,
+     and rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD` (it becomes the release notes);
+   * on `main`: `scripts/release.sh` (or `minor`, `major`, or a version) does all of that and pushes.
+2. Merge it. A merge that does not change the version publishes nothing.
 3. Watch the workflow. The publish job fails without `MINISIGN_KEY`, and when the signature does not
-   match `PUBLIC_KEY`. Nothing is published then.
+   match `PUBLIC_KEY`. Nothing is published then; fix it and re-run the failed job.
 4. Check that the release contains `update.json` and `update.json.minisig`.
 
-Only tags of the form `vX.Y.Z` are offered to users; `v1.2.0-beta` is ignored by the app.
+Versions are always `X.Y.Z`. Running the workflow by hand only builds the packages, without a release.
 
 ## What the app checks
 

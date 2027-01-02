@@ -2,7 +2,7 @@
 
 All notable changes to Security Manager. Dates are UTC.
 
-## [Unreleased]
+## [1.0.2] - 2027-01-02
 
 ### Added
 - **Settings page** (sidebar › App › Settings): language, theme, interface size, about.
