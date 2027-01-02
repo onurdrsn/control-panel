@@ -23,7 +23,7 @@ use super::settings::{Kind, table_of};
 use crate::app::App;
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::analysis::{SecTab, Sev, Target};
+use cp_core::analysis::{SecTab, Sev, Target, tab_visible};
 use cp_core::model::Feature;
 use eframe::egui::Ui;
 use egui_phosphor::regular as ic;
@@ -48,8 +48,14 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         "sistemin bütün güvenlik yapılandırması tek yerde",
         |_| {},
     );
-    let items: Vec<(SecTab, &str, String)> =
-        TABS.iter().map(|(t, i, l)| (*t, *i, tab_label(v, *t, l))).collect();
+    let items: Vec<(SecTab, &str, String)> = TABS
+        .iter()
+        .filter(|(t, _, _)| tab_visible(v.r, *t))
+        .map(|(t, i, l)| (*t, *i, tab_label(v, *t, l)))
+        .collect();
+    if let Some((first, _, _)) = items.first().filter(|_| !tab_visible(v.r, app.sec_tab)) {
+        app.sec_tab = *first;
+    }
     if tabs(ui, &mut app.sec_tab, &items) {
         app.detail = None;
     }
@@ -86,7 +92,7 @@ fn tab_findings(app: &mut App, v: &View, t: SecTab, ui: &mut Ui) {
 
 fn ssh(app: &mut App, v: &View, ui: &mut Ui) {
     if v.r.lacks(Feature::Ssh) || v.r.security.ssh.is_empty() {
-        return unavailable(ui, "SSH sunucusu yapılandırması");
+        return unavailable(ui, false, "SSH sunucusu yapılandırması");
     }
     section(ui, ic::TERMINAL, "SSH sunucu ayarları", "sshd -T ile etkin değerler");
     let svc = v.r.security.services.iter().find(|s| s.title == "SSH sunucusu" && s.installed);
@@ -97,7 +103,7 @@ fn ssh(app: &mut App, v: &View, ui: &mut Ui) {
 
 fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
     if v.r.lacks(Feature::Kernel) {
-        return unavailable(ui, "Çekirdek ağ/güvenlik ayarları (sysctl)");
+        return unavailable(ui, false, "Çekirdek ağ/güvenlik ayarları (sysctl)");
     }
     section(ui, ic::CPU, "Çekirdek ayarları", "sysctl değerleri ve önerilenler");
     table_of(app, ui, Kind::Kernel, "kernel", &v.r.security.kernel, None);
@@ -115,11 +121,14 @@ fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
 fn system(app: &mut App, v: &View, ui: &mut Ui) {
     section(ui, ic::DESKTOP_TOWER, "Platform güvenliği", "önyükleme, disk şifreleme, kilitler");
     table_of(app, ui, Kind::System, "system", &v.r.security.system, None);
+    if !v.r.has(Feature::Audit) {
+        return;
+    }
     ui.add_space(12.0);
     let rules = &v.r.security.audit_rules;
     section(ui, ic::EYE, "Denetim (audit) kuralları", &format!("{} kural", rules.len()));
     if rules.is_empty() || rules.iter().any(|r| r.contains("No rules")) {
-        return unavailable(ui, "Denetim kuralı listesi");
+        return unavailable(ui, false, "Denetim kuralı listesi");
     }
     card(ui, |ui| {
         eframe::egui::ScrollArea::vertical().id_salt("audit-rules").max_height(320.0).show(ui, |ui| {

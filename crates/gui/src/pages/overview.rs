@@ -16,6 +16,7 @@ use crate::app::{App, Page, nav};
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::Sev;
+use cp_core::model::Feature;
 use cp_core::text::num;
 use eframe::egui::{self, CornerRadius, Sense, Stroke, Ui, Vec2};
 use egui_phosphor::regular as ic;
@@ -93,21 +94,29 @@ fn headline(s: Sev) -> &'static str {
 fn kpis(app: &mut App, v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
     let public = v.a.exposure.iter().filter(|e| e.port.public && e.allowed).count();
+    let fails = if v.r.denied(Feature::AuthFailures) {
+        Kpi::new(ic::USER_CIRCLE_MINUS, "—".to_string(), "başarısız giriş", DIM())
+            .sub("yönetici yetkisi gerekir")
+    } else {
+        Kpi::new(ic::USER_CIRCLE_MINUS, num(act.auth_failures.len()), "başarısız giriş", AMBER())
+            .sub(format!("{} kaynak", v.r.threats.brute.len()))
+    };
     let tiles = [
         Kpi::new(ic::LOCK_KEY, num(act.sudo.len()), "sudo komutu", VIOLET())
             .sub(format!("{} reddedildi", act.sudo.iter().filter(|s| s.denied).count())),
         Kpi::new(ic::TERMINAL_WINDOW, num(act.terminal_total), "terminal komutu", ACCENT())
             .sub("audit kaydı"),
-        Kpi::new(ic::USER_CIRCLE_MINUS, num(act.auth_failures.len()), "başarısız giriş", AMBER())
-            .sub(format!("{} kaynak", v.r.threats.brute.len())),
+        fails,
         Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(v.a.crit_changes), "kritik dosya değişikliği", PINK())
             .sub(format!("{} kategori", act.changes.len())),
         Kpi::new(ic::PLUGS, num(public), "dışarı açık port", TEAL())
             .sub(format!("{} dinleyen", v.r.security.ports.len())),
     ];
     let pages = [Page::Sudo, Page::Terminal, Page::Sessions, Page::Changes, Page::Security];
+    let shown = pages.into_iter().zip(tiles).filter(|(p, _)| p.exists_on(v.r.meta.platform));
+    let (pages, tiles): (Vec<Page>, Vec<Kpi>) = shown.unzip();
     if let Some(i) = kpi_row(ui, &tiles) {
-        let tab = (i == 4).then_some(cp_core::analysis::SecTab::Ports);
+        let tab = (pages[i] == Page::Security).then_some(cp_core::analysis::SecTab::Ports);
         app.go(pages[i], tab);
     }
 }
@@ -171,12 +180,15 @@ fn layer_tile(ui: &mut Ui, w: f32, l: &cp_core::analysis::Layer, reserve: f32) -
 fn timeline(v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
     let changes: Vec<i64> = act.changes.values().flat_map(|k| k.items.iter().map(|c| c.epoch)).collect();
-    let series = vec![
+    let series = [
         ("sudo", VIOLET(), act.sudo.iter().map(|s| s.epoch).collect()),
         ("terminal", ACCENT(), act.terminal.iter().map(|t| t.epoch).collect()),
         ("başarısız giriş", AMBER(), act.auth_failures.iter().map(|f| f.epoch).collect()),
         ("dosya değişikliği", PINK(), changes),
     ];
+    let pages = [Page::Sudo, Page::Terminal, Page::Sessions, Page::Changes];
+    let on = |p: &Page| p.exists_on(v.r.meta.platform);
+    let series = pages.iter().zip(series).filter(|(p, _)| on(p)).map(|(_, s)| s).collect();
     activity_chart(ui, "overview-activity", v.r.meta.since_epoch, v.r.meta.generated_epoch, series, 190.0);
 }
 

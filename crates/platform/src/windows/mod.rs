@@ -25,6 +25,7 @@ use cp_core::parse::net::{TcpState, netstat};
 
 /// Sections that have no Windows equivalent.
 const UNAVAILABLE: &[Feature] = &[
+    Feature::EtcHistory,
     Feature::Audit,
     Feature::Sudo,
     Feature::Terminal,
@@ -52,6 +53,10 @@ pub fn collect(since: &str, _since_epoch: i64) -> Report {
     r.threats = threats();
     r.threats.brute = brute_groups(&r.activity.auth_failures);
     r.meta.unavailable = UNAVAILABLE.to_vec();
+    if !crate::paths::is_root() {
+        // The Security event log is closed to ordinary users.
+        r.meta.denied = vec![Feature::Logins, Feature::AuthFailures];
+    }
     r
 }
 

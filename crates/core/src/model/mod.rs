@@ -18,6 +18,7 @@ mod known;
 mod manage;
 mod report;
 mod security;
+mod support;
 mod threats;
 
 pub use activity::*;

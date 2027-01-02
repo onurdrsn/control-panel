@@ -31,7 +31,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         |_| {},
     );
     if v.r.lacks(cp_core::model::Feature::Sudo) {
-        return unavailable(ui, "sudo geçmişi");
+        return unavailable(ui, false, "sudo geçmişi");
     }
     kpis(all, ui);
     ui.add_space(12.0);

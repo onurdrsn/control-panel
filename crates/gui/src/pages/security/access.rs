@@ -32,7 +32,7 @@ fn mode_color(m: &str) -> eframe::egui::Color32 {
 
 pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     if v.r.lacks(Feature::AccessControl) {
-        return unavailable(ui, "Zorunlu erişim denetimi (AppArmor/SELinux)");
+        return unavailable(ui, false, "Zorunlu erişim denetimi (AppArmor/SELinux)");
     }
     let a = &v.r.security.access;
     let enforce = a.profiles.iter().filter(|p| p.mode == "enforce").count();

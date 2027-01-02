@@ -34,7 +34,7 @@ use crate::forms::{self, Modal};
 use crate::widgets::{Confirm, Toasts, confirm_dialog};
 use cp_core::action::Action;
 use cp_core::analysis::{self, Analysis, SecTab};
-use cp_core::model::{Geo, Report};
+use cp_core::model::{Geo, Platform, Report};
 use cp_platform::live;
 use eframe::egui;
 use std::collections::{HashMap, HashSet};
@@ -116,6 +116,11 @@ impl App {
             self.toasts.push(false, format!("Ayarlar kaydedilemedi: {e}"));
         }
         self.prefs = p;
+    }
+
+    /// The platform the shown report comes from (this computer until one is loaded).
+    pub fn platform(&self) -> Platform {
+        self.report.as_ref().map_or_else(Platform::current, |r| r.meta.platform)
     }
 
     pub fn loading(&self) -> bool {
@@ -215,9 +220,10 @@ impl eframe::App for App {
         for m in self.jobs.drain() {
             self.handle(&ctx, m);
         }
+        let report = self.report.as_ref();
         if let Some(s) = self.shot.as_mut() {
             let ready = (self.report.is_some() || self.error.is_some()) && self.jobs.idle();
-            if let Some((page, tab, demo)) = s.step(ui.ctx(), ready) {
+            if let Some((page, tab, demo)) = s.step(ui.ctx(), ready, |p, t| shot::visible(report, p, t)) {
                 if page != self.page || tab.is_some_and(|t| t != self.sec_tab) {
                     self.go(page, tab);
                 }

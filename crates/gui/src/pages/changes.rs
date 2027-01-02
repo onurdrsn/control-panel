@@ -33,18 +33,22 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         |_| {},
     );
     if v.r.lacks(Feature::Changes) {
-        unavailable(ui, "Dosya izleme (auditd)");
+        unavailable(ui, false, "Dosya izleme (auditd)");
     } else {
         keys(app, v, ui);
         ui.add_space(10.0);
         items(app, v, ui);
     }
-    ui.add_space(14.0);
-    section(ui, ic::FINGERPRINT, "Bütünlük denetimi", "AIDE");
-    super::integrity::panel(app, v, ui);
-    ui.add_space(14.0);
-    section(ui, ic::GIT_BRANCH, "/etc geçmişi", "etckeeper");
-    etc(app, v, ui);
+    if v.r.has(Feature::Integrity) {
+        ui.add_space(14.0);
+        section(ui, ic::FINGERPRINT, "Bütünlük denetimi", "AIDE");
+        super::integrity::panel(app, v, ui);
+    }
+    if v.r.has(Feature::EtcHistory) {
+        ui.add_space(14.0);
+        section(ui, ic::GIT_BRANCH, "/etc geçmişi", "etckeeper");
+        etc(app, v, ui);
+    }
 }
 
 fn keys(app: &mut App, v: &View, ui: &mut Ui) {
@@ -164,7 +168,7 @@ fn change_body(c: &Change) -> String {
 fn etc(app: &mut App, v: &View, ui: &mut Ui) {
     let e = &v.r.activity.etc;
     if !e.available {
-        return unavailable(ui, "etckeeper");
+        return unavailable(ui, false, "etckeeper");
     }
     if !e.uncommitted.is_empty() {
         callout(ui, AMBER(), |ui| {

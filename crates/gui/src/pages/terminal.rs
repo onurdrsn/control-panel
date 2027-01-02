@@ -29,7 +29,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     );
     page_header(ui, ic::TERMINAL_WINDOW, "Terminal Komutları", &sub, |_| {});
     if v.r.lacks(Feature::Terminal) {
-        return unavailable(ui, "Komut denetimi (auditd)");
+        return unavailable(ui, false, "Komut denetimi (auditd)");
     }
     ui.horizontal(|ui| {
         search(ui, app.filters.text("term"), "komut, kullanıcı, klasör ara…");

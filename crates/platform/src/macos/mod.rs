@@ -23,6 +23,7 @@ use cp_core::parse::net::{TcpState, netstat};
 
 /// Sections that have no macOS equivalent.
 const UNAVAILABLE: &[Feature] = &[
+    Feature::EtcHistory,
     Feature::Audit,
     Feature::Terminal,
     Feature::Changes,

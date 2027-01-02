@@ -63,6 +63,9 @@ impl App {
 
     fn central(&mut self, ui: &mut egui::Ui) {
         self.helper_banner(ui);
+        if !self.page.exists_on(self.platform()) {
+            self.go(super::Page::Overview, None);
+        }
         if self.page.needs_report() && self.report.is_none() {
             self.waiting(ui);
             return;

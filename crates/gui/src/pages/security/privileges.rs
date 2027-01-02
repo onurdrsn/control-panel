@@ -44,7 +44,7 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
         }
     });
     if v.r.lacks(Feature::Sudo) {
-        return unavailable(ui, "sudoers");
+        return unavailable(ui, false, "sudoers");
     }
     ui.add_space(10.0);
     let nopass = s.sudoers.iter().filter(|r| r.nopasswd).count();

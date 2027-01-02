@@ -34,7 +34,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     ui.add_space(12.0);
     section(ui, ic::SIGN_IN, "Giriş geçmişi", "");
     if v.r.lacks(Feature::Logins) {
-        unavailable(ui, "Giriş geçmişi");
+        unavailable(ui, v.r.denied(Feature::Logins), "Giriş geçmişi");
     } else {
         logins(app, v.r.meta.platform, &act.logins, ui);
     }
@@ -45,6 +45,9 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         "Başarısız kimlik doğrulama",
         "yanlış şifre, geçersiz kullanıcı, reddedilen anahtar",
     );
+    if v.r.denied(Feature::AuthFailures) {
+        return unavailable(ui, true, "Başarısız girişler");
+    }
     failures(app, &act.auth_failures, ui);
 }
 

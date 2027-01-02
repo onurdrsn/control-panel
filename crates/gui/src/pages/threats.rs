@@ -17,7 +17,7 @@ use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::Sev;
 use cp_core::model::BruteGroup;
-use cp_core::model::KernelEvent;
+use cp_core::model::{Feature, KernelEvent};
 use cp_core::text::{num, rel};
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
@@ -37,6 +37,13 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     ui.add_space(12.0);
     section(ui, ic::BUG, "Şüpheli süreçler", "silinmiş dosyadan / geçici klasörden çalışan programlar");
     suspicious(app, v, ui);
+    if v.r.has(Feature::Kernel) {
+        kernel_sections(app, v, ui);
+    }
+}
+
+/// Counters, kernel log and denials: Linux only.
+fn kernel_sections(app: &mut App, v: &View, ui: &mut Ui) {
     ui.add_space(12.0);
     section(ui, ic::CHART_LINE_UP, "Ağ sayaçları", "açılıştan beri çekirdek TCP/IP istatistikleri");
     counters(v, ui);
@@ -165,7 +172,7 @@ fn suspicious(app: &mut App, v: &View, ui: &mut Ui) {
 fn counters(v: &View, ui: &mut Ui) {
     let c = &v.r.threats.counters;
     if c.is_empty() {
-        return unavailable(ui, "Çekirdek TCP sayaçları");
+        return unavailable(ui, false, "Çekirdek TCP sayaçları");
     }
     card(ui, |ui| {
         egui::Grid::new("counters").num_columns(4).spacing([24.0, 8.0]).striped(true).show(ui, |ui| {

@@ -91,12 +91,18 @@ pub fn empty(ui: &mut Ui, text: &str) {
     });
 }
 
-/// Notice for sections the current operating system cannot provide.
-pub fn unavailable(ui: &mut Ui, what: &str) {
+/// Notice for a section without data: readable only with administrator rights, or not installed.
+/// (Sections the platform does not have are not shown at all.)
+pub fn unavailable(ui: &mut Ui, denied: bool, what: &str) {
+    let text = if denied {
+        format!("{what}: okumak için yönetici yetkisi gerekir.")
+    } else {
+        format!("{what}: bu bilgisayarda kurulu ya da etkin değil.")
+    };
     callout(ui, FAINT(), |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.label(icon(ic::PROHIBIT, 16.0, DIM()));
-            ui.label(dim(format!("{what} bu işletim sisteminde desteklenmiyor.")));
+            ui.label(dim(text));
         });
     });
 }

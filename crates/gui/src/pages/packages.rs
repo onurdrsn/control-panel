@@ -33,7 +33,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
     page_header(ui, ic::PACKAGE, "Paketler", &format!("{} paket işlemi", num(act.packages_total)), |_| {});
     if v.r.lacks(Feature::Packages) {
-        return unavailable(ui, "Paket geçmişi");
+        return unavailable(ui, false, "Paket geçmişi");
     }
     kpis(&act.packages, ui);
     ui.add_space(12.0);

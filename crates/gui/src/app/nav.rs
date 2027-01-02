@@ -12,6 +12,7 @@
 //! Page identifiers, their labels/icons and navigation from analysis targets.
 
 use cp_core::analysis::{SecTab, Target};
+use cp_core::model::{Feature, Platform};
 use egui_phosphor::regular as ic;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -71,6 +72,16 @@ impl Page {
         }
     }
 
+    /// Whether the page's subject exists on the platform (otherwise it is left out of the menu).
+    pub fn exists_on(self, p: Platform) -> bool {
+        match self {
+            Page::Sudo => p.has(Feature::Sudo),
+            Page::Terminal => p.has(Feature::Terminal),
+            Page::Changes => p.has(Feature::Changes),
+            _ => true,
+        }
+    }
+
     /// Pages that need the privileged report (others work without it).
     pub fn needs_report(self) -> bool {
         !matches!(
@@ -106,6 +117,9 @@ mod tests {
     fn targets_resolve_to_pages() {
         assert_eq!(resolve(Target::Security(SecTab::Ssh)), (Page::Security, Some(SecTab::Ssh)));
         assert_eq!(resolve(Target::Docker).0, Page::Docker);
+        let hidden = |p| [Page::Sudo, Page::Terminal, Page::Changes].iter().all(|x: &Page| !x.exists_on(p));
+        assert!(hidden(Platform::Windows) && Page::Sudo.exists_on(Platform::Macos));
+        assert!(Page::Sudo.exists_on(Platform::Linux) && Page::Security.exists_on(Platform::Windows));
         assert!(!Page::Live.needs_report() && Page::Sudo.needs_report());
     }
 }

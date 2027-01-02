@@ -23,7 +23,7 @@ use egui_phosphor::regular as ic;
 
 pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     if v.r.lacks(Feature::Firewall) {
-        unavailable(ui, "Güvenlik duvarı bilgisi");
+        unavailable(ui, false, "Güvenlik duvarı bilgisi");
     }
     for fw in &v.r.security.firewalls {
         firewall(app, fw, ui);

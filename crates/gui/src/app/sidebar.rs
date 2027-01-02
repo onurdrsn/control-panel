@@ -27,6 +27,9 @@ fn badge(n: usize, c: Color32) -> Badge {
 
 impl App {
     fn nav_item(&mut self, ui: &mut egui::Ui, page: Page, b: Badge) {
+        if !page.exists_on(self.platform()) {
+            return;
+        }
         let sel = self.page == page;
         let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 36.0), Sense::click());
         let p = ui.painter();
@@ -134,11 +137,7 @@ impl App {
     fn footer(&self, ui: &mut egui::Ui) {
         ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
             ui.add_space(8.0);
-            ui.label(faint(format!(
-                "  v{} · {}",
-                env!("CARGO_PKG_VERSION"),
-                cp_core::model::Platform::current().label()
-            )));
+            ui.label(faint(format!("  v{} · {}", env!("CARGO_PKG_VERSION"), self.platform().label())));
             let Ok(d) = self.live.lock() else { return };
             if let Some(s) = d.history.back() {
                 let mem = if s.mem_total > 0 { s.mem_used as f32 / s.mem_total as f32 * 100.0 } else { 0.0 };

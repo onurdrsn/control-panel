@@ -20,6 +20,7 @@ mod review;
 mod score;
 mod types;
 mod verdicts;
+mod visible;
 
 /// Helpers shared between rule modules.
 mod findings_helpers {
@@ -31,6 +32,7 @@ pub use exposure::{FwChange, close_plan, exposure, port_allowed};
 pub use keys::{KeyInfo, key_info};
 pub use review::{CHANGE, Review, TRUSTED_EXE, is_own};
 pub use types::*;
+pub use visible::{tab_visible, target_visible, topic_visible};
 
 use crate::model::Report;
 
@@ -43,11 +45,12 @@ pub fn analyze(r: &Report) -> Analysis {
 pub fn analyze_with(r: &Report, review: &Review) -> Analysis {
     let exposure = exposure(&r.security);
     let ctx = Ctx { r, exposure: &exposure, review };
-    let (mut findings, reviewed) = review.split(findings::collect(&ctx));
+    let all = findings::collect(&ctx).into_iter().filter(|f| target_visible(r, f.target)).collect();
+    let (mut findings, reviewed) = review.split(all);
     findings.sort_by_key(|f| f.sev);
     let score = score::score(&findings);
-    let layers = layers::layers(&ctx);
-    let verdicts = verdicts::verdicts(&ctx);
+    let layers = layers::layers(&ctx).into_iter().filter(|l| topic_visible(r, l.topic)).collect();
+    let verdicts = verdicts::verdicts(&ctx).into_iter().filter(|x| topic_visible(r, x.topic)).collect();
     let crit_changes = findings::critical_change_count(&ctx);
     let level = findings.first().map(|f| f.sev);
     Analysis { findings, reviewed, score, layers, verdicts, exposure, crit_changes, level }

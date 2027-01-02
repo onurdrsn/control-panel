@@ -67,6 +67,7 @@ pub const ALL_FEATURES: &[Feature] = &[
     Feature::Timers,
     Feature::Logins,
     Feature::AuthFailures,
+    Feature::EtcHistory,
 ];
 
 fn fill_meta(m: &mut Meta, since: &str, since_epoch: i64) {
