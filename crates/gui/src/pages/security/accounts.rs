@@ -32,12 +32,17 @@ fn password(p: PasswordState) -> (&'static str, eframe::egui::Color32) {
     }
 }
 
+fn new_account(app: &mut App, ui: &mut Ui) {
+    let can = ADMIN && cfg!(target_os = "linux");
+    if can && action_button(ui, ic::USER_PLUS, "Yeni hesap", ACCENT()).clicked() {
+        app.dialog(Modal::User(UserForm::default()));
+    }
+}
+
 pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     let acc = &v.r.security.accounts;
     ui.horizontal(|ui| {
-        if cfg!(target_os = "linux") && action_button(ui, ic::USER_PLUS, "Yeni hesap", ACCENT()).clicked() {
-            app.dialog(Modal::User(UserForm::default()));
-        }
+        new_account(app, ui);
         toggle(ui, app.filters.flag("acc_all"), "Sistem hesaplarını da göster");
     });
     let all = app.filters.is("acc_all");

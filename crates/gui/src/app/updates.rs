@@ -50,12 +50,13 @@ enum Click {
 impl App {
     /// At startup: offer what is already known, and ask GitHub when a day has passed.
     pub(super) fn updates_start(&mut self) {
-        if !self.prefs.check_updates || std::env::var_os(super::loader::TEST_REPORT).is_some() {
+        if !self.prefs.check_updates {
             return;
         }
         let last = check::last();
         self.updates.offer = last.offer(Version::current(), &self.prefs.skip_version);
-        let due = last.due();
+        // A test with a saved report stays off the network.
+        let due = last.due() && std::env::var_os(super::loader::TEST_REPORT).is_none();
         self.jobs.spawn(Job::Update, move || {
             update::clean_leftovers();
             let result = if due { check::run() } else { Ok(last) };

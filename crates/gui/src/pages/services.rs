@@ -66,7 +66,8 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         if busy {
             ui.spinner();
         }
-        if scope == Scope::System
+        if ADMIN
+            && scope == Scope::System
             && cfg!(target_os = "linux")
             && action_button(ui, ic::PLUS, "Yeni servis", ACCENT()).clicked()
         {
