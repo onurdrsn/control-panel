@@ -11,7 +11,7 @@
 
 //! GUI side of administrator actions: validate, then ask the elevated helper to run them.
 
-use crate::elevate::run_helper_input;
+use crate::elevate::{STORE, STORE_REFUSAL, run_helper_input};
 use crate::paths::user_name;
 use cp_core::action::Priv;
 
@@ -28,6 +28,9 @@ pub fn run(p: &Priv, input: Option<&str>) -> Result<String, String> {
 
 /// Install a catalog tool: Homebrew/winget run as the user, every other manager through the helper.
 pub fn install(tool: &str) -> Result<String, String> {
+    if STORE {
+        return Err(STORE_REFUSAL.into());
+    }
     match crate::admin::install::detect() {
         Some(m) if !m.needs_root() => crate::admin::install::run(tool, m),
         Some(manager) => run(&Priv::Install { tool: tool.to_string(), manager }, None),

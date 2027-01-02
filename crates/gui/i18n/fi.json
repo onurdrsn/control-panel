@@ -1289,6 +1289,7 @@
     "deleted2": "{} poistettu"
   },
   "platformElevate": {
+    "notInStoreEdition": "Tämä toiminto ei ole käytettävissä Microsoft Store -versiossa; se vaatii GitHubin täyden version.",
     "notAuthorisedThePasswordWindowWas": "Ei valtuutettu — salasanaikkuna suljettiin tai pyyntö hylättiin.",
     "privilegedHelperNotFoundInstallMake": "Etuoikeutettua apuohjelmaa ei löytynyt: {}\nAsennus: make install",
     "theHelperReportedAnError": "Apuohjelma ilmoitti virheestä:\n{}",

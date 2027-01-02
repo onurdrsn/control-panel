@@ -1289,6 +1289,7 @@
     "deleted2": "{} raderad"
   },
   "platformElevate": {
+    "notInStoreEdition": "Den här åtgärden finns inte i Microsoft Store-utgåvan; den kräver den fullständiga versionen från GitHub.",
     "notAuthorisedThePasswordWindowWas": "Ej behörig — lösenordsfönstret stängdes eller nekades.",
     "privilegedHelperNotFoundInstallMake": "Den priviligierade hjälparen hittades inte: {}\nInstallera: make install",
     "theHelperReportedAnError": "Hjälparen rapporterade ett fel:\n{}",

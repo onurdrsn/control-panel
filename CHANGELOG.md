@@ -2,13 +2,14 @@
 
 All notable changes to Security Manager. Dates are UTC.
 
-## [1.0.1] - 2026-12-28
+## [Unreleased]
 
 ### Added
 - **Settings page** (sidebar › App › Settings): language, theme, interface size, about.
-- **14 languages**: English, Türkçe, Deutsch, Français, Español, Italiano, Português, Nederlands,
-  Polski, Русский, Українська, 中文, 日本語, 한국어. Every screen, table, dialog, toast and helper
-  message is translated. On the first start the system language is used automatically.
+- **18 languages**: English, Türkçe, Deutsch, Français, Español, Italiano, Português, Nederlands,
+  Svenska, Dansk, Norsk bokmål, Suomi, Polski, Русский, Українська, 中文, 日本語, 한국어.
+  Every screen, table, dialog, toast and helper message is translated. On the first start the system
+  language is used automatically.
   Chinese, Japanese and Korean use a CJK font installed on the system.
 - **8 themes**: Midnight blue (default), Graphite, Nord, Night purple, Forest, High contrast,
   Light and Sand. Switching repaints at once.
@@ -16,8 +17,8 @@ All notable changes to Security Manager. Dates are UTC.
 - Settings are saved to `<config dir>/control-panel/settings.json`.
 - `make i18n-sync`; `make norm` now fails when a string is missing in any language.
 - `CP_LANG` / `CP_THEME` environment overrides (used by the screenshot tour).
-- License: **PolyForm Noncommercial 1.0.0**. You may use, change and share the project; commercial
-  use is not allowed.
+- License: **Apache License 2.0 with the Commons Clause**. You may use, change and share the project;
+  selling it is not allowed.
 
 ### Fixed
 - **AIDE "cannot get lock for aide.db.new"**: rebuilding the baseline now waits (up to 10 minutes)
@@ -33,12 +34,23 @@ All notable changes to Security Manager. Dates are UTC.
 
 ### Türkçe özet
 - Yeni **Ayarlar** sayfası: dil, tema, arayüz boyutu, hakkında.
-- **14 dil**; ilk açılışta bilgisayarın dili otomatik seçilir. Arayüzün tamamı çevrildi.
+- **18 dil**; ilk açılışta bilgisayarın dili otomatik seçilir. Arayüzün tamamı çevrildi.
 - **8 tema** (koyu ve açık seçenekler).
 - AIDE "kilit alınamadı" hatası giderildi: çalışan gece taraması bitene kadar beklenir.
 - Dosya değişikliklerinde değişen dosyaların tam yolu, komut, klasör ve sistem çağrısının anlamı
   gösterilir; cron değişiklikleri de buna dahil.
-- Lisans: PolyForm Noncommercial 1.0.0. Geliştirip paylaşabilirsiniz, ticari kullanım yasaktır.
+- Lisans: Apache 2.0 + Commons Clause. Kullanabilir, geliştirebilir ve paylaşabilirsiniz; satamazsınız.
+
+## [1.0.1] - 2027-01-01
+
+### Added
+- **Microsoft Store edition** (`store` feature): reads what the current user may see and never asks for
+  administrator rights. Packages: `.msix` for the Store, and an unsigned `.msix` for Windows 11.
+- Privacy policy (`PRIVACY.md`), `scripts/release.sh` and a workflow that takes the store screenshots.
+
+### Türkçe özet
+- **Microsoft Store sürümü**: yalnızca geçerli kullanıcının görebildiğini okur, yönetici izni istemez.
+- Gizlilik politikası, yayın betiği ve mağaza ekran görüntüleri için iş akışı.
 
 ## [1.0.0] - 2026-12-27
 

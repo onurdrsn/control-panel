@@ -1289,6 +1289,7 @@
     "deleted2": "{} silindi"
   },
   "platformElevate": {
+    "notInStoreEdition": "Bu işlem Microsoft Store sürümünde yok; GitHub'daki tam sürümü gerektirir.",
     "notAuthorisedThePasswordWindowWas": "Yetki verilmedi — şifre penceresi kapatıldı veya reddedildi.",
     "privilegedHelperNotFoundInstallMake": "Yetkili yardımcı bulunamadı: {}\nKurulum: make install",
     "theHelperReportedAnError": "Yardımcı hata verdi:\n{}",

@@ -6,7 +6,7 @@
             │  pages/    one module per page (overview, threats, services, docker …)   │
             │  widgets/  cards, tables, charts, chips, switches, toasts, confirm dialog │
             │  theme/    8 palettes, embedded fonts, CJK fallback, egui style           │
-            │  i18n/     display-time translation, 14 languages (crates/gui/i18n/*.json)│
+            │  i18n/     display-time translation, 18 languages (crates/gui/i18n/*.json)│
             └──────────────┬──────────────────────────────────────┬─────────────────────┘
                            │ user-level calls                     │ elevated calls
                            ▼                                      ▼

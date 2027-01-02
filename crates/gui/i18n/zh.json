@@ -1289,6 +1289,7 @@
     "deleted2": "已删除 {}"
   },
   "platformElevate": {
+    "notInStoreEdition": "Microsoft Store 版本不提供此操作;需要使用 GitHub 上的完整版本。",
     "notAuthorisedThePasswordWindowWas": "未授权 — 密码窗口被关闭或拒绝。",
     "privilegedHelperNotFoundInstallMake": "未找到特权助手：{}\n安装：make install",
     "theHelperReportedAnError": "助手返回错误：\n{}",

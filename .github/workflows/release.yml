@@ -5,8 +5,8 @@
 #   Created: 2026/12/28                                                        #
 #   Project: control-panel                                                     #
 #   Purpose: on a v* tag, build every package (.deb .rpm .AppImage .tar.gz,    #
-#            Windows setup .exe + .zip, macOS .dmg, source .zip) and publish   #
-#            them as a GitHub Release                                          #
+#            Windows setup .exe + .zip + .msix, macOS .dmg, source .zip) and   #
+#            publish them as a GitHub Release                                  #
 #                                                                              #
 # **************************************************************************** #
 
@@ -114,6 +114,88 @@ jobs:
           Compress-Archive -Path "$p\*" -DestinationPath "$p.zip"
           Remove-Item -Recurse $p
           Get-ChildItem dist
+      # Uploaded to Partner Center by hand; the Store signs it. Separate target directory: the Store
+      # edition is built without administrator features and with a static C runtime.
+      - name: Microsoft Store package (.msix)
+        if: matrix.name == 'windows'
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          MSIX_NAME: ${{ vars.MSIX_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_NAME: ${{ vars.MSIX_PUBLISHER_NAME }}
+        run: |
+          cargo build --release --locked -p cp-gui -p cp-helper --features cp-gui/store,cp-helper/store `
+            --target-dir target\store
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          packaging\windows\msix.ps1 -Version $env:VERSION -Bin target\store\release -Out store
+      - name: Upload Store package
+        if: matrix.name == 'windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-msix
+          path: store/*.msix
+          if-no-files-found: error
+
+      - name: Windows MSIX package
+        if: matrix.name == 'windows'
+        shell: pwsh
+        run: |
+          # MSIX versions are strictly numeric a.b.c.d: "1.2.0-beta" becomes 1.2.0.0.
+          if ($env:VERSION -notmatch '^(\d+)(?:\.(\d+))?(?:\.(\d+))?') { throw "Invalid version: $env:VERSION" }
+          $v = "{0}.{1}.{2}.0" -f [int]$Matches[1], [int]$Matches[2], [int]$Matches[3]
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          if (-not $makeappx) { throw "makeappx.exe not found (Windows SDK)" }
+
+          New-Item -ItemType Directory -Force msix\Assets | Out-Null
+          Copy-Item target\release\control-panel.exe, target\release\control-panel-helper.exe, README.md msix
+          Copy-Item assets\icons\png\48.png msix\Assets\StoreLogo.png
+          Copy-Item assets\icons\png\48.png msix\Assets\Square44x44Logo.png
+          Copy-Item assets\icons\png\192.png msix\Assets\Square150x150Logo.png
+
+          # The OID in Publisher is what lets Windows 11 install an unsigned package (-AllowUnsigned).
+          # Virtualization is off so that startup entries (HKCU Run) reach the real registry.
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+            xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+            xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+            xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+            IgnorableNamespaces="uap desktop6 rescap">
+            <Identity Name="onurdrsn.SecurityManager" Version="$v" ProcessorArchitecture="x64"
+              Publisher="CN=onurdrsn, OID.2.25.311729368913984317654407730594956997722=1" />
+            <Properties>
+              <DisplayName>Security Manager</DisplayName>
+              <PublisherDisplayName>onurdrsn</PublisherDisplayName>
+              <Logo>Assets\StoreLogo.png</Logo>
+              <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+              <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+            </Properties>
+            <Dependencies>
+              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+            </Dependencies>
+            <Resources>
+              <Resource Language="tr-TR" />
+              <Resource Language="en-US" />
+            </Resources>
+            <Applications>
+              <Application Id="SecurityManager" Executable="control-panel.exe" EntryPoint="Windows.FullTrustApplication">
+                <uap:VisualElements DisplayName="Security Manager" Description="Security Manager"
+                  BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
+                  Square44x44Logo="Assets\Square44x44Logo.png" />
+              </Application>
+            </Applications>
+            <Capabilities>
+              <rescap:Capability Name="runFullTrust" />
+              <rescap:Capability Name="allowElevation" />
+              <rescap:Capability Name="unvirtualizedResources" />
+            </Capabilities>
+          </Package>
+          "@ | Set-Content -Encoding utf8 msix\AppxManifest.xml
+
+          & $makeappx.FullName pack /o /d msix /p "dist\SecurityManager-$env:VERSION-windows-x64.msix"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # ---------------------------------------------------------------- macOS
       - name: macOS universal build and .dmg
@@ -136,7 +218,7 @@ jobs:
           git archive --format=zip --prefix="control-panel-${VERSION}/" -o "dist/control-panel-${VERSION}-source.zip" HEAD
           git archive --format=tar.gz --prefix="control-panel-${VERSION}/" -o "dist/control-panel-${VERSION}-source.tar.gz" HEAD
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.name }}
           path: dist/*
@@ -150,9 +232,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -q .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch --depth=1 -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - uses: actions/download-artifact@v8
         with:
+          # Not store-msix: unsigned until the Store signs it, so nobody could install it from here.
+          pattern: packages-*
           path: dist
           merge-multiple: true
       - name: Checksums
@@ -171,6 +262,7 @@ jobs:
           | Sistem | Dosya |
           |---|---|
           | Windows 10/11 | \`SecurityManager-*-windows-x64-setup.exe\` (kurulum) veya \`-portable.zip\` |
+          | Windows 11 (MSIX, imzasız) | \`SecurityManager-*-windows-x64.msix\` → yönetici PowerShell: \`Add-AppxPackage -AllowUnsigned -Path ./SecurityManager-….msix\` |
           | Debian, Ubuntu, Mint, Pop!_OS | \`security-manager_*_amd64.deb\` → \`sudo apt install ./security-manager_*.deb\` |
           | Fedora, openSUSE, RHEL, Alma, Rocky | \`security-manager-*.x86_64.rpm\` → \`sudo dnf install ./…rpm\` / \`sudo zypper install ./…rpm\` |
           | Arch, Manjaro ve diğer tüm dağıtımlar | \`SecurityManager-*-x86_64.AppImage\` (çalıştırılabilir yapıp açın) veya \`linux-x86_64.tar.gz\` |

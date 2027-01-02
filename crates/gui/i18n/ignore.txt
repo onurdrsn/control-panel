@@ -77,3 +77,14 @@ git
 <?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>\n<key>Label</key><string>{}</string>\n<key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>{}</string></array>\n<key>RunAtLoad</key><{}/>\n</dict></plist>\n
 Microsoft\\Windows\\Start Menu\\Programs\\Startup
 collect
+Oca
+Mar
+Nis
+May
+Haz
+Tem
+Eyl
+Eki
+Kas
+Oca|Şub|Mar|Nis|May|Haz|Tem|Ağu|Eyl|Eki|Kas|Ara
+store

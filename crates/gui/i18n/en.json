@@ -1289,6 +1289,7 @@
     "deleted2": "{} deleted"
   },
   "platformElevate": {
+    "notInStoreEdition": "This action is not available in the Microsoft Store edition; it needs the full version from GitHub.",
     "notAuthorisedThePasswordWindowWas": "Not authorised — the password window was closed or denied.",
     "privilegedHelperNotFoundInstallMake": "Privileged helper not found: {}\nInstall: make install",
     "theHelperReportedAnError": "The helper reported an error:\n{}",

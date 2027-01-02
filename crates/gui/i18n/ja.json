@@ -1289,6 +1289,7 @@
     "deleted2": "{} を削除しました"
   },
   "platformElevate": {
+    "notInStoreEdition": "この操作は Microsoft Store 版では利用できません。GitHub の完全版が必要です。",
     "notAuthorisedThePasswordWindowWas": "認証されませんでした — パスワード画面が閉じられたか拒否されました。",
     "privilegedHelperNotFoundInstallMake": "特権ヘルパーが見つかりません: {}\nインストール: make install",
     "theHelperReportedAnError": "ヘルパーがエラーを返しました:\n{}",

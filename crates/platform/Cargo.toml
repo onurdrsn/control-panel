@@ -18,6 +18,11 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 publish.workspace = true
+repository.workspace = true
+
+[features]
+# Microsoft Store edition: never asks for administrator rights (the Store rejects apps that do).
+store = []
 
 [dependencies]
 cp-core.workspace = true

@@ -1289,6 +1289,7 @@
     "deleted2": "{} 삭제됨"
   },
   "platformElevate": {
+    "notInStoreEdition": "이 작업은 Microsoft Store 버전에서 사용할 수 없습니다. GitHub의 전체 버전이 필요합니다.",
     "notAuthorisedThePasswordWindowWas": "인증 안 됨 — 비밀번호 창이 닫혔거나 거부되었습니다.",
     "privilegedHelperNotFoundInstallMake": "권한 도우미를 찾을 수 없음: {}\n설치: make install",
     "theHelperReportedAnError": "도우미가 오류를 반환함:\n{}",

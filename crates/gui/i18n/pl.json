@@ -1289,6 +1289,7 @@
     "deleted2": "Usunięto {}"
   },
   "platformElevate": {
+    "notInStoreEdition": "Ta czynność nie jest dostępna w wersji ze sklepu Microsoft Store; wymaga pełnej wersji z GitHuba.",
     "notAuthorisedThePasswordWindowWas": "Brak autoryzacji — okno hasła zostało zamknięte lub odrzucone.",
     "privilegedHelperNotFoundInstallMake": "Nie znaleziono uprzywilejowanego pomocnika: {}\nInstalacja: make install",
     "theHelperReportedAnError": "Pomocnik zgłosił błąd:\n{}",

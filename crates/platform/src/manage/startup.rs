@@ -11,7 +11,13 @@
 
 //! Startup programs: listing (current user and, for the collector, every user) and toggling.
 
+use crate::elevate::{STORE, STORE_REFUSAL};
 use cp_core::model::{Account, StartupItem};
+
+/// A packaged app writes to a private copy of HKCU, so a change would look done but do nothing.
+fn writable() -> Result<(), String> {
+    if STORE { Err(STORE_REFUSAL.into()) } else { Ok(()) }
+}
 
 /// Startup items visible to the current user.
 pub fn items() -> Vec<StartupItem> {
@@ -21,11 +27,13 @@ pub fn items() -> Vec<StartupItem> {
 /// Enable or disable one item by its id. No elevation is ever needed:
 /// system-wide entries are overridden per user (XDG / StartupApproved / launchctl).
 pub fn toggle(id: &str, enable: bool) -> Result<(), String> {
+    writable()?;
     imp::toggle(id, enable)
 }
 
 /// Create (`original` empty) or update a startup program of the current user.
 pub fn save(item: &StartupItem, original: &str) -> Result<String, String> {
+    writable()?;
     let one_line = |s: &str| !s.contains(['\n', '\r']);
     if item.name.trim().is_empty() || item.command.trim().is_empty() {
         return Err("Ad ve komut boş olamaz".into());
@@ -38,6 +46,7 @@ pub fn save(item: &StartupItem, original: &str) -> Result<String, String> {
 
 /// Remove a startup program (system-wide entries are hidden for the current user instead).
 pub fn delete(id: &str) -> Result<String, String> {
+    writable()?;
     imp::delete(id)
 }
 

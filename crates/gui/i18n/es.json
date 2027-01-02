@@ -1289,6 +1289,7 @@
     "deleted2": "{} eliminado"
   },
   "platformElevate": {
+    "notInStoreEdition": "Esta acción no está disponible en la edición de Microsoft Store; requiere la versión completa de GitHub.",
     "notAuthorisedThePasswordWindowWas": "Sin autorización — la ventana de contraseña se cerró o se rechazó.",
     "privilegedHelperNotFoundInstallMake": "No se encontró el asistente privilegiado: {}\nInstalación: make install",
     "theHelperReportedAnError": "El asistente devolvió un error:\n{}",

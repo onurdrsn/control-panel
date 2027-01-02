@@ -1289,6 +1289,7 @@
     "deleted2": "{} verwijderd"
   },
   "platformElevate": {
+    "notInStoreEdition": "Deze actie is niet beschikbaar in de Microsoft Store-editie; hiervoor is de volledige versie van GitHub nodig.",
     "notAuthorisedThePasswordWindowWas": "Niet gemachtigd — het wachtwoordvenster is gesloten of geweigerd.",
     "privilegedHelperNotFoundInstallMake": "Bevoorrechte helper niet gevonden: {}\nInstallatie: make install",
     "theHelperReportedAnError": "De helper gaf een fout:\n{}",

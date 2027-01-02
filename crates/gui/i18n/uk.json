@@ -1289,6 +1289,7 @@
     "deleted2": "{} видалено"
   },
   "platformElevate": {
+    "notInStoreEdition": "Ця дія недоступна у версії з Microsoft Store; потрібна повна версія з GitHub.",
     "notAuthorisedThePasswordWindowWas": "Немає авторизації — вікно пароля закрито або відхилено.",
     "privilegedHelperNotFoundInstallMake": "Привілейованого помічника не знайдено: {}\nВстановлення: make install",
     "theHelperReportedAnError": "Помічник повідомив про помилку:\n{}",

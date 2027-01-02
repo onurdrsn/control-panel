@@ -68,8 +68,35 @@ fn every_language_is_complete() {
     }
 }
 
+/// A translated file that is not in the list could never be chosen.
+#[test]
+fn every_catalog_can_be_chosen() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("i18n");
+    let files = std::fs::read_dir(dir).expect("catalog folder").flatten().map(|e| e.path());
+    let mut codes: Vec<String> = files
+        .filter(|p| p.extension().is_some_and(|x| x == "json"))
+        .filter_map(|p| Some(p.file_stem()?.to_string_lossy().into_owned()))
+        .collect();
+    codes.sort();
+    let mut listed: Vec<String> = LANGS.iter().map(|l| l.code.to_string()).collect();
+    listed.sort();
+    assert_eq!(codes, listed);
+    assert!(LANGS.iter().all(|l| (0..12).all(|i| l.month_index(l.month(i)) == Some(i))));
+}
+
+/// The refusal of the Store edition is shown in the chosen language, like every other text.
+#[test]
+fn store_refusal_is_translated() {
+    for l in &LANGS[1..] {
+        let c = Catalog::build(LANGS[0].json, l.json);
+        let text = cp_platform::elevate::STORE_REFUSAL;
+        assert_ne!(lookup(&c, l, text, 0), text, "{}", l.code);
+    }
+}
+
 #[test]
 fn locales_map_to_languages() {
+    assert_eq!(langs::for_locale("nn-NO"), Some("nb"));
     assert_eq!(langs::for_locale("de-AT"), Some("de"));
     assert_eq!(langs::for_locale("pt_BR.UTF-8"), Some("pt"));
     assert_eq!(langs::for_locale("zh-Hans-CN"), Some("zh"));

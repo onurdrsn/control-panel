@@ -1289,6 +1289,7 @@
     "deleted2": "{} slettet"
   },
   "platformElevate": {
+    "notInStoreEdition": "Denne handlingen finnes ikke i Microsoft Store-utgaven; den krever fullversjonen fra GitHub.",
     "notAuthorisedThePasswordWindowWas": "Ikke autorisert — passordvinduet ble lukket eller avvist.",
     "privilegedHelperNotFoundInstallMake": "Fant ikke den priviligerte hjelperen: {}\nInstaller: make install",
     "theHelperReportedAnError": "Hjelperen rapporterte en feil:\n{}",
