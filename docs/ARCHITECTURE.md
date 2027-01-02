@@ -5,7 +5,8 @@
             │  app/      state, navigation, background jobs, dialogs, screenshot tour   │
             │  pages/    one module per page (overview, threats, services, docker …)   │
             │  widgets/  cards, tables, charts, chips, switches, toasts, confirm dialog │
-            │  theme/    palette, embedded fonts, egui style                            │
+            │  theme/    8 palettes, embedded fonts, CJK fallback, egui style           │
+            │  i18n/     display-time translation, 14 languages (crates/gui/i18n/*.json)│
             └──────────────┬──────────────────────────────────────┬─────────────────────┘
                            │ user-level calls                     │ elevated calls
                            ▼                                      ▼
@@ -35,7 +36,7 @@
 | `cp-platform` | library | cp-core, sysinfo | Runs OS commands with a clean environment and timeouts, reads files, and turns their output into `cp-core` models through the pure parsers. One sub-module per OS family; `#[cfg]` selects it at compile time. |
 | `cp-helper` | binary | cp-core, cp-platform | The **only** code that runs with administrator rights. It accepts two verbs, validates every argument with `cp-core::action`, and prints JSON. |
 | `cp-gui` | binary | everything above, eframe/egui | The desktop application. Never runs as root. |
-| `cp-norm` | binary | — | The norm checker used by `make norm` and CI. |
+| `cp-norm` | binary | serde_json | The norm checker used by `make norm` and CI; also checks and syncs the translation catalogs. |
 
 ## Privilege model
 
@@ -100,6 +101,25 @@ The UI thread never blocks on I/O.
 
 `CP_TEST_REPORT=report.json CP_SHOT=dir control-panel` renders every page from a saved report and
 writes screenshots: used to check layouts without root rights.
+
+## Languages and themes
+
+Turkish is the source language: interface strings are written in Turkish in the code and translated
+when they are drawn (`crate::i18n::t` / `tr`, called inside the widgets). The catalogs live in
+`crates/gui/i18n/<code>.json`, one file per language, grouped by section (`{"section": {"Turkish
+key": "translation"}}`). Lookup order: exact key → date with month names → `{}` template (captured
+parts translated recursively, `{0}`/`{1}` reorder them) → the original text.
+
+* `make i18n-sync` extracts every interface string from the sources and adds missing keys to all
+  catalogs (existing translations are kept, removed strings are dropped).
+* `make norm` fails when any language has an empty value or a placeholder count that does not match,
+  so a new string cannot be merged untranslated.
+* The first start uses the system language (`sys-locale`); the choice in **Settings** wins after that.
+  Chinese, Japanese and Korean load a system CJK font (Noto Sans CJK, PingFang/Hiragino/Apple SD
+  Gothic, Microsoft YaHei/Yu Gothic/Malgun) as a fallback. Right-to-left scripts are not supported by
+  egui yet, so Arabic and Hebrew are not offered.
+* Themes are palettes (`theme::palette`); every colour function reads the active palette, so a theme
+  switch repaints at once. Settings are stored in `<config dir>/control-panel/settings.json`.
 
 ## Adding a page
 

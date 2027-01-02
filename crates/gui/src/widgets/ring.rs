@@ -10,6 +10,7 @@
 
 //! Gauges: the security score ring and horizontal meters.
 
+use crate::i18n::tr;
 use crate::theme::*;
 use eframe::egui::{self, Align2, Color32, CornerRadius, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2};
 
@@ -31,7 +32,7 @@ pub fn score_ring(ui: &mut Ui, score: u32, size: f32) {
     let (c, rad) = (rect.center(), size / 2.0 - 12.0);
     let color = score_color(score);
     let (from, span) = (std::f32::consts::PI * 0.75, std::f32::consts::PI * 1.5);
-    p.add(Shape::line(arc(c, rad, from, span, 1.0), Stroke::new(13.0, LINE)));
+    p.add(Shape::line(arc(c, rad, from, span, 1.0), Stroke::new(13.0, LINE())));
     let frac = score.min(100) as f32 / 100.0;
     if frac > 0.0 {
         p.add(Shape::line(arc(c, rad, from, span, frac), Stroke::new(13.0, color)));
@@ -41,35 +42,35 @@ pub fn score_ring(ui: &mut Ui, score: u32, size: f32) {
         Align2::CENTER_CENTER,
         score.to_string(),
         font(size * 0.28, bold()),
-        STRONG,
+        STRONG(),
     );
     p.text(
         c + Vec2::new(0.0, size * 0.18),
         Align2::CENTER_CENTER,
-        "GÜVENLİK PUANI",
+        crate::i18n::t("GÜVENLİK PUANI"),
         font(10.0, semibold()),
-        DIM,
+        DIM(),
     );
 }
 
 pub fn score_color(score: u32) -> Color32 {
     match score {
-        85.. => GREEN,
-        65..=84 => AMBER,
-        _ => RED,
+        85.. => GREEN(),
+        65..=84 => AMBER(),
+        _ => RED(),
     }
 }
 
 /// Thin progress bar (0..=1) with a label on the left and value on the right.
 pub fn meter(ui: &mut Ui, label: &str, value: &str, frac: f32, color: Color32) {
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(label).size(12.0).color(DIM));
+        ui.label(egui::RichText::new(tr(label)).size(12.0).color(DIM()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(egui::RichText::new(value).family(semibold()).size(12.0));
+            ui.label(egui::RichText::new(tr(value)).family(semibold()).size(12.0));
         });
     });
     let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 6.0), Sense::hover());
-    ui.painter().rect_filled(r, CornerRadius::same(3), WELL);
+    ui.painter().rect_filled(r, CornerRadius::same(3), WELL());
     let fr = Rect::from_min_size(r.min, Vec2::new(r.width() * frac.clamp(0.0, 1.0), r.height()));
     ui.painter().rect_filled(fr, CornerRadius::same(3), color);
 }

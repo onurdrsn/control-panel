@@ -31,13 +31,13 @@ impl App {
         let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 36.0), Sense::click());
         let p = ui.painter();
         if sel {
-            p.rect_filled(rect, CornerRadius::same(9), ACCENT.gamma_multiply(0.12));
+            p.rect_filled(rect, CornerRadius::same(9), ACCENT().gamma_multiply(0.12));
             let bar = egui::Rect::from_min_size(rect.min + Vec2::new(0.0, 9.0), Vec2::new(3.0, 18.0));
-            p.rect_filled(bar, CornerRadius::same(2), ACCENT);
+            p.rect_filled(bar, CornerRadius::same(2), ACCENT());
         } else if resp.hovered() {
-            p.rect_filled(rect, CornerRadius::same(9), CARD);
+            p.rect_filled(rect, CornerRadius::same(9), CARD());
         }
-        let (fam, col) = if sel { (fill(), ACCENT) } else { (egui::FontFamily::Proportional, DIM) };
+        let (fam, col) = if sel { (fill(), ACCENT()) } else { (egui::FontFamily::Proportional, DIM()) };
         p.text(
             rect.left_center() + Vec2::new(16.0, 0.0),
             egui::Align2::LEFT_CENTER,
@@ -45,11 +45,11 @@ impl App {
             font(17.0, fam),
             col,
         );
-        let tc = if sel { STRONG } else { TEXT };
+        let tc = if sel { STRONG() } else { TEXT() };
         p.text(
             rect.left_center() + Vec2::new(43.0, 0.0),
             egui::Align2::LEFT_CENTER,
-            page.label(),
+            crate::i18n::t(page.label()),
             font(13.0, medium()),
             tc,
         );
@@ -73,15 +73,25 @@ impl App {
         ui.add_space(2.0);
     }
 
+    /// Navigation above a fixed footer; the list scrolls when the window is too short for it.
     pub(super) fn sidebar(&mut self, ui: &mut egui::Ui) {
+        let h = (ui.available_height() - 86.0).max(160.0);
+        egui::ScrollArea::vertical().id_salt("nav").max_height(h).auto_shrink([false, true]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 3.0;
+            self.nav_items(ui);
+        });
+        self.footer(ui);
+    }
+
+    fn nav_items(&mut self, ui: &mut egui::Ui) {
         let a = &self.analysis;
         let (crit, warn) = (a.count(Sev::Crit), a.count(Sev::Warn));
         let threat_bad = a.verdicts.iter().filter(|v| v.sev <= Sev::Warn).count();
-        let threat_col = if a.verdicts.iter().any(|v| v.sev == Sev::Crit) { RED } else { AMBER };
+        let threat_col = if a.verdicts.iter().any(|v| v.sev == Sev::Crit) { RED() } else { AMBER() };
         let is_sec = |t: Target| matches!(t, Target::Security(_));
         let sec_bad = a.findings.iter().filter(|f| is_sec(f.target) && f.sev <= Sev::Warn).count();
         let sec_col =
-            if a.findings.iter().any(|f| is_sec(f.target) && f.sev == Sev::Crit) { RED } else { AMBER };
+            if a.findings.iter().any(|f| is_sec(f.target) && f.sev == Sev::Crit) { RED() } else { AMBER() };
         let crit_changes = a.crit_changes;
         let act = self.report.as_ref().map(|r| {
             (
@@ -101,23 +111,24 @@ impl App {
             .unwrap_or(0);
         ui.add_space(4.0);
         self.group(ui, "İzleme");
-        self.nav_item(ui, Page::Overview, if crit > 0 { badge(crit, RED) } else { badge(warn, AMBER) });
+        self.nav_item(ui, Page::Overview, if crit > 0 { badge(crit, RED()) } else { badge(warn, AMBER()) });
         self.nav_item(ui, Page::Threats, badge(threat_bad, threat_col));
-        self.nav_item(ui, Page::Live, Some(("CANLI".into(), GREEN)));
+        self.nav_item(ui, Page::Live, Some(("CANLI".into(), GREEN())));
         self.group(ui, "Kim ne yaptı");
-        self.nav_item(ui, Page::Sudo, badge(sudo_n, VIOLET));
-        self.nav_item(ui, Page::Terminal, badge(term_n, ACCENT));
-        self.nav_item(ui, Page::Sessions, badge(fail_n, AMBER));
-        self.nav_item(ui, Page::Changes, badge(crit_changes, AMBER));
-        self.nav_item(ui, Page::Packages, badge(pkg_n, DIM));
+        self.nav_item(ui, Page::Sudo, badge(sudo_n, VIOLET()));
+        self.nav_item(ui, Page::Terminal, badge(term_n, ACCENT()));
+        self.nav_item(ui, Page::Sessions, badge(fail_n, AMBER()));
+        self.nav_item(ui, Page::Changes, badge(crit_changes, AMBER()));
+        self.nav_item(ui, Page::Packages, badge(pkg_n, DIM()));
         self.group(ui, "Yönetim");
-        self.nav_item(ui, Page::Services, badge(failed_units, RED));
+        self.nav_item(ui, Page::Services, badge(failed_units, RED()));
         self.nav_item(ui, Page::Startup, None);
         self.nav_item(ui, Page::Schedule, None);
-        self.nav_item(ui, Page::Docker, badge(running, TEAL));
+        self.nav_item(ui, Page::Docker, badge(running, TEAL()));
         self.group(ui, "Yapılandırma");
         self.nav_item(ui, Page::Security, badge(sec_bad, sec_col));
-        self.footer(ui);
+        self.group(ui, "Uygulama");
+        self.nav_item(ui, Page::Settings, None);
     }
 
     fn footer(&self, ui: &mut egui::Ui) {

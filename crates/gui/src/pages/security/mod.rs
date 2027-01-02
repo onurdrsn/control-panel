@@ -103,10 +103,10 @@ fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
     table_of(app, ui, Kind::Kernel, "kernel", &v.r.security.kernel, None);
     if v.r.threats.tainted != 0 || !v.r.threats.ld_preload.is_empty() {
         ui.add_space(10.0);
-        callout(ui, AMBER, |ui| {
-            ui.label(format!("Çekirdek kirlilik (tainted) değeri: {}", v.r.threats.tainted));
+        callout(ui, AMBER(), |ui| {
+            ui.label(tr(format!("Çekirdek kirlilik (tainted) değeri: {}", v.r.threats.tainted)));
             if !v.r.threats.ld_preload.is_empty() {
-                ui.label(format!("/etc/ld.so.preload: {}", v.r.threats.ld_preload));
+                ui.label(tr(format!("/etc/ld.so.preload: {}", v.r.threats.ld_preload)));
             }
         });
     }
@@ -124,7 +124,7 @@ fn system(app: &mut App, v: &View, ui: &mut Ui) {
     card(ui, |ui| {
         eframe::egui::ScrollArea::vertical().id_salt("audit-rules").max_height(320.0).show(ui, |ui| {
             for r in rules {
-                ui.label(eframe::egui::RichText::new(r).monospace().size(12.0));
+                ui.label(eframe::egui::RichText::new(tr(r)).monospace().size(12.0));
             }
         });
     });

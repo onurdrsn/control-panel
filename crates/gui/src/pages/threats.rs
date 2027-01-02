@@ -63,13 +63,15 @@ fn verdicts(app: &mut App, v: &View, ui: &mut Ui) {
                     ui.set_width(w - 34.0);
                     ui.set_min_height(92.0);
                     ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new(topic_icon(x.topic)).family(fill()).size(20.0).color(c));
+                        ui.label(
+                            egui::RichText::new(tr(topic_icon(x.topic))).family(fill()).size(20.0).color(c),
+                        );
                         ui.label(title(x.title, 14.0));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             sev_chip(ui, x.sev)
                         });
                     });
-                    ui.label(egui::RichText::new(&x.headline).family(semibold()).color(c));
+                    ui.label(egui::RichText::new(tr(&x.headline)).family(semibold()).color(c));
                     ui.add(egui::Label::new(dim(&x.detail).size(12.0)).wrap());
                     if controls::has_control(x.topic) {
                         ui.add_space(4.0);
@@ -111,7 +113,7 @@ fn brute(app: &mut App, v: &View, ui: &mut Ui) {
         return geo::show_map(app, g);
     }
     if let Some(b) = clicked {
-        let d = Detail::new(format!("Kaynak: {}", b.source), ic::KEY, AMBER)
+        let d = Detail::new(format!("Kaynak: {}", b.source), ic::KEY, AMBER())
             .field("Servis", &b.service)
             .field("Deneme", num(b.count))
             .field("Uzak", if b.remote { "evet" } else { "hayır (yerel)" })
@@ -128,10 +130,10 @@ fn suspicious(app: &mut App, v: &View, ui: &mut Ui) {
         return empty(ui, "Şüpheli süreç bulunmadı.");
     }
     for p in s {
-        callout(ui, RED, |ui| {
+        callout(ui, RED(), |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(icon(ic::BUG, 16.0, RED));
+                ui.label(icon(ic::BUG, 16.0, RED()));
                 ui.label(title(format!("PID {} · {}", p.pid, p.user), 13.0));
                 ui.label(dim(&p.reason));
             });
@@ -139,15 +141,18 @@ fn suspicious(app: &mut App, v: &View, ui: &mut Ui) {
         });
         let comm: String =
             p.exe.rsplit('/').next().unwrap_or("").split(' ').next().unwrap_or("").chars().take(15).collect();
-        if ui.small_button(egui::RichText::new(format!("{} Sonlandır", ic::X_CIRCLE)).color(RED)).clicked() {
+        if ui
+            .small_button(egui::RichText::new(tr(format!("{} Sonlandır", ic::X_CIRCLE))).color(RED()))
+            .clicked()
+        {
             let a = cp_core::action::Action::Kill { pid: p.pid, comm: comm.clone() };
             let body =
                 format!("{} (PID {}) sonlandırılacak. Önce TERM, 3 sn sonra KILL gönderilir.", p.exe, p.pid);
             app.request(a, format!("Sonlandır — PID {}", p.pid), body, "Sonlandır");
         }
-        if ui.small_button(format!("{} Ayrıntı", ic::INFO)).clicked() {
+        if ui.small_button(tr(format!("{} Ayrıntı", ic::INFO))).clicked() {
             app.open(
-                Detail::new(&p.exe, ic::BUG, RED)
+                Detail::new(&p.exe, ic::BUG, RED())
                     .field("PID", p.pid.to_string())
                     .field("Kullanıcı", &p.user)
                     .field("Neden", &p.reason)
@@ -166,7 +171,7 @@ fn counters(v: &View, ui: &mut Ui) {
         egui::Grid::new("counters").num_columns(4).spacing([24.0, 8.0]).striped(true).show(ui, |ui| {
             for (i, x) in c.iter().enumerate() {
                 ui.label(dim(&x.title).size(12.5));
-                let col = if x.value > 0 && x.key.contains("Syncookies") { AMBER } else { STRONG };
+                let col = if x.value > 0 && x.key.contains("Syncookies") { AMBER() } else { STRONG() };
                 ui.label(strong(num(x.value as usize), 13.0).color(col));
                 if i % 2 == 1 {
                     ui.end_row();
@@ -196,7 +201,7 @@ fn kernel(app: &mut App, v: &View, ui: &mut Ui) {
             0 => cell_dim(ui, &rel(&e.time)),
             1 => {
                 let red = e.kind == "SYN seli" || e.kind == "İmzasız modül";
-                chip(ui, &e.kind, if red { RED } else { AMBER });
+                chip(ui, &e.kind, if red { RED() } else { AMBER() });
             }
             2 => cell(ui, &super::fwdetail::summary(e).unwrap_or_default()),
             _ => mono(ui, &e.message),
@@ -244,7 +249,7 @@ fn denials(app: &mut App, v: &View, ui: &mut Ui) {
         },
     );
     if let Some(x) = clicked {
-        let det = Detail::new(&x.profile, ic::HAND_PALM, AMBER)
+        let det = Detail::new(&x.profile, ic::HAND_PALM, AMBER())
             .field("İşlem", &x.operation)
             .field("Program", &x.comm)
             .field("Adet", num(x.count))
@@ -272,13 +277,13 @@ fn draw_brute(ui: &mut Ui, c: usize, b: &BruteGroup) {
             ui.label(icon(
                 if b.remote { ic::GLOBE } else { ic::HOUSE },
                 14.0,
-                if b.remote { RED } else { DIM },
+                if b.remote { RED() } else { DIM() },
             ));
             mono(ui, &b.source);
         }
         1 => cell(ui, &b.service),
         2 => {
-            ui.label(strong(num(b.count), 13.0).color(if b.count >= 10 { RED } else { AMBER }));
+            ui.label(strong(num(b.count), 13.0).color(if b.count >= 10 { RED() } else { AMBER() }));
         }
         3 => cell_dim(ui, &b.users.join(", ")),
         4 => cell_dim(ui, &rel(&b.first)),

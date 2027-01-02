@@ -116,7 +116,13 @@ pub struct Change {
     pub comm: String,
     pub exe: String,
     pub paths: Vec<String>,
+    /// Number and name, e.g. `258 · mkdirat`.
     pub syscall: String,
+    /// What the call did in words ("klasör oluşturma").
+    pub action: String,
+    /// Command line of the process (audit PROCTITLE).
+    pub command: String,
+    pub cwd: String,
 }
 
 /// One package-manager event; `action` is "command", "install" or "remove".

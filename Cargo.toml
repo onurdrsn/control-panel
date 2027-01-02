@@ -20,7 +20,8 @@ members = [
 default-members = ["crates/core", "crates/platform", "crates/helper", "crates/gui", "tools/norm"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
+license-file = "LICENSE"
 edition = "2024"
 rust-version = "1.95"
 authors = ["onurdrsn"]

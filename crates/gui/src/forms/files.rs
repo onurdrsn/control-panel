@@ -108,13 +108,13 @@ impl SudoForm {
             if switch(ui, d.nopasswd, true).clicked() {
                 d.nopasswd = !d.nopasswd;
             }
-            ui.label("Şifre sormadan çalıştır (NOPASSWD)");
+            ui.label(tr("Şifre sormadan çalıştır (NOPASSWD)"));
         });
         if d.nopasswd && d.commands.trim() == "ALL" {
             note(
                 ui,
                 ic::WARNING,
-                RED,
+                RED(),
                 "Şifresiz ve tüm komutlar: bu hesabı ele geçiren herkes anında root olur.",
             );
         }
@@ -128,7 +128,7 @@ impl SudoForm {
             format!("/etc/sudoers.d/{}", self.name)
         };
         let mut out = Out::Keep;
-        let r = dialog(ctx, (ic::LOCK_KEY, VIOLET, head, &file), 560.0, |ui| {
+        let r = dialog(ctx, (ic::LOCK_KEY, VIOLET(), head, &file), 560.0, |ui| {
             self.inputs(ui);
             let mut bad: Vec<String> = self.draft.problems().iter().map(|s| s.to_string()).collect();
             if self.new_file && !valid_dropin_name(&self.name) {
@@ -142,10 +142,10 @@ impl SudoForm {
             note(
                 ui,
                 ic::SHIELD_CHECK,
-                GREEN,
+                GREEN(),
                 "Kaydetmeden önce visudo ile doğrulanır; hata olursa eski dosya geri yüklenir.",
             );
-            let r = footer(ui, "Kaydet", VIOLET, bad.is_empty());
+            let r = footer(ui, "Kaydet", VIOLET(), bad.is_empty());
             if r == Reply::Submit
                 && let Some(text) = self.result()
             {
@@ -179,9 +179,9 @@ impl FileEditor {
 
     fn color(&self) -> egui::Color32 {
         match self.kind {
-            FileKind::Sudoers => VIOLET,
-            FileKind::CronD => TEAL,
-            FileKind::Unit | FileKind::UnitDropin => ACCENT,
+            FileKind::Sudoers => VIOLET(),
+            FileKind::CronD => TEAL(),
+            FileKind::Unit | FileKind::UnitDropin => ACCENT(),
         }
     }
 
@@ -190,7 +190,7 @@ impl FileEditor {
         let color = self.color();
         let r = dialog(ctx, (ic::FILE_CODE, color, "Dosyayı düzenle", &self.path), 760.0, |ui| {
             if !self.hint.is_empty() {
-                note(ui, ic::INFO, ACCENT, &self.hint);
+                note(ui, ic::INFO, ACCENT(), &self.hint);
                 ui.add_space(4.0);
             }
             code_area(ui, &mut self.text, 22);

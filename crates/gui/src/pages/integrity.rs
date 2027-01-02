@@ -58,7 +58,7 @@ fn summary(app: &mut App, ui: &mut Ui, i: &Integrity) {
     callout(ui, sev_color(sev), |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(sev_icon(sev)).family(fill()).size(20.0).color(sev_color(sev)));
+            ui.label(egui::RichText::new(tr(sev_icon(sev))).family(fill()).size(20.0).color(sev_color(sev)));
             ui.label(title(text, 14.0));
             if !i.time.is_empty() {
                 ui.label(dim(format!("son kontrol: {}", rel(&i.time))));
@@ -66,7 +66,7 @@ fn summary(app: &mut App, ui: &mut Ui, i: &Integrity) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let tip = "Şu anki dosyaları doğru kabul et: yeni AIDE veritabanı oluştur ve hemen yeniden kontrol et";
                 let b = format!("{} Temeli yenile", ic::ARROWS_CLOCKWISE);
-                if i.state != IntegrityState::Missing && ui.button(b).on_hover_text(tip).clicked() {
+                if i.state != IntegrityState::Missing && ui.button(tr(b)).on_hover_text(tr(tip)).clicked() {
                     rebase(app);
                 }
             });
@@ -117,9 +117,9 @@ fn noisy_dirs(app: &mut App, ui: &mut Ui, entries: &[IntegrityEntry]) {
     ui.horizontal_wrapped(|ui| {
         for (dir, n) in top.iter().take(8) {
             let ok = cp_core::parse::aide::ignore_rule(dir).is_some();
-            let b = ui.add_enabled(ok, egui::Button::new(format!("{} {dir} · {n}", ic::EYE_SLASH)));
-            if b.on_hover_text(format!("{dir} klasörünü yoksay"))
-                .on_disabled_hover_text("Bu klasör yoksayılamaz (kritik)")
+            let b = ui.add_enabled(ok, egui::Button::new(tr(format!("{} {dir} · {n}", ic::EYE_SLASH))));
+            if b.on_hover_text(tr(format!("{dir} klasörünü yoksay")))
+                .on_disabled_hover_text(tr("Bu klasör yoksayılamaz (kritik)"))
                 .clicked()
             {
                 req = Some(dir.clone());
@@ -148,7 +148,7 @@ fn table_of(app: &mut App, ui: &mut Ui, entries: &[IntegrityEntry]) {
         2 => cell_dim(ui, e.detail.first().map(String::as_str).unwrap_or("")),
         _ => {
             let ok = cp_core::parse::aide::ignore_rule(&e.path).is_some();
-            if icon_button(ui, ic::EYE_SLASH, "Bu yolu yoksay", AMBER, ok).clicked() {
+            if icon_button(ui, ic::EYE_SLASH, "Bu yolu yoksay", AMBER(), ok).clicked() {
                 ign = Some(e.path.clone());
             }
         }
@@ -177,8 +177,8 @@ fn key(e: &IntegrityEntry, c: usize) -> String {
 
 fn kind_chip(k: &str) -> (&'static str, egui::Color32) {
     match k {
-        "added" => ("EKLENDİ", GREEN),
-        "removed" => ("SİLİNDİ", RED),
-        _ => ("DEĞİŞTİ", AMBER),
+        "added" => ("EKLENDİ", GREEN()),
+        "removed" => ("SİLİNDİ", RED()),
+        _ => ("DEĞİŞTİ", AMBER()),
     }
 }

@@ -19,6 +19,7 @@ pub mod jobs;
 mod layout;
 pub mod loader;
 pub mod nav;
+pub mod prefs;
 mod review;
 mod shot;
 mod sidebar;
@@ -30,7 +31,6 @@ pub use jobs::{Job, Jobs, Msg};
 pub use nav::Page;
 
 use crate::forms::{self, Modal};
-use crate::theme;
 use crate::widgets::{Confirm, Toasts, confirm_dialog};
 use cp_core::action::Action;
 use cp_core::analysis::{self, Analysis, SecTab};
@@ -64,14 +64,22 @@ pub struct App {
     geo_asked: HashSet<String>,
     tiles: HashMap<geo::TileKey, Tile>,
     shot: Option<shot::Shot>,
+    pub prefs: prefs::Prefs,
 }
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, since: Option<String>) -> Self {
-        theme::install_fonts(&cc.egui_ctx);
-        theme::apply_style(&cc.egui_ctx);
+        let mut prefs = prefs::Prefs::load();
+        if let Ok(l) = std::env::var("CP_LANG") {
+            prefs.language = l;
+        }
+        if let Ok(t) = std::env::var("CP_THEME") {
+            prefs.theme = t;
+        }
+        prefs.apply(&cc.egui_ctx);
         let ctx = cc.egui_ctx.clone();
         let mut app = App {
+            prefs,
             page: Page::Overview,
             sec_tab: SecTab::Privileges,
             report: None,
@@ -99,6 +107,15 @@ impl App {
         *app.filters.flag("sudo_repeat") = true;
         app.reload();
         app
+    }
+
+    /// Apply and store changed settings.
+    pub fn set_prefs(&mut self, ctx: &eframe::egui::Context, p: prefs::Prefs) {
+        p.apply(ctx);
+        if let Err(e) = p.save() {
+            self.toasts.push(false, format!("Ayarlar kaydedilemedi: {e}"));
+        }
+        self.prefs = p;
     }
 
     pub fn loading(&self) -> bool {

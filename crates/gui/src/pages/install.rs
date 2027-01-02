@@ -51,10 +51,10 @@ pub fn button(app: &mut App, ui: &mut Ui, t: &Tool) {
     let busy = app.jobs.busy(crate::app::Job::Action);
     let r = ui.add_enabled(
         p.is_ok() && !busy,
-        eframe::egui::Button::new(eframe::egui::RichText::new(label).color(STRONG))
-            .fill(ACCENT.gamma_multiply(0.35)),
+        eframe::egui::Button::new(eframe::egui::RichText::new(tr(label)).color(STRONG()))
+            .fill(ACCENT().gamma_multiply(0.35)),
     );
-    if r.on_hover_text(&tip).on_disabled_hover_text(&tip).clicked() {
+    if r.on_hover_text(tr(&tip)).on_disabled_hover_text(tr(&tip)).clicked() {
         let body = format!(
             "{} kurulacak. Onaylanmış paketler otomatik olarak “evet” yanıtıyla, önbellek tutulmadan kurulur:\n\n{}",
             t.title,
@@ -69,9 +69,9 @@ pub fn button(app: &mut App, ui: &mut Ui, t: &Tool) {
 fn site_button(ui: &mut Ui, t: &Tool) {
     let label = format!("{}  İndirme sayfası", ic::ARROW_SQUARE_OUT);
     let tip = format!("{} bu sistemin depolarında yok; resmi indirme sayfası açılır:\n{}", t.title, t.site);
-    let b = eframe::egui::Button::new(eframe::egui::RichText::new(label).color(STRONG))
-        .fill(ACCENT.gamma_multiply(0.2));
-    if ui.add(b).on_hover_text(tip).clicked() {
+    let b = eframe::egui::Button::new(eframe::egui::RichText::new(tr(label)).color(STRONG()))
+        .fill(ACCENT().gamma_multiply(0.2));
+    if ui.add(b).on_hover_text(tr(tip)).clicked() {
         ui.ctx().open_url(eframe::egui::OpenUrl::new_tab(t.site));
     }
 }
@@ -81,8 +81,8 @@ pub fn for_unit(app: &mut App, ui: &mut Ui, unit: &str) {
     match tool_for_unit(unit) {
         Some(t) => button(app, ui, t),
         None => {
-            chip(ui, "KURULU DEĞİL", FAINT)
-                .on_hover_text("Güvensiz ya da eski bir servis; kurulması önerilmez.");
+            chip(ui, "KURULU DEĞİL", FAINT())
+                .on_hover_text(tr("Güvensiz ya da eski bir servis; kurulması önerilmez."));
         }
     }
 }

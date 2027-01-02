@@ -24,17 +24,17 @@ use egui_phosphor::regular as ic;
 
 fn password(p: PasswordState) -> (&'static str, eframe::egui::Color32) {
     match p {
-        PasswordState::Set => ("ŞİFRELİ", GREEN),
-        PasswordState::Locked => ("KİLİTLİ", FAINT),
-        PasswordState::Empty => ("ŞİFRESİZ", RED),
-        PasswordState::Unknown => ("BİLİNMİYOR", DIM),
+        PasswordState::Set => ("ŞİFRELİ", GREEN()),
+        PasswordState::Locked => ("KİLİTLİ", FAINT()),
+        PasswordState::Empty => ("ŞİFRESİZ", RED()),
+        PasswordState::Unknown => ("BİLİNMİYOR", DIM()),
     }
 }
 
 pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
     let acc = &v.r.security.accounts;
     ui.horizontal(|ui| {
-        if cfg!(target_os = "linux") && action_button(ui, ic::USER_PLUS, "Yeni hesap", ACCENT).clicked() {
+        if cfg!(target_os = "linux") && action_button(ui, ic::USER_PLUS, "Yeni hesap", ACCENT()).clicked() {
             app.dialog(Modal::User(UserForm::default()));
         }
         toggle(ui, app.filters.flag("acc_all"), "Sistem hesaplarını da göster");
@@ -84,7 +84,7 @@ pub fn ssh_keys(app: &mut App, v: &View, ui: &mut Ui) {
     let k = &v.r.security.ssh_keys;
     section(ui, ic::KEY, "Yetkili SSH anahtarları", "bu anahtarlarla şifresiz giriş yapılabilir");
     let me = cp_platform::paths::user_name();
-    if action_button(ui, ic::PLUS, "Anahtar ekle", TEAL).clicked() {
+    if action_button(ui, ic::PLUS, "Anahtar ekle", TEAL()).clicked() {
         let users: Vec<String> =
             v.r.security.accounts.iter().filter(|a| a.can_login).map(|a| a.name.clone()).collect();
         app.dialog(Modal::Key(KeyForm::new(&me, users)));
@@ -98,7 +98,7 @@ pub fn ssh_keys(app: &mut App, v: &View, ui: &mut Ui) {
     let mut del: Option<SshKey> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, k.iter().collect(), key_ssh, |ui, c, x| match c {
         3 => {
-            if icon_button(ui, ic::TRASH, "Anahtarı kaldır", RED, !x.key.is_empty()).clicked() {
+            if icon_button(ui, ic::TRASH, "Anahtarı kaldır", RED(), !x.key.is_empty()).clicked() {
                 del = Some(x.clone());
             }
         }
@@ -109,7 +109,7 @@ pub fn ssh_keys(app: &mut App, v: &View, ui: &mut Ui) {
     }
     if let Some(x) = clicked {
         app.open(
-            Detail::new(format!("{} · {}", x.user, x.kind), ic::KEY, ACCENT)
+            Detail::new(format!("{} · {}", x.user, x.kind), ic::KEY, ACCENT())
                 .field("Açıklama", &x.comment)
                 .field("Dosya", &x.file),
         );
@@ -131,7 +131,7 @@ fn draw_ssh(ui: &mut Ui, c: usize, x: &SshKey) {
         0 => cell(ui, &x.user),
         1 => {
             let weak = x.kind.contains("rsa") || x.kind.contains("dss");
-            chip(ui, &x.kind, if weak { AMBER } else { GREEN });
+            chip(ui, &x.kind, if weak { AMBER() } else { GREEN() });
         }
         2 => cell(ui, &x.comment),
         _ => mono(ui, &x.file),
@@ -156,7 +156,7 @@ fn draw_acc(ui: &mut Ui, c: usize, a: &Account) {
             ui.label(icon(
                 if a.can_login { ic::USER } else { ic::ROBOT },
                 14.0,
-                if a.can_login { ACCENT } else { FAINT },
+                if a.can_login { ACCENT() } else { FAINT() },
             ));
             cell(ui, &a.name);
         }
@@ -167,9 +167,9 @@ fn draw_acc(ui: &mut Ui, c: usize, a: &Account) {
         }
         3 => {
             if a.uid0 {
-                chip(ui, "UID 0", if a.name == "root" { AMBER } else { RED });
+                chip(ui, "UID 0", if a.name == "root" { AMBER() } else { RED() });
             } else if a.admin {
-                chip(ui, "YÖNETİCİ", AMBER);
+                chip(ui, "YÖNETİCİ", AMBER());
             }
         }
         4 => mono(ui, &a.shell),
@@ -202,7 +202,7 @@ fn acc_ops(ui: &mut Ui, a: &Account, me: &str) -> Option<UserOp> {
         } else {
             (ic::LOCK, "Kilitle (giriş yapamaz)", UserOp::Lock)
         };
-        if icon_button(ui, glyph, tip, AMBER, human && (other || locked)).clicked() {
+        if icon_button(ui, glyph, tip, AMBER(), human && (other || locked)).clicked() {
             op = Some(lop);
         }
         let (tip, aop) = if a.admin {
@@ -210,25 +210,31 @@ fn acc_ops(ui: &mut Ui, a: &Account, me: &str) -> Option<UserOp> {
         } else {
             ("Yönetici yap", UserOp::GrantAdmin)
         };
-        if icon_button(ui, ic::CROWN, tip, if a.admin { AMBER } else { DIM }, human && (other || !a.admin))
-            .clicked()
+        if icon_button(
+            ui,
+            ic::CROWN,
+            tip,
+            if a.admin { AMBER() } else { DIM() },
+            human && (other || !a.admin),
+        )
+        .clicked()
         {
             op = Some(aop);
         }
-        if icon_button(ui, ic::PASSWORD, "Şifre değiştir", ACCENT, human || a.name == "root").clicked() {
+        if icon_button(ui, ic::PASSWORD, "Şifre değiştir", ACCENT(), human || a.name == "root").clicked() {
             op = Some(UserOp::Password);
         }
         ui.add_enabled_ui(human && other, |ui| {
-            ui.menu_button(egui::RichText::new(ic::TRASH).color(RED), |ui| {
-                if ui.button("Hesabı sil (ev klasörü kalsın)").clicked() {
+            ui.menu_button(egui::RichText::new(tr(ic::TRASH)).color(RED()), |ui| {
+                if ui.button(tr("Hesabı sil (ev klasörü kalsın)")).clicked() {
                     op = Some(UserOp::Delete);
                 }
-                if ui.button(egui::RichText::new("Hesabı ev klasörüyle sil").color(RED)).clicked() {
+                if ui.button(egui::RichText::new(tr("Hesabı ev klasörüyle sil")).color(RED())).clicked() {
                     op = Some(UserOp::DeleteWithHome);
                 }
             })
             .response
-            .on_hover_text("Sil");
+            .on_hover_text(tr("Sil"));
         });
     });
     op

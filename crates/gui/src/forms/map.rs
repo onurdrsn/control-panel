@@ -43,7 +43,7 @@ impl MapView {
     pub fn show(&mut self, ctx: &egui::Context, app: &mut App) -> Out {
         let g = self.geo.clone();
         let sub = format!("{} · {}", g.ip, g.place());
-        dialog(ctx, (ic::MAP_PIN, PINK, "Konum", &sub), 760.0, |ui| {
+        dialog(ctx, (ic::MAP_PIN, PINK(), "Konum", &sub), 760.0, |ui| {
             self.canvas(ui, app);
             ui.add_space(8.0);
             info(ui, &g);
@@ -73,7 +73,7 @@ impl MapView {
             self.zoom_to(self.zoom + 1);
         }
         let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, CornerRadius::same(10), WELL);
+        painter.rect_filled(rect, CornerRadius::same(10), WELL());
         let (fx, fy) = tile_xy(self.geo.lat, self.geo.lon, self.zoom);
         let pin = rect.center() + self.pan;
         let origin = pin - Vec2::new(fx as f32 * TILE, fy as f32 * TILE);
@@ -81,14 +81,14 @@ impl MapView {
         draw_pin(&painter, pin);
         self.controls(ui, rect);
         let attr = cp_platform::geo::ATTRIBUTION;
-        let g = painter.layout_no_wrap(attr.into(), font(10.0, medium()), DIM);
+        let g = painter.layout_no_wrap(crate::i18n::t(attr), font(10.0, medium()), DIM());
         let at = rect.right_bottom() - g.size() - Vec2::new(8.0, 6.0);
         painter.rect_filled(
             Rect::from_min_size(at - Vec2::splat(3.0), g.size() + Vec2::splat(6.0)),
             CornerRadius::same(4),
-            BG.gamma_multiply(0.8),
+            BG().gamma_multiply(0.8),
         );
-        painter.galley(at, g, DIM);
+        painter.galley(at, g, DIM());
     }
 
     /// Draw (and request) every tile that intersects the viewport.
@@ -113,12 +113,12 @@ impl MapView {
                         painter.rect_stroke(
                             r.shrink(0.5),
                             0,
-                            Stroke::new(1.0, LINE),
+                            Stroke::new(1.0, LINE()),
                             egui::StrokeKind::Inside,
                         );
                     }
                     _ => {
-                        painter.rect_filled(r.shrink(1.0), 0, CARD.gamma_multiply(0.6));
+                        painter.rect_filled(r.shrink(1.0), 0, CARD().gamma_multiply(0.6));
                     }
                 }
             }
@@ -130,11 +130,11 @@ impl MapView {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area));
         child.vertical(|ui| {
             for (glyph, tip, dz) in [(ic::PLUS, "Yakınlaştır", 1i8), (ic::MINUS, "Uzaklaştır", -1)] {
-                if icon_button(ui, glyph, tip, STRONG, true).clicked() {
+                if icon_button(ui, glyph, tip, STRONG(), true).clicked() {
                     self.zoom_to(self.zoom.saturating_add_signed(dz));
                 }
             }
-            if icon_button(ui, ic::CROSSHAIR, "Konuma dön", STRONG, true).clicked() {
+            if icon_button(ui, ic::CROSSHAIR, "Konuma dön", STRONG(), true).clicked() {
                 self.pan = Vec2::ZERO;
             }
         });
@@ -142,17 +142,17 @@ impl MapView {
 }
 
 fn draw_pin(p: &egui::Painter, at: Pos2) {
-    p.circle_filled(at, 26.0, PINK.gamma_multiply(0.12));
-    p.circle_stroke(at, 26.0, Stroke::new(1.0, PINK.gamma_multiply(0.5)));
+    p.circle_filled(at, 26.0, PINK().gamma_multiply(0.12));
+    p.circle_stroke(at, 26.0, Stroke::new(1.0, PINK().gamma_multiply(0.5)));
     let head = at - Vec2::new(0.0, 22.0);
     p.add(egui::Shape::convex_polygon(
         vec![at, head + Vec2::new(-8.0, 6.0), head + Vec2::new(8.0, 6.0)],
-        PINK,
+        PINK(),
         Stroke::NONE,
     ));
-    p.circle_filled(head, 10.0, PINK);
-    p.circle_filled(head, 4.0, STRONG);
-    p.circle_filled(at, 3.0, STRONG);
+    p.circle_filled(head, 10.0, PINK());
+    p.circle_filled(head, 4.0, STRONG());
+    p.circle_filled(at, 3.0, STRONG());
 }
 
 fn info(ui: &mut Ui, g: &Geo) {
@@ -183,8 +183,8 @@ fn info(ui: &mut Ui, g: &Geo) {
     card(ui, |ui| {
         egui::Grid::new("geo-info").num_columns(4).spacing([18.0, 6.0]).show(ui, |ui| {
             for (i, (k, v)) in rows.iter().filter(|(_, v)| !v.trim().is_empty()).enumerate() {
-                ui.label(RichText::new(*k).family(semibold()).size(12.0).color(DIM));
-                ui.label(RichText::new(v).size(12.5).color(TEXT));
+                ui.label(RichText::new(tr(*k)).family(semibold()).size(12.0).color(DIM()));
+                ui.label(RichText::new(tr(v)).size(12.5).color(TEXT()));
                 if i % 2 == 1 {
                     ui.end_row();
                 }
@@ -194,7 +194,7 @@ fn info(ui: &mut Ui, g: &Geo) {
     note(
         ui,
         ic::INFO,
-        FAINT,
+        FAINT(),
         "IP konumu yaklaşıktır (genellikle şehir veya ISS merkezi); \
          VPN/proxy kullanan saldırganlar farklı görünebilir.",
     );

@@ -33,28 +33,36 @@ pub fn apply(ctx: &egui::Context) {
     });
 }
 
+/// Mix `a` towards `b` by `t` (0..1).
+pub fn blend(a: Color32, b: Color32, t: f32) -> Color32 {
+    let m = |x: u8, y: u8| (f32::from(x) + (f32::from(y) - f32::from(x)) * t).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
 fn visuals(v: &mut Visuals) {
-    v.dark_mode = true;
-    v.panel_fill = BG;
-    v.window_fill = PANEL;
-    v.extreme_bg_color = WELL;
-    v.faint_bg_color = Color32::from_rgb(14, 21, 38);
-    v.override_text_color = Some(TEXT);
-    v.window_stroke = Stroke::new(1.0, LINE);
+    let p = super::palette::active();
+    *v = if p.dark { Visuals::dark() } else { Visuals::light() };
+    v.dark_mode = p.dark;
+    v.panel_fill = BG();
+    v.window_fill = PANEL();
+    v.extreme_bg_color = WELL();
+    v.faint_bg_color = blend(PANEL(), CARD_HI(), 0.5);
+    v.override_text_color = Some(TEXT());
+    v.window_stroke = Stroke::new(1.0, LINE());
     v.window_corner_radius = CornerRadius::same(14);
     v.menu_corner_radius = CornerRadius::same(10);
-    v.selection.bg_fill = ACCENT.gamma_multiply(0.32);
-    v.selection.stroke = Stroke::new(1.0, ACCENT);
-    v.hyperlink_color = ACCENT;
-    v.warn_fg_color = AMBER;
-    v.error_fg_color = RED;
+    v.selection.bg_fill = ACCENT().gamma_multiply(0.32);
+    v.selection.stroke = Stroke::new(1.0, ACCENT());
+    v.hyperlink_color = ACCENT();
+    v.warn_fg_color = AMBER();
+    v.error_fg_color = RED();
     let w = &mut v.widgets;
     let states = [
-        (&mut w.noninteractive, CARD, LINE, TEXT),
-        (&mut w.inactive, CARD_HI, LINE, TEXT),
-        (&mut w.hovered, Color32::from_rgb(31, 45, 78), ACCENT.gamma_multiply(0.55), STRONG),
-        (&mut w.active, Color32::from_rgb(38, 56, 98), ACCENT, STRONG),
-        (&mut w.open, CARD_HI, LINE, STRONG),
+        (&mut w.noninteractive, CARD(), LINE(), TEXT()),
+        (&mut w.inactive, CARD_HI(), LINE(), TEXT()),
+        (&mut w.hovered, blend(CARD_HI(), ACCENT(), 0.16), ACCENT().gamma_multiply(0.55), STRONG()),
+        (&mut w.active, blend(CARD_HI(), ACCENT(), 0.28), ACCENT(), STRONG()),
+        (&mut w.open, CARD_HI(), LINE(), STRONG()),
     ];
     for (wv, fill, stroke, fg) in states {
         wv.bg_fill = fill;

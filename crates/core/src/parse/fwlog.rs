@@ -139,17 +139,20 @@ pub fn reason(rule: &str) -> String {
     }
 }
 
-/// Short verdict for the table and the first line of the details.
+/// Short verdict for the table and the first line of the details: whole sentences joined by ` · `,
+/// so the interface can translate each piece.
 pub fn summary(p: &Packet) -> String {
-    let from = if is_public(&p.src) { "İnternetten" } else { "Yerel ağdan" };
-    let what = match target(p) {
-        Target::Broadcast => "tüm ağa yayın",
-        Target::Multicast => "çok noktaya yayın",
-        Target::Host => "bu bilgisayara istek",
+    let what = match (is_public(&p.src), target(p)) {
+        (true, Target::Broadcast) => "İnternetten tüm ağa yayın",
+        (true, Target::Multicast) => "İnternetten çok noktaya yayın",
+        (true, Target::Host) => "İnternetten bu bilgisayara istek",
+        (false, Target::Broadcast) => "Yerel ağdan tüm ağa yayın",
+        (false, Target::Multicast) => "Yerel ağdan çok noktaya yayın",
+        (false, Target::Host) => "Yerel ağdan bu bilgisayara istek",
     };
-    let port = p.dpt.map(|d| format!(" {}/{d}", p.proto.to_lowercase())).unwrap_or_default();
+    let port = p.dpt.map(|d| format!(" · {}/{d}", p.proto.to_lowercase())).unwrap_or_default();
     let svc = p.dpt.and_then(|d| service(&p.proto, d)).map(|s| format!(" · {s}")).unwrap_or_default();
-    format!("{from} {what}{port}{svc}")
+    format!("{what}{port}{svc}")
 }
 
 /// Plain-language risk assessment.

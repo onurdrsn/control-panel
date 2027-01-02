@@ -56,13 +56,13 @@ fn sessions(app: &mut App, s: &[Session], ui: &mut Ui) {
     for row in s.chunks(4) {
         ui.horizontal(|ui| {
             for x in row {
-                let c = if x.remote { AMBER } else { GREEN };
+                let c = if x.remote { AMBER() } else { GREEN() };
                 let r = card_frame().show(ui, |ui| {
                     ui.set_width(w - 34.0);
                     ui.set_height(64.0);
                     ui.horizontal(|ui| {
                         ui.label(
-                            egui::RichText::new(if x.remote { ic::GLOBE } else { ic::MONITOR })
+                            egui::RichText::new(tr(if x.remote { ic::GLOBE } else { ic::MONITOR }))
                                 .family(fill())
                                 .size(22.0)
                                 .color(c),
@@ -88,15 +88,19 @@ fn sessions(app: &mut App, s: &[Session], ui: &mut Ui) {
 }
 
 fn session_detail(x: &Session) -> Detail {
-    Detail::new(format!("Oturum {} · {}", x.id, x.user), ic::USER_FOCUS, if x.remote { AMBER } else { GREEN })
-        .field("Kullanıcı", format!("{} (uid {})", x.user, x.uid))
-        .field("Tür", &x.kind)
-        .field("Sınıf", &x.class)
-        .field("Koltuk", &x.seat)
-        .field("Terminal", &x.tty)
-        .field("Uzak", if x.remote { format!("evet · {}", x.remote_host) } else { "hayır".into() })
-        .field("Durum", &x.state)
-        .field("Başlangıç", &x.since)
+    Detail::new(
+        format!("Oturum {} · {}", x.id, x.user),
+        ic::USER_FOCUS,
+        if x.remote { AMBER() } else { GREEN() },
+    )
+    .field("Kullanıcı", format!("{} (uid {})", x.user, x.uid))
+    .field("Tür", &x.kind)
+    .field("Sınıf", &x.class)
+    .field("Koltuk", &x.seat)
+    .field("Terminal", &x.tty)
+    .field("Uzak", if x.remote { format!("evet · {}", x.remote_host) } else { "hayır".into() })
+    .field("Durum", &x.state)
+    .field("Başlangıç", &x.since)
 }
 
 fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
@@ -124,7 +128,7 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
             0 => cell_dim(ui, &rel(&x.start)),
             1 => {
                 if x.reboot {
-                    ui.label(icon(ic::POWER, 13.0, VIOLET));
+                    ui.label(icon(ic::POWER, 13.0, VIOLET()));
                 }
                 cell(ui, &x.user);
             }
@@ -147,7 +151,7 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
 }
 
 fn login_detail(x: &Login) -> Detail {
-    Detail::new(format!("{} girişi", x.user), ic::SIGN_IN, ACCENT)
+    Detail::new(format!("{} girişi", x.user), ic::SIGN_IN, ACCENT())
         .field("Kullanıcı", &x.user)
         .field("Terminal", &x.tty)
         .field("Kaynak", &x.host)
@@ -199,7 +203,7 @@ fn failures(app: &mut App, f: &[AuthFail], ui: &mut Ui) {
         return geo::show_map(app, g);
     }
     if let Some(x) = clicked {
-        let d = Detail::new(format!("{} · başarısız giriş", x.service), ic::USER_CIRCLE_MINUS, AMBER)
+        let d = Detail::new(format!("{} · başarısız giriş", x.service), ic::USER_CIRCLE_MINUS, AMBER())
             .field("Zaman", &x.time)
             .field("Kullanıcı", &x.user)
             .field("Kaynak", &x.rhost)

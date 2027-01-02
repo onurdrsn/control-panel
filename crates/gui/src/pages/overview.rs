@@ -55,7 +55,7 @@ fn hero_row(app: &mut App, v: &View, ui: &mut Ui) {
 fn summary(app: &mut App, v: &View, lvl: Sev, ui: &mut Ui) {
     let a = v.a;
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(sev_icon(lvl)).family(fill()).size(28.0).color(sev_color(lvl)));
+        ui.label(egui::RichText::new(tr(sev_icon(lvl))).family(fill()).size(28.0).color(sev_color(lvl)));
         ui.label(title(headline(lvl), 19.0));
     });
     ui.add_space(4.0);
@@ -67,13 +67,13 @@ fn summary(app: &mut App, v: &View, lvl: Sev, ui: &mut Ui) {
     ui.add_space(8.0);
     for f in a.findings.iter().filter(|f| f.sev <= Sev::Warn).take(4) {
         ui.horizontal(|ui| {
-            if icon_button(ui, ic::CHECK, "Gördüm (puanı düşürmesin)", DIM, true).clicked() {
+            if icon_button(ui, ic::CHECK, "Gördüm (puanı düşürmesin)", DIM(), true).clicked() {
                 app.ack(f);
             }
             let text =
-                egui::RichText::new(format!("{}  {}", sev_icon(f.sev), f.title)).color(sev_color(f.sev));
-            let r = ui.add(egui::Label::new(text).truncate().sense(Sense::click()));
-            if r.on_hover_text("İlgili sayfaya git").clicked() {
+                egui::RichText::new(tr(format!("{}  {}", sev_icon(f.sev), f.title))).color(sev_color(f.sev));
+            let r = ui.add(egui::Label::new(tr(text)).truncate().sense(Sense::click()));
+            if r.on_hover_text(tr("İlgili sayfaya git")).clicked() {
                 let (p, t) = nav::resolve(f.target);
                 app.go(p, t);
             }
@@ -94,14 +94,15 @@ fn kpis(app: &mut App, v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
     let public = v.a.exposure.iter().filter(|e| e.port.public && e.allowed).count();
     let tiles = [
-        Kpi::new(ic::LOCK_KEY, num(act.sudo.len()), "sudo komutu", VIOLET)
+        Kpi::new(ic::LOCK_KEY, num(act.sudo.len()), "sudo komutu", VIOLET())
             .sub(format!("{} reddedildi", act.sudo.iter().filter(|s| s.denied).count())),
-        Kpi::new(ic::TERMINAL_WINDOW, num(act.terminal_total), "terminal komutu", ACCENT).sub("audit kaydı"),
-        Kpi::new(ic::USER_CIRCLE_MINUS, num(act.auth_failures.len()), "başarısız giriş", AMBER)
+        Kpi::new(ic::TERMINAL_WINDOW, num(act.terminal_total), "terminal komutu", ACCENT())
+            .sub("audit kaydı"),
+        Kpi::new(ic::USER_CIRCLE_MINUS, num(act.auth_failures.len()), "başarısız giriş", AMBER())
             .sub(format!("{} kaynak", v.r.threats.brute.len())),
-        Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(v.a.crit_changes), "kritik dosya değişikliği", PINK)
+        Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(v.a.crit_changes), "kritik dosya değişikliği", PINK())
             .sub(format!("{} kategori", act.changes.len())),
-        Kpi::new(ic::PLUGS, num(public), "dışarı açık port", TEAL)
+        Kpi::new(ic::PLUGS, num(public), "dışarı açık port", TEAL())
             .sub(format!("{} dinleyen", v.r.security.ports.len())),
     ];
     let pages = [Page::Sudo, Page::Terminal, Page::Sessions, Page::Changes, Page::Security];
@@ -141,18 +142,24 @@ fn layer_tile(ui: &mut Ui, w: f32, l: &cp_core::analysis::Layer, reserve: f32) -
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 62.0), Sense::click());
     let c = sev_color(l.sev);
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(12), if resp.hovered() { CARD_HI } else { CARD });
+    p.rect_filled(rect, CornerRadius::same(12), if resp.hovered() { CARD_HI() } else { CARD() });
     p.rect_stroke(
         rect,
         CornerRadius::same(12),
-        Stroke::new(1.0, if resp.hovered() { c.gamma_multiply(0.6) } else { LINE }),
+        Stroke::new(1.0, if resp.hovered() { c.gamma_multiply(0.6) } else { LINE() }),
         egui::StrokeKind::Inside,
     );
     let tile = egui::Rect::from_min_size(rect.min + Vec2::new(12.0, 13.0), Vec2::splat(36.0));
     p.rect_filled(tile, CornerRadius::same(10), c.gamma_multiply(0.14));
     p.text(tile.center(), egui::Align2::CENTER_CENTER, topic_icon(l.topic), font(18.0, fill()), c);
-    p.text(rect.min + Vec2::new(60.0, 13.0), egui::Align2::LEFT_TOP, l.name, font(13.0, semibold()), STRONG);
-    let val = cp_core::text::short(&l.value, ((w - 90.0 - reserve) / 6.5).max(8.0) as usize);
+    p.text(
+        rect.min + Vec2::new(60.0, 13.0),
+        egui::Align2::LEFT_TOP,
+        crate::i18n::t(l.name),
+        font(13.0, semibold()),
+        STRONG(),
+    );
+    let val = cp_core::text::short(&crate::i18n::t(&l.value), ((w - 90.0 - reserve) / 6.5).max(8.0) as usize);
     p.text(rect.min + Vec2::new(60.0, 33.0), egui::Align2::LEFT_TOP, val, font(12.0, medium()), c);
     p.circle_filled(rect.right_center() - Vec2::new(16.0, 0.0), 4.0, c);
     if resp.hovered() {
@@ -165,10 +172,10 @@ fn timeline(v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
     let changes: Vec<i64> = act.changes.values().flat_map(|k| k.items.iter().map(|c| c.epoch)).collect();
     let series = vec![
-        ("sudo", VIOLET, act.sudo.iter().map(|s| s.epoch).collect()),
-        ("terminal", ACCENT, act.terminal.iter().map(|t| t.epoch).collect()),
-        ("başarısız giriş", AMBER, act.auth_failures.iter().map(|f| f.epoch).collect()),
-        ("dosya değişikliği", PINK, changes),
+        ("sudo", VIOLET(), act.sudo.iter().map(|s| s.epoch).collect()),
+        ("terminal", ACCENT(), act.terminal.iter().map(|t| t.epoch).collect()),
+        ("başarısız giriş", AMBER(), act.auth_failures.iter().map(|f| f.epoch).collect()),
+        ("dosya değişikliği", PINK(), changes),
     ];
     activity_chart(ui, "overview-activity", v.r.meta.since_epoch, v.r.meta.generated_epoch, series, 190.0);
 }

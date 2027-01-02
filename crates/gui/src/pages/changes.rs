@@ -13,6 +13,7 @@
 
 use super::{View, count_line};
 use crate::app::{App, Detail};
+use crate::i18n::t;
 use crate::theme::*;
 use crate::widgets::*;
 use cp_core::analysis::{Sev, key_info};
@@ -53,17 +54,17 @@ fn keys(app: &mut App, v: &View, ui: &mut Ui) {
             let info = key_info(k);
             let on = sel == *k;
             let c = sev_color(info.sev);
-            let text = egui::RichText::new(format!(
+            let text = egui::RichText::new(tr(format!(
                 "{}  {}  ·  {}",
                 if info.sev <= Sev::Warn { ic::WARNING } else { ic::FILE },
                 info.name,
                 num(ch.count)
-            ))
-            .color(if on { STRONG } else { c });
-            let b = egui::Button::new(text)
-                .fill(if on { c.gamma_multiply(0.3) } else { CARD })
+            )))
+            .color(if on { STRONG() } else { c });
+            let b = egui::Button::new(tr(text))
+                .fill(if on { c.gamma_multiply(0.3) } else { CARD() })
                 .stroke(egui::Stroke::new(1.0, c.gamma_multiply(0.5)));
-            if ui.add(b).on_hover_text(info.what).clicked() {
+            if ui.add(b).on_hover_text(tr(info.what)).clicked() {
                 *app.filters.text("chg_key") = if on { String::new() } else { k.clone() };
             }
         }
@@ -108,7 +109,8 @@ fn items(app: &mut App, v: &View, ui: &mut Ui) {
             2 => cell(ui, &c.auid),
             3 => {
                 if cp_core::analysis::is_own(c) {
-                    chip(ui, "SİZ", TEAL).on_hover_text("Security Manager ile, sizin onayınızla yapıldı");
+                    chip(ui, "SİZ", TEAL())
+                        .on_hover_text(tr("Security Manager ile, sizin onayınızla yapıldı"));
                 }
                 mono(ui, &c.comm);
             }
@@ -128,8 +130,35 @@ fn change_detail(k: &str, c: &Change) -> Detail {
         .field("Giriş yapan", &c.auid)
         .field("Etkin kullanıcı", &c.uid)
         .field("Program", &c.exe)
+        .field("Komut", if c.command.is_empty() { "—" } else { &c.command })
+        .field("Klasör", if c.cwd.is_empty() { "—" } else { &c.cwd })
+        .field("Ne yaptı", if c.action.is_empty() { "—" } else { &c.action })
         .field("Sistem çağrısı", &c.syscall)
-        .body(c.paths.join("\n"))
+        .body(change_body(c))
+}
+
+/// Touched files with a legend for the + / − marks and a note for package installs.
+fn change_body(c: &Change) -> String {
+    let mut lines: Vec<String> = vec![t("Değişen dosyalar:")];
+    if c.paths.is_empty() {
+        lines.push(format!("  {}", t("(denetim kaydında dosya adı yok)")));
+    }
+    lines.extend(c.paths.iter().map(|p| format!("  {p}")));
+    if c.paths.iter().any(|p| p.ends_with(" (+)") || p.ends_with(" (−)")) {
+        lines.push(format!("\n{}", t("(+) oluşturuldu, (−) silindi")));
+    }
+    if ["rpm", "dnf", "zypper", "apt", "dpkg", "packagekitd"].iter().any(|x| c.comm.starts_with(x)) {
+        lines.push(format!(
+            "\n{}",
+            t("Paket yöneticisi bir paketi kurarken ya da güncellerken yazdı; genellikle olağandır.")
+        ));
+    } else if c.comm.starts_with("systemd-tmpfiles") {
+        lines.push(format!(
+            "\n{}",
+            t("systemd-tmpfiles açılışta ve zamanlayıcıyla tmpfiles.d kurallarını uygular; genellikle olağandır.")
+        ));
+    }
+    lines.join("\n")
 }
 
 fn etc(app: &mut App, v: &View, ui: &mut Ui) {
@@ -138,10 +167,10 @@ fn etc(app: &mut App, v: &View, ui: &mut Ui) {
         return unavailable(ui, "etckeeper");
     }
     if !e.uncommitted.is_empty() {
-        callout(ui, AMBER, |ui| {
+        callout(ui, AMBER(), |ui| {
             ui.label(title(format!("{} kaydedilmemiş değişiklik", e.uncommitted.len()), 13.0));
             for f in e.uncommitted.iter().take(8) {
-                ui.label(egui::RichText::new(format!("{} {}", f.status, f.path)).monospace().size(12.0));
+                ui.label(egui::RichText::new(tr(format!("{} {}", f.status, f.path))).monospace().size(12.0));
             }
         });
     }
@@ -152,7 +181,7 @@ fn etc(app: &mut App, v: &View, ui: &mut Ui) {
         let r = card_frame().show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(icon(ic::GIT_COMMIT, 15.0, VIOLET));
+                ui.label(icon(ic::GIT_COMMIT, 15.0, VIOLET()));
                 ui.label(title(cp_core::text::short(&c.subject, 70), 13.0));
                 ui.label(dim(format!("{} · {} dosya", rel(&c.time), c.files.len())).size(12.0));
             });
@@ -160,7 +189,9 @@ fn etc(app: &mut App, v: &View, ui: &mut Ui) {
         if r.response.interact(Sense::click()).clicked() {
             let body: Vec<String> = c.files.iter().map(|f| format!("{}  {}", f.status, f.path)).collect();
             app.open(
-                Detail::new(&c.subject, ic::GIT_COMMIT, VIOLET).field("Zaman", &c.time).body(body.join("\n")),
+                Detail::new(&c.subject, ic::GIT_COMMIT, VIOLET())
+                    .field("Zaman", &c.time)
+                    .body(body.join("\n")),
             );
         }
     }

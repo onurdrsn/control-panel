@@ -50,6 +50,7 @@ pub fn ignore(path: &str) -> Result<String, String> {
 /// whose report replaces the last one, so the app shows the true state afterwards.
 pub fn rebase() -> Result<String, String> {
     let (db_in, db_out) = databases(&fsx::read_lossy(CONF));
+    wait_idle()?;
     run_aide("--init")?;
     if !Path::new(&db_out).is_file() {
         return Err(format!("AIDE yeni veritabanını yazmadı ({db_out})"));
@@ -69,6 +70,53 @@ pub fn rebase() -> Result<String, String> {
     })
 }
 
+/// Other AIDE processes (pid, seconds running): the nightly check or an earlier rebase.
+fn running() -> Vec<(u32, u64)> {
+    let me = std::process::id();
+    fsx::entries("/proc")
+        .into_iter()
+        .filter_map(|e| e.file_name()?.to_string_lossy().parse::<u32>().ok())
+        .filter(|pid| *pid != me && fsx::read_lossy(format!("/proc/{pid}/comm")).trim() == "aide")
+        .map(|pid| {
+            let age = std::fs::metadata(format!("/proc/{pid}")).and_then(|m| m.modified()).ok();
+            (pid, age.and_then(|t| t.elapsed().ok()).map_or(0, |d| d.as_secs()))
+        })
+        .collect()
+}
+
+/// AIDE locks its database: wait (up to 10 minutes) for a running scan to finish.
+fn wait_idle() -> Result<(), String> {
+    let until = std::time::Instant::now() + Duration::from_secs(600);
+    loop {
+        let busy = running();
+        if busy.is_empty() {
+            return Ok(());
+        }
+        if std::time::Instant::now() >= until {
+            let list: Vec<String> = busy.iter().map(|(p, s)| format!("PID {p}, {} dk", s / 60)).collect();
+            return Err(format!(
+                "Başka bir AIDE taraması hâlâ çalışıyor ({}); muhtemelen gece kontrolü. Bitince tekrar deneyin.",
+                list.join(", ")
+            ));
+        }
+        std::thread::sleep(Duration::from_secs(3));
+    }
+}
+
+/// Last error lines without AIDE's deprecation warnings (they do not stop it).
+fn explain(out: &str) -> String {
+    if out.contains("cannot get lock") {
+        return "AIDE veritabanı kilitli: başka bir AIDE işlemi çalışıyor (ör. gece kontrolü). Bitince tekrar deneyin."
+            .into();
+    }
+    let lines: Vec<&str> = out.lines().filter(|l| !l.trim().is_empty() && !l.contains("WARNING:")).collect();
+    let tail = lines[lines.len().saturating_sub(6)..].join("\n");
+    match out.contains("DEPRECATED") {
+        true => format!("{tail}\n(aide.conf eski öznitelikler kullanıyor; bu uyarılar zararsızdır.)"),
+        false => tail,
+    }
+}
+
 /// Run AIDE; exit codes 1–7 only mean "differences found", 14 and above are errors.
 fn run_aide(mode: &str) -> Result<String, String> {
     let c = crate::exec::command(&aide(), &[mode, "-c", CONF], true);
@@ -77,10 +125,6 @@ fn run_aide(mode: &str) -> Result<String, String> {
     if (0..14).contains(&code) {
         Ok(format!("{}{}", o.stdout, o.stderr))
     } else {
-        let tail: Vec<&str> = o.stderr.lines().chain(o.stdout.lines()).rev().take(6).collect();
-        Err(format!(
-            "aide {mode} başarısız ({code}):\n{}",
-            tail.into_iter().rev().collect::<Vec<_>>().join("\n")
-        ))
+        Err(format!("aide {mode} başarısız ({code}):\n{}", explain(&format!("{}\n{}", o.stderr, o.stdout))))
     }
 }

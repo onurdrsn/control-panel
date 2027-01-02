@@ -33,14 +33,14 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
 
 fn firewall(app: &mut App, fw: &Firewall, ui: &mut Ui) {
     let (c, state) = match (fw.installed, fw.active) {
-        (true, true) => (GREEN, "ETKİN"),
-        (true, false) => (AMBER, "KAPALI"),
-        _ => (FAINT, "KURULU DEĞİL"),
+        (true, true) => (GREEN(), "ETKİN"),
+        (true, false) => (AMBER(), "KAPALI"),
+        _ => (FAINT(), "KURULU DEĞİL"),
     };
     card(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(egui::RichText::new(ic::WALL).family(fill()).size(22.0).color(c));
+            ui.label(egui::RichText::new(tr(ic::WALL)).family(fill()).size(22.0).color(c));
             ui.label(title(&fw.name, 15.0));
             chip(ui, state, c);
             ui.label(dim(&fw.summary));
@@ -52,8 +52,12 @@ fn firewall(app: &mut App, fw: &Firewall, ui: &mut Ui) {
         for z in &fw.zones {
             ui.add_space(6.0);
             egui::CollapsingHeader::new(
-                egui::RichText::new(format!("{}{}", z.name, if z.default { "  (varsayılan)" } else { "" }))
-                    .family(semibold()),
+                egui::RichText::new(tr(format!(
+                    "{}{}",
+                    z.name,
+                    if z.default { "  (varsayılan)" } else { "" }
+                )))
+                .family(semibold()),
             )
             .id_salt((&fw.name, &z.name))
             .default_open(z.default)
@@ -84,7 +88,7 @@ fn power(app: &mut App, fw: &Firewall, ui: &mut Ui) {
     } else {
         "Güvenlik duvarını aç (açılışta da başlar)"
     };
-    if switch(ui, fw.active, true).on_hover_text(tip).clicked() {
+    if switch(ui, fw.active, true).on_hover_text(tr(tip)).clicked() {
         let on = !fw.active;
         let body = if on {
             format!(
@@ -113,7 +117,7 @@ fn log_denied(app: &mut App, fw: &Firewall, ui: &mut Ui) {
     let labels = ["hepsi", "tekil (unicast)", "yayın", "çoklu yayın", "kapalı"];
     let mut v = if fw.log_denied.is_empty() { "off".to_string() } else { fw.log_denied.clone() };
     ui.horizontal(|ui| {
-        ui.label(icon(ic::NOTE_PENCIL, 14.0, DIM));
+        ui.label(icon(ic::NOTE_PENCIL, 14.0, DIM()));
         ui.label(dim("Engellenen bağlantıları kaydet").size(12.5));
         if choice(ui, "log-denied", &mut v, LOG_DENIED, &labels) {
             let a = Action::admin(
@@ -141,13 +145,13 @@ fn zone(app: &mut App, fw: &Firewall, z: &cp_core::model::Zone, ui: &mut Ui) {
                 }
                 let r = ui.add(
                     egui::Label::new(
-                        egui::RichText::new(if v.is_empty() { "—" } else { v }).monospace().size(12.0),
+                        egui::RichText::new(tr(if v.is_empty() { "—" } else { v })).monospace().size(12.0),
                     )
                     .sense(egui::Sense::click()),
                 );
                 if r.clicked() {
                     app.open(
-                        Detail::new(format!("{} · {}", fw.name, z.name), ic::WALL, ACCENT)
+                        Detail::new(format!("{} · {}", fw.name, z.name), ic::WALL, ACCENT())
                             .field("Alan", k)
                             .body(v),
                     );

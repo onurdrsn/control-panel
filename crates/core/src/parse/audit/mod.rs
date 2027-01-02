@@ -12,6 +12,7 @@
 //! Linux audit.log record parsing: record header, key=value fields, hex decoding.
 
 mod assemble;
+pub mod files;
 
 pub use assemble::{Assembler, AuditOut, KEYS};
 

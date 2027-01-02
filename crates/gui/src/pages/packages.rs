@@ -22,10 +22,10 @@ use egui_phosphor::regular as ic;
 
 fn action_label(a: &str) -> (&'static str, eframe::egui::Color32) {
     match a {
-        "install" => ("KURULDU", GREEN),
-        "remove" => ("KALDIRILDI", RED),
-        "command" => ("KOMUT", VIOLET),
-        _ => ("DİĞER", DIM),
+        "install" => ("KURULDU", GREEN()),
+        "remove" => ("KALDIRILDI", RED()),
+        "command" => ("KOMUT", VIOLET()),
+        _ => ("DİĞER", DIM()),
     }
 }
 
@@ -56,9 +56,9 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
 fn kpis(pk: &[Pkg], ui: &mut Ui) {
     let count = |a: &str| num(pk.iter().filter(|p| p.action == a).count());
     let tiles = [
-        Kpi::new(ic::DOWNLOAD_SIMPLE, count("install"), "kurulan", GREEN),
-        Kpi::new(ic::TRASH, count("remove"), "kaldırılan", RED),
-        Kpi::new(ic::TERMINAL, count("command"), "paket yöneticisi komutu", VIOLET),
+        Kpi::new(ic::DOWNLOAD_SIMPLE, count("install"), "kurulan", GREEN()),
+        Kpi::new(ic::TRASH, count("remove"), "kaldırılan", RED()),
+        Kpi::new(ic::TERMINAL, count("command"), "paket yöneticisi komutu", VIOLET()),
     ];
     kpi_row(ui, &tiles);
 }

@@ -32,7 +32,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     let snap = app.manage.docker.clone().unwrap_or_default();
     header(app, ui, &snap, busy);
     if app.manage.docker.is_some() && !snap.available {
-        hero(ui, ic::CUBE, FAINT, "Docker kullanılamıyor", &snap.error);
+        hero(ui, ic::CUBE, FAINT(), "Docker kullanılamıyor", &snap.error);
         if cp_platform::exec::which("docker").is_none() {
             ui.vertical_centered(|ui| super::install::for_tool(app, ui, "docker"));
         }
@@ -59,17 +59,18 @@ fn header(app: &mut App, ui: &mut Ui, snap: &Snapshot, busy: bool) {
     let sub =
         if snap.available { format!("Docker Engine {}", snap.version) } else { "konteyner yönetimi".into() };
     page_header(ui, ic::CUBE, "Docker", &sub, |ui| {
-        if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked() {
+        if ui.add_enabled(!busy, egui::Button::new(tr(format!("{} Yenile", ic::ARROWS_CLOCKWISE)))).clicked()
+        {
             app.jobs.refresh(Job::Docker);
         }
         if busy {
             ui.spinner();
         }
         if snap.available {
-            if action_button(ui, ic::PLUS, "Yeni konteyner", TEAL).clicked() {
+            if action_button(ui, ic::PLUS, "Yeni konteyner", TEAL()).clicked() {
                 app.dialog(Modal::Run(RunForm::new("")));
             }
-            if ui.button(format!("{} İmaj indir", ic::CLOUD_ARROW_DOWN)).clicked() {
+            if ui.button(tr(format!("{} İmaj indir", ic::CLOUD_ARROW_DOWN))).clicked() {
                 app.dialog(Modal::Pull(PullForm::default()));
             }
         }
@@ -79,11 +80,11 @@ fn header(app: &mut App, ui: &mut Ui, snap: &Snapshot, busy: bool) {
 fn kpis(ui: &mut Ui, s: &Snapshot) {
     let n = |f: &dyn Fn(&Container) -> bool| s.containers.iter().filter(|c| f(c)).count();
     let tiles = [
-        Kpi::new(ic::PLAY_CIRCLE, num(n(&|c| c.is_running())), "çalışan", GREEN)
+        Kpi::new(ic::PLAY_CIRCLE, num(n(&|c| c.is_running())), "çalışan", GREEN())
             .sub(format!("{} toplam", s.containers.len())),
-        Kpi::new(ic::PAUSE_CIRCLE, num(n(&|c| c.is_paused())), "duraklatılmış", AMBER),
-        Kpi::new(ic::STOP_CIRCLE, num(n(&|c| !c.is_running() && !c.is_paused())), "durmuş", FAINT),
-        Kpi::new(ic::STACK, num(s.images.len()), "imaj", VIOLET),
+        Kpi::new(ic::PAUSE_CIRCLE, num(n(&|c| c.is_paused())), "duraklatılmış", AMBER()),
+        Kpi::new(ic::STOP_CIRCLE, num(n(&|c| !c.is_running() && !c.is_paused())), "durmuş", FAINT()),
+        Kpi::new(ic::STACK, num(s.images.len()), "imaj", VIOLET()),
     ];
     kpi_row(ui, &tiles);
 }
@@ -93,13 +94,13 @@ type Req = Option<(Action, String)>;
 fn op_buttons(ui: &mut Ui, c: &Container, req: &mut Req) {
     let mut act = |op: ContainerOp| *req = Some((Action::Container { op, id: c.id.clone() }, c.name.clone()));
     let (run, paused) = (c.is_running(), c.is_paused());
-    if icon_button(ui, ic::PLAY, "Başlat", GREEN, !run && !paused).clicked() {
+    if icon_button(ui, ic::PLAY, "Başlat", GREEN(), !run && !paused).clicked() {
         act(ContainerOp::Start);
     }
-    if icon_button(ui, ic::STOP, "Durdur", RED, run || paused).clicked() {
+    if icon_button(ui, ic::STOP, "Durdur", RED(), run || paused).clicked() {
         act(ContainerOp::Stop);
     }
-    if icon_button(ui, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER, run).clicked() {
+    if icon_button(ui, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER(), run).clicked() {
         act(ContainerOp::Restart);
     }
     let (glyph, tip, op) = if paused {
@@ -107,10 +108,10 @@ fn op_buttons(ui: &mut Ui, c: &Container, req: &mut Req) {
     } else {
         (ic::PAUSE, "Duraklat", ContainerOp::Pause)
     };
-    if icon_button(ui, glyph, tip, AMBER, run || paused).clicked() {
+    if icon_button(ui, glyph, tip, AMBER(), run || paused).clicked() {
         act(op);
     }
-    if icon_button(ui, ic::TRASH, "Sil", RED, !run).clicked() {
+    if icon_button(ui, ic::TRASH, "Sil", RED(), !run).clicked() {
         act(ContainerOp::Remove);
     }
 }
@@ -135,17 +136,17 @@ fn draw_ct(ui: &mut Ui, col: usize, c: &Container, s: &Snapshot, req: &mut Req) 
             dot(
                 ui,
                 if c.is_running() {
-                    GREEN
+                    GREEN()
                 } else if c.is_paused() {
-                    AMBER
+                    AMBER()
                 } else {
-                    FAINT
+                    FAINT()
                 },
             );
             mono(ui, &c.name);
         }
         1 => {
-            state_chip(ui, &c.state).on_hover_text(&c.status);
+            state_chip(ui, &c.state).on_hover_text(tr(&c.status));
         }
         2 => mono(ui, &c.image),
         3 => {
@@ -153,7 +154,7 @@ fn draw_ct(ui: &mut Ui, col: usize, c: &Container, s: &Snapshot, req: &mut Req) 
         }
         4 => {
             op_buttons(ui, c, req);
-            if icon_button(ui, ic::SCROLL, "Günlükler", ACCENT, true).clicked() {
+            if icon_button(ui, ic::SCROLL, "Günlükler", ACCENT(), true).clicked() {
                 return Some(c.id.clone());
             }
         }
@@ -193,7 +194,7 @@ fn containers(app: &mut App, ui: &mut Ui, s: &Snapshot, rows: Vec<&Container>) -
 }
 
 fn container_detail(c: &Container, st: Option<&ContainerStats>) -> Detail {
-    let mut d = Detail::new(&c.name, ic::CUBE, if c.is_running() { GREEN } else { DIM })
+    let mut d = Detail::new(&c.name, ic::CUBE, if c.is_running() { GREEN() } else { DIM() })
         .field("Kimlik", short_id(&c.id))
         .field("İmaj", &c.image)
         .field("Durum", format!("{} · {}", c.state, c.status))
@@ -237,13 +238,13 @@ fn logs_panel(app: &mut App, ui: &mut Ui) {
     let Some((id, res)) = app.manage.logs.clone() else { return };
     card(ui, |ui| {
         ui.horizontal(|ui| {
-            ui.label(icon(ic::SCROLL, 16.0, ACCENT));
+            ui.label(icon(ic::SCROLL, 16.0, ACCENT()));
             ui.label(title(format!("Günlükler · {}", short_id(&id)), 14.0));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(ic::X).clicked() {
+                if ui.button(tr(ic::X)).clicked() {
                     app.manage.logs = None;
                 }
-                if ui.button(format!("{} Yenile", ic::ARROWS_CLOCKWISE)).clicked() {
+                if ui.button(tr(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked() {
                     app.jobs.logs(id.clone());
                 }
             });
@@ -255,7 +256,9 @@ fn logs_panel(app: &mut App, ui: &mut Ui) {
         };
         egui::ScrollArea::vertical().id_salt("logs").max_height(280.0).stick_to_bottom(true).show(ui, |ui| {
             ui.add(
-                egui::Label::new(egui::RichText::new(text).monospace().size(11.5)).wrap().selectable(true),
+                egui::Label::new(egui::RichText::new(tr(text)).monospace().size(11.5))
+                    .wrap()
+                    .selectable(true),
             );
         });
     });

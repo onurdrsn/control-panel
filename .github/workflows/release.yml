@@ -110,7 +110,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $p = "dist\SecurityManager-$env:VERSION-windows-x64-portable"
           New-Item -ItemType Directory $p | Out-Null
-          Copy-Item target\release\control-panel.exe, target\release\control-panel-helper.exe, README.md $p
+          Copy-Item target\release\control-panel.exe, target\release\control-panel-helper.exe, README.md, LICENSE $p
           Compress-Archive -Path "$p\*" -DestinationPath "$p.zip"
           Remove-Item -Recurse $p
           Get-ChildItem dist
@@ -150,6 +150,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -161,7 +162,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          cat >notes.md <<EOF
+          # This version's section of CHANGELOG.md goes first in the release notes.
+          awk -v v="${TAG#v}" '/^## \[/ { on = index($0, "[" v "]") > 0; next } on' CHANGELOG.md >changes.md
+          { echo "## Değişiklikler / Changes"; cat changes.md; } >notes.md
+          cat >>notes.md <<EOF
           ## İndirme / Downloads
 
           | Sistem | Dosya |

@@ -60,7 +60,7 @@ impl UserForm {
             bad.extend(password_problems(&self.password, &self.again));
         } else {
             let text = "Şifresiz hesap kilitli başlar; şifreyi sonra “Şifre değiştir” ile verebilirsiniz.";
-            note(ui, ic::INFO, ACCENT, text);
+            note(ui, ic::INFO, ACCENT(), text);
         }
         bad
     }
@@ -76,11 +76,11 @@ impl UserForm {
 
     pub fn show(&mut self, ctx: &egui::Context) -> Out {
         let mut out = Out::Keep;
-        let head = (ic::USER_PLUS, ACCENT, "Yeni hesap", "ev klasörüyle birlikte oluşturulur");
+        let head = (ic::USER_PLUS, ACCENT(), "Yeni hesap", "ev klasörüyle birlikte oluşturulur");
         let r = dialog(ctx, head, 480.0, |ui| {
             let bad = self.inputs(ui);
             problems(ui, &bad);
-            let r = footer(ui, "Hesabı oluştur", ACCENT, bad.is_empty());
+            let r = footer(ui, "Hesabı oluştur", ACCENT(), bad.is_empty());
             if r == Reply::Submit {
                 out = Out::Run(self.action());
             }
@@ -104,7 +104,7 @@ impl PasswordForm {
     pub fn show(&mut self, ctx: &egui::Context) -> Out {
         let mut out = Out::Keep;
         let sub = format!("{} hesabı", self.user);
-        let r = dialog(ctx, (ic::PASSWORD, AMBER, "Şifre değiştir", &sub), 440.0, |ui| {
+        let r = dialog(ctx, (ic::PASSWORD, AMBER(), "Şifre değiştir", &sub), 440.0, |ui| {
             secret(ui, "Yeni şifre", &mut self.password);
             secret(ui, "Yeni şifre (tekrar)", &mut self.again);
             let bad = password_problems(&self.password, &self.again);
@@ -112,10 +112,10 @@ impl PasswordForm {
             note(
                 ui,
                 ic::LOCK,
-                GREEN,
+                GREEN(),
                 "Şifre komut satırına yazılmaz; yalnızca yöneticinin okuyabildiği geçici dosyayla iletilir.",
             );
-            let r = footer(ui, "Şifreyi değiştir", AMBER, bad.is_empty());
+            let r = footer(ui, "Şifreyi değiştir", AMBER(), bad.is_empty());
             if r == Reply::Submit {
                 let req = Priv::User { op: UserOp::Password, name: self.user.clone() };
                 out = Out::Run(Action::admin_with(
@@ -149,7 +149,7 @@ impl KeyForm {
     pub fn show(&mut self, ctx: &egui::Context) -> Out {
         let mut out = Out::Keep;
         let sub = format!("{} → ~/.ssh/authorized_keys", self.user);
-        let r = dialog(ctx, (ic::KEY, TEAL, "SSH anahtarı ekle", &sub), 620.0, |ui| {
+        let r = dialog(ctx, (ic::KEY, TEAL(), "SSH anahtarı ekle", &sub), 620.0, |ui| {
             if self.users.len() > 1 {
                 label(ui, "Hesap", "anahtar bu hesabın authorized_keys dosyasına eklenir");
                 let names: Vec<&str> = self.users.iter().map(String::as_str).collect();
@@ -162,12 +162,12 @@ impl KeyForm {
             match &parsed {
                 Some((kind, body)) => {
                     let tail = &body[body.len().saturating_sub(16)..];
-                    note(ui, ic::CHECK_CIRCLE, GREEN, &format!("{kind} anahtarı · …{tail}"));
+                    note(ui, ic::CHECK_CIRCLE, GREEN(), &format!("{kind} anahtarı · …{tail}"));
                 }
                 None if !line.is_empty() => problems(ui, &["Bu bir SSH açık anahtarı gibi görünmüyor"]),
                 None => {}
             }
-            let r = footer(ui, "Anahtarı ekle", TEAL, parsed.is_some());
+            let r = footer(ui, "Anahtarı ekle", TEAL(), parsed.is_some());
             if r == Reply::Submit {
                 out = Out::Run(match self.user == self.me {
                     true => Action::OwnKey { add: true, line },

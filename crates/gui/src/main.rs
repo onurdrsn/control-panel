@@ -19,6 +19,7 @@ pub const APP_ID: &str = "io.github.onurdrsn.SecurityManager";
 
 mod app;
 mod forms;
+mod i18n;
 mod pages;
 mod theme;
 mod widgets;

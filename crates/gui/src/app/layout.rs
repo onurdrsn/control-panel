@@ -24,9 +24,9 @@ impl App {
         egui::Panel::top("top")
             .frame(
                 Frame::new()
-                    .fill(PANEL)
+                    .fill(PANEL())
                     .inner_margin(Margin::symmetric(12, 9))
-                    .stroke(Stroke::new(1.0, LINE)),
+                    .stroke(Stroke::new(1.0, LINE())),
             )
             .show(ui, |ui| self.top_bar(ui));
         egui::Panel::left("nav")
@@ -34,9 +34,9 @@ impl App {
             .exact_size(240.0)
             .frame(
                 Frame::new()
-                    .fill(PANEL)
+                    .fill(PANEL())
                     .inner_margin(Margin::symmetric(10, 8))
-                    .stroke(Stroke::new(1.0, LINE)),
+                    .stroke(Stroke::new(1.0, LINE())),
             )
             .show(ui, |ui| self.sidebar(ui));
         if self.detail.is_some() {
@@ -44,7 +44,12 @@ impl App {
                 .resizable(true)
                 .default_size(420.0)
                 .min_size(320.0)
-                .frame(Frame::new().fill(PANEL).inner_margin(Margin::same(16)).stroke(Stroke::new(1.0, LINE)))
+                .frame(
+                    Frame::new()
+                        .fill(PANEL())
+                        .inner_margin(Margin::same(16))
+                        .stroke(Stroke::new(1.0, LINE())),
+                )
                 .show(ui, |ui| {
                     if self.detail.as_ref().is_some_and(|d| detail::show(ui, d)) {
                         self.detail = None;
@@ -52,7 +57,7 @@ impl App {
                 });
         }
         egui::CentralPanel::default()
-            .frame(Frame::new().fill(BG).inner_margin(Margin::symmetric(24, 18)))
+            .frame(Frame::new().fill(BG()).inner_margin(Margin::symmetric(24, 18)))
             .show(ui, |ui| self.central(ui));
     }
 
@@ -67,10 +72,10 @@ impl App {
 
     fn waiting(&mut self, ui: &mut egui::Ui) {
         if let Some(e) = self.error.clone() {
-            hero(ui, ic::LOCK_KEY, AMBER, "Veriler alınamadı", &e);
+            hero(ui, ic::LOCK_KEY, AMBER(), "Veriler alınamadı", &e);
             ui.vertical_centered(|ui| {
                 ui.add_space(12.0);
-                if ui.button(format!("{} Tekrar dene", ic::ARROWS_CLOCKWISE)).clicked() {
+                if ui.button(tr(format!("{} Tekrar dene", ic::ARROWS_CLOCKWISE))).clicked() {
                     self.reload();
                 }
                 ui.label(faint(
@@ -82,7 +87,7 @@ impl App {
         }
         ui.vertical_centered(|ui| {
             ui.add_space(ui.available_height() * 0.3);
-            ui.add(egui::Spinner::new().size(48.0).color(ACCENT));
+            ui.add(egui::Spinner::new().size(48.0).color(ACCENT()));
             ui.add_space(14.0);
             ui.label(title("Sistem taranıyor", 21.0));
             ui.label(dim("Kayıtlar, ayarlar ve ağ inceleniyor. Yönetici şifresi istenebilir."));
@@ -95,22 +100,24 @@ impl App {
         ui.horizontal(|ui| {
             self.brand(ui);
             ui.add_space(26.0);
-            ui.label(icon(ic::CLOCK, 15.0, DIM));
+            ui.label(icon(ic::CLOCK, 15.0, DIM()));
             let prev = self.range;
             egui::ComboBox::from_id_salt("range")
                 .width(250.0)
-                .selected_text(self.ranges[self.range].0.clone())
+                .selected_text(tr(self.ranges[self.range].0.clone()))
                 .show_ui(ui, |ui| {
                     for (i, (l, _)) in self.ranges.iter().enumerate() {
-                        ui.selectable_value(&mut self.range, i, l);
+                        ui.selectable_value(&mut self.range, i, tr(l));
                     }
                 });
             if prev != self.range {
                 self.reload();
             }
-            let refresh = ui
-                .add_enabled(!self.loading(), egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE)));
-            if refresh.on_hover_text("Raporu yeniden topla (F5)").clicked()
+            let refresh = ui.add_enabled(
+                !self.loading(),
+                egui::Button::new(tr(format!("{} Yenile", ic::ARROWS_CLOCKWISE))),
+            );
+            if refresh.on_hover_text(tr("Raporu yeniden topla (F5)")).clicked()
                 || ui.input(|i| i.key_pressed(egui::Key::F5))
             {
                 self.reload();
@@ -122,7 +129,7 @@ impl App {
     fn brand(&self, ui: &mut egui::Ui) {
         let (r, _) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::hover());
         let lvl = self.analysis.level.unwrap_or(Sev::Ok);
-        let col = if self.report.is_some() { sev_color(lvl) } else { ACCENT };
+        let col = if self.report.is_some() { sev_color(lvl) } else { ACCENT() };
         ui.painter().rect_filled(r, CornerRadius::same(10), col.gamma_multiply(0.16));
         ui.painter().text(
             r.center(),

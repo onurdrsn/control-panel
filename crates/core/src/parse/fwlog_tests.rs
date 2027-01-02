@@ -25,7 +25,7 @@ fn firewalld_reject_is_explained() {
     assert_eq!((p.dst_mac.as_str(), p.src_mac.as_str()), ("ff:ff:ff:ff:ff:ff", "98:06:3c:dc:e1:34"));
     assert_eq!((p.spt, p.dpt, p.ttl, p.len), (Some(37492), Some(15600), Some(64), Some(63)));
     assert_eq!(target(&p), Target::Broadcast);
-    assert!(summary(&p).starts_with("Yerel ağdan tüm ağa yayın udp/15600"));
+    assert!(summary(&p).starts_with("Yerel ağdan tüm ağa yayın · udp/15600"));
     assert!(reason(&p.rule).contains("“public” bölgesinde"));
     assert!(assessment(&p).starts_with("Zararsız"));
     assert!(!random_mac(&p.src_mac));

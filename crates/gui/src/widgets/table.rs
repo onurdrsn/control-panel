@@ -10,6 +10,7 @@
 
 //! Sortable, clickable data table on top of egui_extras.
 
+use crate::i18n::tr;
 use crate::theme::*;
 use eframe::egui::{self, Align, Layout, RichText, Sense, Ui};
 use egui_extras::{Column, TableBuilder};
@@ -131,9 +132,11 @@ fn header_cell(ui: &mut Ui, name: &str, st: Option<(usize, bool)>, i: usize) -> 
         Some((c, false)) if c == i => format!(" {}", ic::CARET_DOWN),
         _ => String::new(),
     };
-    let text =
-        RichText::new(format!("{}{arrow}", name.to_uppercase())).family(semibold()).size(10.5).color(FAINT);
-    let r = ui.add(egui::Label::new(text).sense(Sense::click()));
+    let text = RichText::new(tr(format!("{}{arrow}", crate::i18n::t(name).to_uppercase())))
+        .family(semibold())
+        .size(10.5)
+        .color(FAINT());
+    let r = ui.add(egui::Label::new(tr(text)).sense(Sense::click()));
     if r.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }

@@ -85,14 +85,14 @@ fn describe(p: &PeerProc) -> String {
     let who = if p.user.is_empty() { String::new() } else { format!(" · {}", p.user) };
     let path = if p.exe.is_empty() {
         if p.pid.is_none() {
-            "\nbaşka bir kullanıcının süreci: yol için yönetici yetkisi gerekir".into()
+            crate::i18n::t("\nbaşka bir kullanıcının süreci: yol için yönetici yetkisi gerekir")
         } else {
             String::new()
         }
     } else {
         format!("\n{}", p.exe)
     };
-    format!("{}{pid}{who}{path}", label(p))
+    format!("{}{pid}{who}{path}", crate::i18n::t(&label(p)))
 }
 
 fn program_cell(ui: &mut Ui, r: &Remote) {
@@ -105,13 +105,13 @@ fn program_cell(ui: &mut Ui, r: &Remote) {
     let more = if programs.len() > 1 { format!("  +{}", programs.len() - 1) } else { String::new() };
     let all: Vec<String> = r.procs.iter().map(describe).collect();
     if let Some(dir) = folder(first)
-        && icon_button(ui, ic::FOLDER_OPEN, &format!("Klasörü aç: {dir}"), ACCENT, true).clicked()
+        && icon_button(ui, ic::FOLDER_OPEN, &format!("Klasörü aç: {dir}"), ACCENT(), true).clicked()
     {
         open_folder(ui, dir);
     }
-    let color = if first.pid.is_some() { TEXT } else { DIM };
-    let text = egui::RichText::new(format!("{}{more}", label(first))).size(12.5).color(color);
-    ui.add(egui::Label::new(text).truncate()).on_hover_text(all.join("\n\n"));
+    let color = if first.pid.is_some() { TEXT() } else { DIM() };
+    let text = egui::RichText::new(tr(format!("{}{more}", label(first)))).size(12.5).color(color);
+    ui.add(egui::Label::new(tr(text)).truncate()).on_hover_text(tr(all.join("\n\n")));
 }
 
 fn open_folder(ui: &mut Ui, dir: &str) {
@@ -123,7 +123,7 @@ fn open_folder(ui: &mut Ui, dir: &str) {
 fn draw_peer(ui: &mut Ui, c: usize, r: &Remote) {
     match c {
         0 => {
-            let (glyph, col) = if r.public { (ic::GLOBE, ACCENT) } else { (ic::HOUSE_LINE, DIM) };
+            let (glyph, col) = if r.public { (ic::GLOBE, ACCENT()) } else { (ic::HOUSE_LINE, DIM()) };
             ui.label(icon(glyph, 14.0, col));
             mono(ui, &r.ip);
         }
@@ -135,7 +135,7 @@ fn draw_peer(ui: &mut Ui, c: usize, r: &Remote) {
 }
 
 fn peer_detail(r: &Remote) -> Detail {
-    let mut d = Detail::new(&r.ip, ic::GLOBE, ACCENT)
+    let mut d = Detail::new(&r.ip, ic::GLOBE, ACCENT())
         .field("Bağlantı", num(r.count))
         .field("Yarım açık", num(r.syn_recv))
         .field("Genel internet", if r.public { "evet" } else { "hayır (yerel ağ)" })

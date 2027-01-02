@@ -77,8 +77,8 @@ pub fn as_unit(s: &Service) -> Unit {
 /// Status chip: running, ready on a socket, stopped, failed.
 pub fn status(ui: &mut Ui, s: &Service) {
     if s.is_on_demand() {
-        chip(ui, "SOKETLE HAZIR", TEAL)
-            .on_hover_text(format!("Şu an çalışmıyor; {} etkin, ilk istekte başlar.", s.trigger));
+        chip(ui, "SOKETLE HAZIR", TEAL())
+            .on_hover_text(tr(format!("Şu an çalışmıyor; {} etkin, ilk istekte başlar.", s.trigger)));
     } else {
         state_chip(ui, &s.active);
     }
@@ -86,11 +86,11 @@ pub fn status(ui: &mut Ui, s: &Service) {
 
 fn color(s: &Service) -> egui::Color32 {
     match () {
-        _ if !s.installed => FAINT,
-        _ if s.is_running() => GREEN,
-        _ if s.is_on_demand() => TEAL,
-        _ if s.active == "failed" => RED,
-        _ => AMBER,
+        _ if !s.installed => FAINT(),
+        _ if s.is_running() => GREEN(),
+        _ if s.is_on_demand() => TEAL(),
+        _ if s.active == "failed" => RED(),
+        _ => AMBER(),
     }
 }
 
@@ -103,13 +103,12 @@ fn row(app: &mut App, ui: &mut Ui, s: &Service) -> Option<UnitOp> {
         ui.horizontal(|ui| {
             dot(ui, color(s));
             let name = ui.add(egui::Label::new(title(&s.title, 13.5)).sense(egui::Sense::click()));
-            let more = s.installed
-                && icon_button(ui, ic::ARROW_SQUARE_OUT, "Ayrıntı, unit dosyası ve günlükler", ACCENT, true)
-                    .clicked();
+            let tip = "Ayrıntı, unit dosyası ve günlükler";
+            let more = s.installed && icon_button(ui, ic::ARROW_SQUARE_OUT, tip, ACCENT(), true).clicked();
             if s.installed && (name.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() || more) {
                 app.dialog(Modal::Unit(UnitView::new(as_unit(s))));
             }
-            ui.label(egui::RichText::new(&s.unit).monospace().size(11.5).color(FAINT));
+            ui.label(egui::RichText::new(tr(&s.unit)).monospace().size(11.5).color(FAINT()));
             ui.label(dim(&s.description).size(12.0));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if !s.installed {
@@ -123,17 +122,18 @@ fn row(app: &mut App, ui: &mut Ui, s: &Service) -> Option<UnitOp> {
                 } else {
                     "Aç: şimdi başlat ve açılışta başlat"
                 };
-                if switch(ui, on && enabled, toggleable).on_hover_text(tip).clicked() {
+                if switch(ui, on && enabled, toggleable).on_hover_text(tr(tip)).clicked() {
                     req = Some(if on && enabled { UnitOp::DisableNow } else { UnitOp::EnableNow });
                 }
                 ui.label(faint(if enabled { "açılışta açık" } else { "açılışta kapalı" }));
-                if icon_button(ui, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER, s.is_running()).clicked() {
+                if icon_button(ui, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER(), s.is_running()).clicked()
+                {
                     req = Some(UnitOp::Restart);
                 }
-                if icon_button(ui, ic::STOP, "Şimdilik durdur", RED, s.is_running()).clicked() {
+                if icon_button(ui, ic::STOP, "Şimdilik durdur", RED(), s.is_running()).clicked() {
                     req = Some(UnitOp::Stop);
                 }
-                if icon_button(ui, ic::PLAY, "Şimdilik başlat", GREEN, !s.is_running()).clicked() {
+                if icon_button(ui, ic::PLAY, "Şimdilik başlat", GREEN(), !s.is_running()).clicked() {
                     req = Some(UnitOp::Start);
                 }
                 status(ui, s);

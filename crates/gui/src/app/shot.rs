@@ -60,6 +60,7 @@ const STEPS: &[(Page, Option<SecTab>, &str, Demo)] = &[
     (Page::Docker, None, "26-dlg-run", Demo::Run),
     (Page::Security, Some(SecTab::Accounts), "27-dlg-user", Demo::User),
     (Page::Threats, None, "28-detail-packet", Demo::Packet),
+    (Page::Settings, None, "29-settings", Demo::None),
 ];
 
 pub struct Shot {

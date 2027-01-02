@@ -1,0 +1,69 @@
+Gece mavisi
+Grafit
+Kuzey
+Gece moru
+Orman
+Yüksek karşıtlık
+Aydınlık
+Kum
+Tehdit Analizi
+CANLI
+Durum
+Etkinlik
+Bulgular
+Mesaj
+Trafik (KB/s)
+Adet
+Kategori
+Kapsam
+Sonraki
+Konteynerler
+Ad
+Duraklat
+Depo
+Etiket
+Boyut
+Risk
+Profiller
+Mod
+Hesaplar
+Koordinat
+Tetikleyen
+Gerektirdikleri
+Alt durum
+Koltuk
+Ev
+Not
+  {} CPU %{} · RAM %{}
+Terminal
+SYN cookies
+Bonjour
+Microsoft Defender
+XDG autostart
+SOKETLE HAZIR
+DURDU
+HATALI
+DURAKLATILDI
+ONAYLANDI
+KAPALI
+KALDIRILDI
+{} Kopyala
+imaj
+{} imaj
+{} sn
+{} bayt
+SELinux: {}
+{} / {} hesap
+İnternetten tüm ağa yayın
+İnternetten çok noktaya yayın
+İnternetten bu bilgisayara istek
+Yerel ağdan tüm ağa yayın
+Yerel ağdan çok noktaya yayın
+Yerel ağdan bu bilgisayara istek
+Yetkiler (sudo)
+kurulan
+port/protokol bekleniyor
+/etc/ld.so.preload dolu
+bilinmiyor
+(herkes)
+terminal

@@ -29,6 +29,7 @@ pub enum Page {
     Schedule,
     Docker,
     Security,
+    Settings,
 }
 
 impl Page {
@@ -47,6 +48,7 @@ impl Page {
             Page::Schedule => ic::CALENDAR_CHECK,
             Page::Docker => ic::CUBE,
             Page::Security => ic::SLIDERS_HORIZONTAL,
+            Page::Settings => ic::GEAR,
         }
     }
 
@@ -65,12 +67,16 @@ impl Page {
             Page::Schedule => "Zamanlanmış Görevler",
             Page::Docker => "Docker",
             Page::Security => "Güvenlik Ayarları",
+            Page::Settings => "Ayarlar",
         }
     }
 
     /// Pages that need the privileged report (others work without it).
     pub fn needs_report(self) -> bool {
-        !matches!(self, Page::Live | Page::Services | Page::Startup | Page::Docker | Page::Schedule)
+        !matches!(
+            self,
+            Page::Live | Page::Services | Page::Startup | Page::Docker | Page::Schedule | Page::Settings
+        )
     }
 }
 

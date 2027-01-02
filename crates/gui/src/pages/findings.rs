@@ -40,7 +40,7 @@ fn row(ui: &mut Ui, f: &Finding, reviewed: bool) -> Option<Req> {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             if reviewed {
-                chip(ui, "ONAYLANDI", FAINT);
+                chip(ui, "ONAYLANDI", FAINT());
             } else {
                 sev_chip(ui, f.sev);
             }
@@ -48,18 +48,18 @@ fn row(ui: &mut Ui, f: &Finding, reviewed: bool) -> Option<Req> {
             ui.label(title(&f.title, 13.5));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if reviewed {
-                    if ui.button(format!("{} Geri al", ic::ARROW_COUNTER_CLOCKWISE)).clicked() {
+                    if ui.button(tr(format!("{} Geri al", ic::ARROW_COUNTER_CLOCKWISE))).clicked() {
                         req = Some(Req::Unack(f.clone()));
                     }
                 } else if f.sev != Sev::Ok
-                    && ui.button(format!("{} Gördüm", ic::CHECK)).on_hover_text(ack_tip(f)).clicked()
+                    && ui.button(tr(format!("{} Gördüm", ic::CHECK))).on_hover_text(tr(ack_tip(f))).clicked()
                 {
                     req = Some(Req::Ack(f.clone()));
                 }
                 if f.target != Target::Overview
                     && ui
-                        .button(format!("{} İncele", ic::ARROW_RIGHT))
-                        .on_hover_text("İlgili sayfaya git")
+                        .button(tr(format!("{} İncele", ic::ARROW_RIGHT)))
+                        .on_hover_text(tr("İlgili sayfaya git"))
                         .clicked()
                 {
                     req = Some(Req::Open(f.target));
@@ -99,7 +99,7 @@ pub fn list<'a>(app: &mut App, ui: &mut Ui, open: impl Iterator<Item = &'a Findi
     }
     if !reviewed.is_empty() {
         let head = format!("{} Onaylananlar ({}) — puanı etkilemez", ic::CHECK_CIRCLE, reviewed.len());
-        egui::CollapsingHeader::new(head).id_salt("reviewed-findings").show(ui, |ui| {
+        egui::CollapsingHeader::new(tr(head)).id_salt("reviewed-findings").show(ui, |ui| {
             for f in reviewed {
                 req = row(ui, f, true).or(req.take());
                 ui.add_space(4.0);

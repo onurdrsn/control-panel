@@ -24,6 +24,7 @@ mod live;
 mod overview;
 mod packages;
 mod peers;
+mod preferences;
 mod schedule;
 pub mod security;
 mod services;
@@ -64,6 +65,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
 fn route(app: &mut App, v: Option<&View>, ui: &mut Ui) {
     match (app.page, v) {
         (Page::Live, _) => live::page(app, ui),
+        (Page::Settings, _) => preferences::page(app, ui),
         (Page::Services, _) => services::page(app, ui),
         (Page::Startup, _) => startup::page(app, ui),
         (Page::Docker, _) => docker::page(app, ui),

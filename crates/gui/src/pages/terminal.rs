@@ -67,7 +67,7 @@ fn detail(t: &TermCmd) -> Detail {
     Detail::new(
         cp_core::text::short(&t.command, 80),
         ic::TERMINAL_WINDOW,
-        if t.success { ACCENT } else { RED },
+        if t.success { ACCENT() } else { RED() },
     )
     .field("Zaman", &t.time)
     .field("Giriş yapan", &t.auid)
@@ -94,7 +94,7 @@ fn draw_term(ui: &mut Ui, c: usize, t: &TermCmd) {
         0 => cell_dim(ui, &rel(&t.time)),
         1 => {
             if !t.success {
-                ui.label(icon(ic::X_CIRCLE, 13.0, RED)).on_hover_text("başarısız");
+                ui.label(icon(ic::X_CIRCLE, 13.0, RED())).on_hover_text(tr("başarısız"));
             }
             cell(ui, &user_label(t));
         }

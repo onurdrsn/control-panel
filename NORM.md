@@ -46,11 +46,16 @@ XML, SVG and polkit files use `<!-- … -->`.
 * Directories `target/`, `build/`, `.git/` and `assets/fonts/` are skipped; files without a known
   comment style (images, fonts, lock files) are not checked.
 
+* Translations (`[i18n]`): every interface string found in the sources must exist, with a
+  non-empty value and the same number of `{}` placeholders, in each `crates/gui/i18n/*.json`.
+  Strings that are not shown to people (paths, commands, ids) go in `crates/gui/i18n/ignore.txt`.
+
 ## Running
 
 ```sh
 make norm        # check, exit 1 on violations
 make norm-fix    # add missing headers
+make i18n-sync   # add new interface strings to every language file
 cargo run -p cp-norm -- --quiet path/   # check a sub-tree
 ```
 

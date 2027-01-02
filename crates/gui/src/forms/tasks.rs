@@ -88,7 +88,7 @@ impl CronForm {
         label(ui, "Ne zaman", "hazır seçenek veya 5 alanlı cron ifadesi (dakika saat gün ay haftanın-günü)");
         ui.horizontal_wrapped(|ui| {
             for (name, expr) in PRESETS {
-                if ui.selectable_label(self.entry.schedule == *expr, *name).clicked() {
+                if ui.selectable_label(self.entry.schedule == *expr, tr(*name)).clicked() {
                     self.entry.schedule = expr.to_string();
                 }
             }
@@ -123,7 +123,7 @@ impl CronForm {
             CronTarget::System { name, .. } => format!("/etc/cron.d/{name}"),
         };
         let mut out = Out::Keep;
-        let r = dialog(ctx, (ic::CLOCK_COUNTDOWN, TEAL, head, &sub), 600.0, |ui| {
+        let r = dialog(ctx, (ic::CLOCK_COUNTDOWN, TEAL(), head, &sub), 600.0, |ui| {
             if let CronTarget::System { name, new_file: true, .. } = &mut self.target {
                 field(ui, "Dosya adı", "/etc/cron.d/ altında", name, "ör. yedekleme");
             }
@@ -136,7 +136,7 @@ impl CronForm {
                 "Komut",
                 "tam yol kullanın; çıktı istemiyorsanız sonuna >/dev/null 2>&1",
                 &mut self.entry.command,
-                "/usr/local/bin/yedekle.sh",
+                "/usr/local/bin/backup.sh",
             );
             let mut bad: Vec<String> =
                 cron_problems(&self.entry, self.system()).iter().map(|s| s.to_string()).collect();
@@ -151,7 +151,7 @@ impl CronForm {
             }
             preview(ui, "Eklenecek satır", &line(&self.entry, self.system()));
             problems(ui, &bad);
-            let r = footer(ui, "Kaydet", TEAL, action.is_ok());
+            let r = footer(ui, "Kaydet", TEAL(), action.is_ok());
             if let (Reply::Submit, Ok(a)) = (r, action) {
                 out = Out::Run(a);
             }
@@ -185,7 +185,7 @@ impl StartupForm {
         let mut out = Out::Keep;
         let r = dialog(
             ctx,
-            (ic::ROCKET_LAUNCH, VIOLET, head, "oturum açıldığında çalışır"),
+            (ic::ROCKET_LAUNCH, VIOLET(), head, "oturum açıldığında çalışır"),
             560.0,
             |ui| {
                 let it = &mut self.item;
@@ -203,10 +203,10 @@ impl StartupForm {
                     if switch(ui, it.enabled, true).clicked() {
                         it.enabled = !it.enabled;
                     }
-                    ui.label("Açık");
+                    ui.label(tr("Açık"));
                 });
                 let ok = !it.name.trim().is_empty() && !it.command.trim().is_empty();
-                let r = footer(ui, "Kaydet", VIOLET, ok);
+                let r = footer(ui, "Kaydet", VIOLET(), ok);
                 if r == Reply::Submit {
                     out = Out::Run(Action::StartupSave {
                         item: self.item.clone(),

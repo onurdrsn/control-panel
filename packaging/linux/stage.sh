@@ -32,6 +32,7 @@ common() {
         install -Dm0644 "$ROOT/assets/icons/png/$s.png" "$usr/share/icons/hicolor/${s}x${s}/apps/$APP_ID.png"
     done
     install -Dm0644 "$ROOT/README.md" "$usr/share/doc/control-panel/README.md"
+    install -Dm0644 "$ROOT/LICENSE" "$usr/share/doc/control-panel/LICENSE"
 }
 
 case "$mode" in

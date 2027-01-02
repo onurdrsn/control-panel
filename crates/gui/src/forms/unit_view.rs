@@ -64,11 +64,11 @@ impl UnitView {
         self.unit = self.fresh(app);
         let u = self.unit.clone();
         let color = if u.is_running() {
-            GREEN
+            GREEN()
         } else if u.is_failed() {
-            RED
+            RED()
         } else {
-            DIM
+            DIM()
         };
         let detail = app.manage.unit_detail.clone().filter(|(n, _)| *n == u.name).map(|(_, d)| d);
         let mut out = Out::Keep;
@@ -116,15 +116,15 @@ impl UnitView {
         let busy = app.jobs.busy(Job::Action);
         ui.horizontal_wrapped(|ui| {
             for (op, glyph, color, on) in [
-                (UnitOp::Start, ic::PLAY, GREEN, !run),
-                (UnitOp::Stop, ic::STOP, RED, run),
-                (UnitOp::Restart, ic::ARROW_CLOCKWISE, AMBER, run),
-                (UnitOp::EnableNow, ic::POWER, GREEN, !(run && u.is_enabled())),
-                (UnitOp::DisableNow, ic::PROHIBIT, RED, run || u.is_enabled()),
+                (UnitOp::Start, ic::PLAY, GREEN(), !run),
+                (UnitOp::Stop, ic::STOP, RED(), run),
+                (UnitOp::Restart, ic::ARROW_CLOCKWISE, AMBER(), run),
+                (UnitOp::EnableNow, ic::POWER, GREEN(), !(run && u.is_enabled())),
+                (UnitOp::DisableNow, ic::PROHIBIT, RED(), run || u.is_enabled()),
             ] {
                 let b = ui.add_enabled(
                     on && !busy,
-                    egui::Button::new(RichText::new(format!("{glyph}  {}", op.label())).color(color)),
+                    egui::Button::new(RichText::new(tr(format!("{glyph}  {}", op.label()))).color(color)),
                 );
                 if b.clicked() {
                     self.run_op(app, u, op);
@@ -153,7 +153,8 @@ fn edit_buttons(ui: &mut Ui, app: &mut App, u: &Unit, d: &UnitDetail) -> Out {
     let mut out = Out::Keep;
     ui.separator();
     let tip = "Paket dosyasına dokunmadan ayar ekleyin (/etc/systemd/system/<birim>.d/50-control-panel.conf)";
-    if ui.button(format!("{} Ayarları geçersiz kıl", ic::PENCIL_SIMPLE)).on_hover_text(tip).clicked() {
+    if ui.button(tr(format!("{} Ayarları geçersiz kıl", ic::PENCIL_SIMPLE))).on_hover_text(tr(tip)).clicked()
+    {
         let path = format!("/etc/systemd/system/{}.d/50-control-panel.conf", u.name);
         let text = if d.dropin.is_empty() {
             "# Security Manager override\n[Service]\n# Örnek: Restart=always\n# Örnek: Environment=AD=deger\n"
@@ -167,7 +168,7 @@ fn edit_buttons(ui: &mut Ui, app: &mut App, u: &Unit, d: &UnitDetail) -> Out {
         );
         out = Out::Open(Box::new(Modal::File(ed)));
     }
-    if !d.dropin.is_empty() && ui.button(format!("{} Override'ı kaldır", ic::ERASER)).clicked() {
+    if !d.dropin.is_empty() && ui.button(tr(format!("{} Override'ı kaldır", ic::ERASER))).clicked() {
         let req = Priv::FileDelete { kind: FileKind::UnitDropin, name: u.name.clone() };
         let body = format!("{} silinecek; servis paketteki ayarlarına döner.", d.dropin);
         app.request(Action::admin(req, "override kaldırıldı"), "Override'ı kaldır".into(), body, "Kaldır");
@@ -176,7 +177,7 @@ fn edit_buttons(ui: &mut Ui, app: &mut App, u: &Unit, d: &UnitDetail) -> Out {
     let regular = std::fs::symlink_metadata(&d.path).is_ok_and(|m| m.file_type().is_file());
     if custom
         && regular
-        && ui.button(RichText::new(format!("{} Servisi sil", ic::TRASH)).color(RED)).clicked()
+        && ui.button(RichText::new(tr(format!("{} Servisi sil", ic::TRASH))).color(RED())).clicked()
     {
         let req = Priv::FileDelete { kind: FileKind::Unit, name: u.name.clone() };
         let body = format!("{} durdurulup kapatılacak ve {} silinecek (yedek alınır).", u.name, d.path);
@@ -188,15 +189,15 @@ fn edit_buttons(ui: &mut Ui, app: &mut App, u: &Unit, d: &UnitDetail) -> Out {
 fn status_row(ui: &mut Ui, u: &Unit) {
     ui.horizontal_wrapped(|ui| {
         if u.is_on_demand() {
-            chip(ui, "SOKETLE HAZIR", TEAL)
-                .on_hover_text(format!("{} etkin; ilk bağlantıda başlar", u.trigger));
+            chip(ui, "SOKETLE HAZIR", TEAL())
+                .on_hover_text(tr(format!("{} etkin; ilk bağlantıda başlar", u.trigger)));
         } else {
             state_chip(ui, &u.active);
         }
         let (t, c) =
-            if u.is_enabled() { ("AÇILIŞTA BAŞLAR", VIOLET) } else { ("AÇILIŞTA BAŞLAMAZ", FAINT) };
+            if u.is_enabled() { ("AÇILIŞTA BAŞLAR", VIOLET()) } else { ("AÇILIŞTA BAŞLAMAZ", FAINT()) };
         chip(ui, t, c);
-        chip(ui, if u.scope == Scope::User { "KULLANICI" } else { "SİSTEM" }, ACCENT);
+        chip(ui, if u.scope == Scope::User { "KULLANICI" } else { "SİSTEM" }, ACCENT());
         if !u.sub.is_empty() {
             ui.label(dim(format!("alt durum: {}", u.sub)).size(12.0));
         }
@@ -211,15 +212,15 @@ fn failure(ui: &mut Ui, u: &Unit, d: Option<&UnitDetail>) -> bool {
         return false;
     }
     let mut clicked = false;
-    callout(ui, if u.is_failed() { RED } else { AMBER }, |ui| {
+    callout(ui, if u.is_failed() { RED() } else { AMBER() }, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(RichText::new(ic::WARNING_CIRCLE).family(fill()).size(18.0).color(RED));
+            ui.label(RichText::new(tr(ic::WARNING_CIRCLE)).family(fill()).size(18.0).color(RED()));
             let what = format!("Son çalıştırma başarısız: {}", result.unwrap_or("bilinmiyor"));
             ui.label(title(&what, 13.5));
             if u.is_failed() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    clicked = ui.button(format!("{} Hatayı temizle", ic::BROOM)).clicked();
+                    clicked = ui.button(tr(format!("{} Hatayı temizle", ic::BROOM))).clicked();
                 });
             }
         });
@@ -235,8 +236,8 @@ fn props(ui: &mut Ui, d: &UnitDetail) {
     card(ui, |ui| {
         egui::Grid::new("unit-props").num_columns(2).spacing([22.0, 7.0]).striped(true).show(ui, |ui| {
             for (k, v) in &d.props {
-                ui.label(RichText::new(k).family(semibold()).size(12.5).color(DIM));
-                ui.add(egui::Label::new(RichText::new(v).size(12.5).color(TEXT)).wrap());
+                ui.label(RichText::new(tr(k)).family(semibold()).size(12.5).color(DIM()));
+                ui.add(egui::Label::new(RichText::new(tr(v)).size(12.5).color(TEXT())).wrap());
                 ui.end_row();
             }
         });
@@ -246,7 +247,7 @@ fn props(ui: &mut Ui, d: &UnitDetail) {
 /// Scrollable monospace text; journal lines with errors/warnings are coloured.
 fn text_box(ui: &mut Ui, text: &str, id: &str, logs: bool) {
     ui.horizontal(|ui| {
-        if ui.button(format!("{} Kopyala", ic::COPY)).clicked() {
+        if ui.button(tr(format!("{} Kopyala", ic::COPY))).clicked() {
             ui.ctx().copy_text(text.to_string());
         }
     });
@@ -255,15 +256,15 @@ fn text_box(ui: &mut Ui, text: &str, id: &str, logs: bool) {
             for l in text.lines() {
                 let low = l.to_lowercase();
                 let c = if !logs {
-                    if l.trim_start().starts_with('#') { FAINT } else { TEXT }
+                    if l.trim_start().starts_with('#') { FAINT() } else { TEXT() }
                 } else if ["error", "failed", "fatal", "hata"].iter().any(|w| low.contains(w)) {
-                    RED
+                    RED()
                 } else if ["warn", "denied", "uyarı"].iter().any(|w| low.contains(w)) {
-                    AMBER
+                    AMBER()
                 } else {
-                    TEXT
+                    TEXT()
                 };
-                ui.label(RichText::new(l).monospace().size(12.0).color(c));
+                ui.label(RichText::new(tr(l)).monospace().size(12.0).color(c));
             }
         });
     });

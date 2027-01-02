@@ -23,10 +23,10 @@ use egui_phosphor::regular as ic;
 
 fn mode_color(m: &str) -> eframe::egui::Color32 {
     match m {
-        "enforce" => GREEN,
-        "complain" => AMBER,
-        "kill" | "unconfined" => RED,
-        _ => DIM,
+        "enforce" => GREEN(),
+        "complain" => AMBER(),
+        "kill" | "unconfined" => RED(),
+        _ => DIM(),
     }
 }
 
@@ -42,13 +42,13 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
             ic::SHIELD_CHEVRON,
             on_off(a.apparmor_enabled),
             "AppArmor",
-            if a.apparmor_enabled { GREEN } else { RED },
+            if a.apparmor_enabled { GREEN() } else { RED() },
         )
         .sub(format!("SELinux: {}", a.selinux)),
-        Kpi::new(ic::SHIELD_CHECK, num(enforce), "zorunlu profil", ACCENT)
+        Kpi::new(ic::SHIELD_CHECK, num(enforce), "zorunlu profil", ACCENT())
             .sub(format!("{complain} şikâyet modunda")),
-        Kpi::new(ic::CPU, num(a.processes.len()), "kısıtlanan süreç", VIOLET),
-        Kpi::new(ic::LOCK, lockdown(&a.lockdown), "çekirdek kilidi", TEAL).sub(a.lsm.clone()),
+        Kpi::new(ic::CPU, num(a.processes.len()), "kısıtlanan süreç", VIOLET()),
+        Kpi::new(ic::LOCK, lockdown(&a.lockdown), "çekirdek kilidi", TEAL()).sub(a.lsm.clone()),
     ];
     kpi_row(ui, &tiles);
     ui.add_space(10.0);
@@ -81,13 +81,13 @@ fn lockdown(s: &str) -> &str {
 /// AppArmor is off: start it (or install it) with one click.
 fn enable_bar(app: &mut App, v: &View, ui: &mut Ui) {
     let svc = v.r.security.services.iter().find(|s| s.unit == "apparmor.service");
-    callout(ui, AMBER, |ui| {
+    callout(ui, AMBER(), |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
             ui.label(dim("AppArmor kapalı: programlar kısıtlanmadan çalışıyor."));
             match svc {
                 Some(s) if s.installed => {
-                    if action_button(ui, ic::POWER, "AppArmor'u aç", GREEN).clicked() {
+                    if action_button(ui, ic::POWER, "AppArmor'u aç", GREEN()).clicked() {
                         let a = Action::Unit {
                             scope: Scope::System,
                             op: UnitOp::EnableNow,
@@ -127,7 +127,7 @@ fn profiles(app: &mut App, ui: &mut Ui, rows: Vec<&Profile>) {
                 } else {
                     "Zorunlu moda al (kuralları uygula)"
                 };
-                if switch(ui, on, ok).on_hover_text(tip).clicked() {
+                if switch(ui, on, ok).on_hover_text(tr(tip)).clicked() {
                     req = Some((p.name.clone(), !on));
                 }
             }

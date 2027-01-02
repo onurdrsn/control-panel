@@ -8,7 +8,7 @@
 ;            GUI and its helper side by side, Start menu and desktop entries   ;
 ;                                                                              ;
 ; **************************************************************************** ;
-; iscc /DVersion=1.0.0 /DBin=..\..\target\release /DOut=..\..\dist installer.iss
+; iscc /DVersion=1.0.1 /DBin=..\..\target\release /DOut=..\..\dist installer.iss
 
 #ifndef Version
   #define Version "0.0.0"
@@ -49,6 +49,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Bin}\control-panel.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Bin}\control-panel-helper.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Security Manager"; Filename: "{app}\control-panel.exe"

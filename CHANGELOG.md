@@ -1,0 +1,48 @@
+# Changelog
+
+All notable changes to Security Manager. Dates are UTC.
+
+## [1.0.1] - 2026-12-28
+
+### Added
+- **Settings page** (sidebar › App › Settings): language, theme, interface size, about.
+- **14 languages**: English, Türkçe, Deutsch, Français, Español, Italiano, Português, Nederlands,
+  Polski, Русский, Українська, 中文, 日本語, 한국어. Every screen, table, dialog, toast and helper
+  message is translated. On the first start the system language is used automatically.
+  Chinese, Japanese and Korean use a CJK font installed on the system.
+- **8 themes**: Midnight blue (default), Graphite, Nord, Night purple, Forest, High contrast,
+  Light and Sand. Switching repaints at once.
+- Interface size presets (85 %–150 %), also via Ctrl + / Ctrl −.
+- Settings are saved to `<config dir>/control-panel/settings.json`.
+- `make i18n-sync`; `make norm` now fails when a string is missing in any language.
+- `CP_LANG` / `CP_THEME` environment overrides (used by the screenshot tour).
+- License: **PolyForm Noncommercial 1.0.0**. You may use, change and share the project; commercial
+  use is not allowed.
+
+### Fixed
+- **AIDE "cannot get lock for aide.db.new"**: rebuilding the baseline now waits (up to 10 minutes)
+  for a running AIDE scan, such as the nightly check, instead of failing. A lock error is explained
+  in plain words, and the `'S' attribute is DEPRECATED` warning lines are no longer shown as the
+  error.
+- **File changes showed too little**: an entry like "permissions changed" now shows the full path
+  of each changed file (relative names are joined to their folder), whether each file was created
+  or deleted, the command line, the working folder, the system call by name with its meaning
+  (`fchmodat`, `renameat2`, …) and a note for package managers and systemd-tmpfiles.
+  Empty `(null)` names and rpm's `;hash` suffixes are removed. This also applies to scheduled-task
+  (cron) changes.
+
+### Türkçe özet
+- Yeni **Ayarlar** sayfası: dil, tema, arayüz boyutu, hakkında.
+- **14 dil**; ilk açılışta bilgisayarın dili otomatik seçilir. Arayüzün tamamı çevrildi.
+- **8 tema** (koyu ve açık seçenekler).
+- AIDE "kilit alınamadı" hatası giderildi: çalışan gece taraması bitene kadar beklenir.
+- Dosya değişikliklerinde değişen dosyaların tam yolu, komut, klasör ve sistem çağrısının anlamı
+  gösterilir; cron değişiklikleri de buna dahil.
+- Lisans: PolyForm Noncommercial 1.0.0. Geliştirip paylaşabilirsiniz, ticari kullanım yasaktır.
+
+## [1.0.0] - 2026-12-27
+
+First public release: security overview and score, live network, sudo/terminal/session history,
+file-change tracking, packages, services, startup apps, scheduled tasks, Docker, firewall, SSH,
+kernel and account management through a validated privileged helper; packages for Windows,
+Debian/Ubuntu, Fedora/openSUSE, AppImage and macOS.

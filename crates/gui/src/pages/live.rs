@@ -51,19 +51,20 @@ fn kpis(ui: &mut Ui, s: &Sample) {
     let mem = if s.mem_total > 0 { s.mem_used as f64 / s.mem_total as f64 * 100.0 } else { 0.0 };
     let gb = |b: u64| b as f64 / 1024.0 / 1024.0 / 1024.0;
     let tiles = [
-        Kpi::new(ic::PLUGS_CONNECTED, num(s.established), "kurulu bağlantı", ACCENT)
+        Kpi::new(ic::PLUGS_CONNECTED, num(s.established), "kurulu bağlantı", ACCENT())
             .sub(format!("{} dinleyen", s.listen)),
         Kpi::new(
             ic::LIGHTNING,
             num(s.syn_recv),
             "yarım açık (SYN)",
-            if s.syn_recv > 50 { RED } else { TEAL },
+            if s.syn_recv > 50 { RED() } else { TEAL() },
         )
         .sub(format!("{} SYN çerezi/2sn", s.syncookies_delta)),
-        Kpi::new(ic::ARROW_FAT_DOWN, format!("{:.0}", s.rx_kbs), "indirme KB/s", GREEN)
+        Kpi::new(ic::ARROW_FAT_DOWN, format!("{:.0}", s.rx_kbs), "indirme KB/s", GREEN())
             .sub(format!("yükleme {:.0} KB/s", s.tx_kbs)),
-        Kpi::new(ic::CPU, format!("%{:.0}", s.cpu), "işlemci", VIOLET).sub(format!("yük {:.2}", s.load1)),
-        Kpi::new(ic::MEMORY, format!("%{mem:.0}"), "bellek", PINK).sub(format!(
+        Kpi::new(ic::CPU, crate::i18n::percent(format!("{:.0}", s.cpu)), "işlemci", VIOLET())
+            .sub(format!("yük {:.2}", s.load1)),
+        Kpi::new(ic::MEMORY, crate::i18n::percent(format!("{mem:.0}")), "bellek", PINK()).sub(format!(
             "{:.1} / {:.1} GB",
             gb(s.mem_used),
             gb(s.mem_total)
@@ -79,23 +80,26 @@ fn alerts(ui: &mut Ui, s: &Sample, remotes: &[Remote]) {
         return;
     }
     ui.add_space(10.0);
-    callout(ui, RED, |ui| {
+    callout(ui, RED(), |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            ui.label(icon(ic::SIREN, 18.0, RED));
+            ui.label(icon(ic::SIREN, 18.0, RED()));
             ui.label(title("Olası saldırı belirtisi", 14.0));
         });
         if let Some(r) = flood {
-            ui.label(format!("{} adresinden {} yarım açık bağlantı (SYN seli olabilir)", r.ip, r.syn_recv));
+            ui.label(tr(format!(
+                "{} adresinden {} yarım açık bağlantı (SYN seli olabilir)",
+                r.ip, r.syn_recv
+            )));
         }
         if let Some(r) = many {
-            ui.label(format!("{} adresinden {} eşzamanlı bağlantı", r.ip, r.count));
+            ui.label(tr(format!("{} adresinden {} eşzamanlı bağlantı", r.ip, r.count)));
         }
         if s.listen_drops_delta > 0 {
-            ui.label(format!(
+            ui.label(tr(format!(
                 "Son 2 sn'de {} bağlantı isteği düşürüldü (kuyruk taştı)",
                 s.listen_drops_delta
-            ));
+            )));
         }
     });
 }
@@ -110,17 +114,17 @@ fn charts(ui: &mut Ui, h: &[Sample]) {
         card(&mut c[0], |ui| {
             ui.label(title("Bağlantılar", 13.5));
             let s = vec![
-                ("kurulu", ACCENT, series(h, |x| x.established as f64)),
-                ("SYN", RED, series(h, |x| x.syn_recv as f64)),
-                ("TIME_WAIT", DIM, series(h, |x| x.time_wait as f64)),
+                ("kurulu", ACCENT(), series(h, |x| x.established as f64)),
+                ("SYN", RED(), series(h, |x| x.syn_recv as f64)),
+                ("TIME_WAIT", DIM(), series(h, |x| x.time_wait as f64)),
             ];
             line_chart(ui, "live-conn", "", s, 190.0);
         });
         card(&mut c[1], |ui| {
             ui.label(title("Trafik (KB/s)", 13.5));
             let s = vec![
-                ("indirme", GREEN, series(h, |x| x.rx_kbs)),
-                ("yükleme", AMBER, series(h, |x| x.tx_kbs)),
+                ("indirme", GREEN(), series(h, |x| x.rx_kbs)),
+                ("yükleme", AMBER(), series(h, |x| x.tx_kbs)),
             ];
             line_chart(ui, "live-traffic", "", s, 190.0);
         });
@@ -129,7 +133,7 @@ fn charts(ui: &mut Ui, h: &[Sample]) {
             let mem = |x: &Sample| {
                 if x.mem_total > 0 { x.mem_used as f64 / x.mem_total as f64 * 100.0 } else { 0.0 }
             };
-            let s = vec![("CPU", VIOLET, series(h, |x| x.cpu as f64)), ("RAM", PINK, series(h, mem))];
+            let s = vec![("CPU", VIOLET(), series(h, |x| x.cpu as f64)), ("RAM", PINK(), series(h, mem))];
             line_chart(ui, "live-cpu", "%", s, 190.0);
         });
     });
@@ -143,8 +147,8 @@ fn interfaces(ui: &mut Ui, ifaces: &[Iface]) {
         let top = ifaces.iter().map(|i| i.rx_kbs.max(i.tx_kbs)).fold(1.0, f64::max);
         for i in ifaces {
             ui.label(title(&i.name, 13.0));
-            meter(ui, "indirme", &format!("{:.1} KB/s", i.rx_kbs), (i.rx_kbs / top) as f32, GREEN);
-            meter(ui, "yükleme", &format!("{:.1} KB/s", i.tx_kbs), (i.tx_kbs / top) as f32, AMBER);
+            meter(ui, "indirme", &format!("{:.1} KB/s", i.rx_kbs), (i.rx_kbs / top) as f32, GREEN());
+            meter(ui, "yükleme", &format!("{:.1} KB/s", i.tx_kbs), (i.tx_kbs / top) as f32, AMBER());
             ui.add_space(8.0);
         }
     });

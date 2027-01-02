@@ -96,9 +96,9 @@ fn detail(e: &Exposure) -> Detail {
 
 fn exposure_label(e: &Exposure) -> (&'static str, egui::Color32) {
     match (e.port.public, e.allowed) {
-        (true, true) => ("DIŞARI AÇIK", RED),
-        (true, false) => ("ENGELLİ", GREEN),
-        _ => ("YEREL", FAINT),
+        (true, true) => ("DIŞARI AÇIK", RED()),
+        (true, false) => ("ENGELLİ", GREEN()),
+        _ => ("YEREL", FAINT()),
     }
 }
 
@@ -121,16 +121,17 @@ fn port_ops(ui: &mut Ui, e: &Exposure) -> Option<PortOp> {
             } else {
                 "Güvenlik duvarında bu portu kapat"
             };
-            let b =
-                egui::Button::new(egui::RichText::new(format!("{} Kapat", ic::SHIELD_SLASH)).color(STRONG))
-                    .fill(RED.gamma_multiply(0.5));
-            if ui.add_enabled(!docker, b).on_hover_text(tip).on_disabled_hover_text(tip).clicked() {
+            let b = egui::Button::new(
+                egui::RichText::new(tr(format!("{} Kapat", ic::SHIELD_SLASH))).color(STRONG()),
+            )
+            .fill(RED().gamma_multiply(0.5));
+            if ui.add_enabled(!docker, b).on_hover_text(tr(tip)).on_disabled_hover_text(tr(tip)).clicked() {
                 op = Some(PortOp::Close);
             }
         } else if e.port.public
             && ui
-                .button(format!("{} Aç", ic::SHIELD_CHECK))
-                .on_hover_text("Güvenlik duvarında bu porta izin ver")
+                .button(tr(format!("{} Aç", ic::SHIELD_CHECK)))
+                .on_hover_text(tr("Güvenlik duvarında bu porta izin ver"))
                 .clicked()
         {
             op = Some(PortOp::Open);
@@ -140,14 +141,14 @@ fn port_ops(ui: &mut Ui, e: &Exposure) -> Option<PortOp> {
                 ui,
                 ic::POWER,
                 "Portu açan servisi kapat (durdur + açılışta başlatma)",
-                AMBER,
+                AMBER(),
                 has_pid,
             )
             .clicked()
         {
             op = Some(PortOp::StopService);
         }
-        if icon_button(ui, ic::X_CIRCLE, "Programı sonlandır", RED, has_pid).clicked() {
+        if icon_button(ui, ic::X_CIRCLE, "Programı sonlandır", RED(), has_pid).clicked() {
             op = Some(PortOp::Kill);
         }
     });

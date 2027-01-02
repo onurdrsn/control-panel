@@ -35,16 +35,20 @@ impl App {
         };
         let bundled = helper_setup::bundled();
         let busy = self.jobs.busy(Job::Helper);
-        callout(ui, AMBER, |ui| {
+        callout(ui, AMBER(), |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(ic::WARNING).family(fill()).size(18.0).color(AMBER));
+                ui.label(egui::RichText::new(tr(ic::WARNING)).family(fill()).size(18.0).color(AMBER()));
                 ui.add(egui::Label::new(title(&text, 13.5)).wrap());
             });
             ui.horizontal(|ui| match &bundled {
                 Some((h, p)) => {
-                    let b = egui::Button::new(format!("{} Yardımcıyı kur / güncelle", ic::DOWNLOAD_SIMPLE));
-                    if ui.add_enabled(!busy, b).on_hover_text("Yönetici şifresi bir kez sorulur").clicked()
+                    let b =
+                        egui::Button::new(tr(format!("{} Yardımcıyı kur / güncelle", ic::DOWNLOAD_SIMPLE)));
+                    if ui
+                        .add_enabled(!busy, b)
+                        .on_hover_text(tr("Yönetici şifresi bir kez sorulur"))
+                        .clicked()
                     {
                         let (h, p) = (h.clone(), p.clone());
                         self.jobs.spawn(Job::Helper, move || {

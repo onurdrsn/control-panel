@@ -688,7 +688,7 @@ dependencies = [
 
 [[package]]
 name = "cp-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "regex",
@@ -698,7 +698,7 @@ dependencies = [
 
 [[package]]
 name = "cp-gui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "cp-core",
@@ -708,12 +708,14 @@ dependencies = [
  "egui_extras",
  "egui_plot",
  "png",
+ "serde",
  "serde_json",
+ "sys-locale",
 ]
 
 [[package]]
 name = "cp-helper"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "cp-core",
@@ -723,11 +725,14 @@ dependencies = [
 
 [[package]]
 name = "cp-norm"
-version = "1.0.0"
+version = "1.0.1"
+dependencies = [
+ "serde_json",
+]
 
 [[package]]
 name = "cp-platform"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "cp-core",
