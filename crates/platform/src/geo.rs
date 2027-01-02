@@ -13,33 +13,21 @@
 //!
 //! Only the remote IP itself is sent; the user-agent is generic. Private/local addresses never leave the machine.
 
-use crate::exec::{command, output};
+use crate::fetch;
+use crate::paths::cache_dir;
 use cp_core::model::Geo;
 use cp_core::parse::geo;
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::path::PathBuf;
 use std::time::Duration;
 
-const UA: &str = "control-panel/1.0 (desktop security monitor)";
 const LOOKUP_TIMEOUT: Duration = Duration::from_secs(12);
+const TILE_LIMIT: u64 = 4 * 1024 * 1024;
 
 /// Keyless tile servers in preference order. (CARTO now answers keyless requests with an
 /// "API KEY REQUIRED" picture, so it is not used.) Tiles are cached on disk, as the OSM policy asks.
 pub const TILE_SERVERS: &[&str] = &["https://tile.openstreetmap.org/{z}/{x}/{y}.png"];
 pub const ATTRIBUTION: &str = "© OpenStreetMap katkıcıları";
-
-fn cache_dir() -> PathBuf {
-    let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
-    base.unwrap_or_else(|| {
-        if cfg!(windows) {
-            std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(crate::paths::home)
-        } else {
-            crate::paths::home().join(".cache")
-        }
-    })
-    .join("control-panel")
-}
 
 /// Whether the address is routable on the public internet (only those are looked up).
 pub fn is_public(ip: &IpAddr) -> bool {
@@ -58,19 +46,6 @@ pub fn is_public(ip: &IpAddr) -> bool {
             !(v.is_loopback() || v.is_unspecified() || (s & 0xfe00) == 0xfc00 || (s & 0xffc0) == 0xfe80)
         }
     }
-}
-
-/// Download `url`; with `to` the body goes straight to that file (binary-safe), else it is returned.
-fn curl(url: &str, timeout: Duration, to: Option<&std::path::Path>) -> Option<String> {
-    let secs = timeout.as_secs().to_string();
-    let mut args = vec!["-fsSL", "--proto", "=https", "--max-time", &secs, "-A", UA];
-    let dest = to.map(|p| p.to_string_lossy().into_owned());
-    if let Some(d) = &dest {
-        args.extend(["-o", d]);
-    }
-    args.extend(["--", url]);
-    let o = output(command("curl", &args, false), timeout + Duration::from_secs(3));
-    o.ok.then_some(o.stdout)
 }
 
 fn load_cache() -> HashMap<String, Geo> {
@@ -96,7 +71,7 @@ fn fetch(ip: &str) -> Option<Geo> {
         ("https://ipinfo.io/{ip}/json", geo::ipinfo),
         ("https://get.geojs.io/v1/ip/geo/{ip}.json", geo::geojs),
     ];
-    services.iter().find_map(|(url, parse)| parse(&curl(&url.replace("{ip}", ip), LOOKUP_TIMEOUT, None)?))
+    services.iter().find_map(|(url, parse)| parse(&fetch::text(&url.replace("{ip}", ip), LOOKUP_TIMEOUT)?))
 }
 
 /// Location of each public address (cached for good); private ones are skipped.
@@ -135,7 +110,7 @@ pub fn tile(z: u8, x: u32, y: u32) -> Option<Vec<u8>> {
     };
     std::fs::create_dir_all(path.parent()?).ok()?;
     let part = path.with_extension(format!("part{}", std::process::id()));
-    let got = TILE_SERVERS.iter().any(|u| curl(&fill(u), Duration::from_secs(15), Some(&part)).is_some());
+    let got = TILE_SERVERS.iter().any(|u| fetch::file(&fill(u), Duration::from_secs(15), TILE_LIMIT, &part));
     let bytes = std::fs::read(&part).ok().filter(|b| got && b.starts_with(b"\x89PNG"));
     match bytes {
         Some(b) => {

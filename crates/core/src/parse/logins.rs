@@ -33,6 +33,7 @@ fn line(l: &str) -> Option<Login> {
     let host = mid.iter().copied().filter(|t| is_host(t)).collect::<Vec<_>>().join(" ");
     let tty = mid.iter().copied().filter(|t| !is_host(t)).collect::<Vec<_>>().join(" ");
     Some(Login {
+        sid: String::new(),
         user,
         tty: if reboot { String::new() } else { tty },
         host: if reboot || host == "0.0.0.0" { String::new() } else { host },

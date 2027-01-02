@@ -5,7 +5,8 @@
             │  app/      state, navigation, background jobs, dialogs, screenshot tour   │
             │  pages/    one module per page (overview, threats, services, docker …)   │
             │  widgets/  cards, tables, charts, chips, switches, toasts, confirm dialog │
-            │  theme/    palette, embedded fonts, egui style                            │
+            │  theme/    8 palettes, embedded fonts, CJK fallback, egui style           │
+            │  i18n/     display-time translation, 18 languages (crates/gui/i18n/*.json)│
             └──────────────┬──────────────────────────────────────┬─────────────────────┘
                            │ user-level calls                     │ elevated calls
                            ▼                                      ▼
@@ -33,9 +34,9 @@
 | --- | --- | --- | --- |
 | `cp-core` | library | serde, chrono, regex | Everything that can be computed without touching the OS. No I/O, so it is fully unit-tested with fixtures. |
 | `cp-platform` | library | cp-core, sysinfo | Runs OS commands with a clean environment and timeouts, reads files, and turns their output into `cp-core` models through the pure parsers. One sub-module per OS family; `#[cfg]` selects it at compile time. |
-| `cp-helper` | binary | cp-core, cp-platform | The **only** code that runs with administrator rights. It accepts two verbs, validates every argument with `cp-core::action`, and prints JSON. |
+| `cp-helper` | binary | cp-core, cp-platform | The **only** code that runs with administrator rights. It collects the report, runs typed actions validated with `cp-core::action`, and installs verified updates. |
 | `cp-gui` | binary | everything above, eframe/egui | The desktop application. Never runs as root. |
-| `cp-norm` | binary | — | The norm checker used by `make norm` and CI. |
+| `cp-norm` | binary | serde_json | The norm checker used by `make norm` and CI; also checks and syncs the translation catalogs. |
 
 ## Privilege model
 
@@ -79,6 +80,27 @@ Remote addresses (public ones only; private, loopback and CGNAT ranges are never
 with free, keyless services in order: ipwho.is, ipinfo.io, get.geojs.io. Results and OpenStreetMap
 tiles are cached under `~/.cache/control-panel`. Requests carry a generic User-Agent.
 
+### The user's own data on Windows
+
+After the UAC prompt the helper may run as a different administrator. `cp_platform::own` therefore reads
+what belongs to the signed-in user in the GUI process and adds it to the helper's report: PowerShell
+history (`parse::mask` hides secrets before the text enters the model), the `HKCU` registry and the
+system snapshot (`model::system`, kept in `%LOCALAPPDATA%\control-panel\system-snapshot.json`).
+
+### Updates
+
+`cp_platform::update` is compiled only without the `store` feature. `check` asks the GitHub API at most once
+a day and reads nothing but the tag; `manifest` verifies the minisign signature of `update.json` before
+parsing it; `download` fetches the package and checks size and SHA-256; `install` runs after the user
+agreed. For .deb/.rpm the helper (`control-panel-helper update`) copies the package to a root-only folder
+and repeats every check on that copy. Key handling is described in [RELEASING.md](RELEASING.md).
+
+### Microsoft Store edition
+
+Built with `--features cp-gui/store,cp-helper/store`. It never elevates, has no update code, and
+`app::exec::ADMIN` is false, which hides every control that would need administrator rights or install
+software. What the user may do alone (Docker, own SSH keys) stays.
+
 ## Threads
 
 * **Report job** – collects the full report through the helper (Linux collects sources in parallel
@@ -100,6 +122,25 @@ The UI thread never blocks on I/O.
 
 `CP_TEST_REPORT=report.json CP_SHOT=dir control-panel` renders every page from a saved report and
 writes screenshots: used to check layouts without root rights.
+
+## Languages and themes
+
+Turkish is the source language: interface strings are written in Turkish in the code and translated
+when they are drawn (`crate::i18n::t` / `tr`, called inside the widgets). The catalogs live in
+`crates/gui/i18n/<code>.json`, one file per language, grouped by section (`{"section": {"Turkish
+key": "translation"}}`). Lookup order: exact key → date with month names → `{}` template (captured
+parts translated recursively, `{0}`/`{1}` reorder them) → the original text.
+
+* `make i18n-sync` extracts every interface string from the sources and adds missing keys to all
+  catalogs (existing translations are kept, removed strings are dropped).
+* `make norm` fails when any language has an empty value or a placeholder count that does not match,
+  so a new string cannot be merged untranslated.
+* The first start uses the system language (`sys-locale`); the choice in **Settings** wins after that.
+  Chinese, Japanese and Korean load a system CJK font (Noto Sans CJK, PingFang/Hiragino/Apple SD
+  Gothic, Microsoft YaHei/Yu Gothic/Malgun) as a fallback. Right-to-left scripts are not supported by
+  egui yet, so Arabic and Hebrew are not offered.
+* Themes are palettes (`theme::palette`); every colour function reads the active palette, so a theme
+  switch repaints at once. Settings are stored in `<config dir>/control-panel/settings.json`.
 
 ## Adding a page
 

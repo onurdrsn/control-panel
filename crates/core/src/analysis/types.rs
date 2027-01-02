@@ -64,6 +64,7 @@ pub enum Topic {
     Disk,
     Syn,
     Fail2ban,
+    Lockout,
     Brute,
     Ssh,
     Ddos,

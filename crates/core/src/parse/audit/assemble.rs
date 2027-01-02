@@ -11,6 +11,7 @@
 
 //! Groups audit records into events and turns them into terminal commands and changes.
 
+use super::files;
 use super::{fields, record, unhex};
 use crate::model::{AuthFail, Change, Denial, KernelEvent, KeyChanges, TermCmd};
 use crate::text::fmt_epoch;
@@ -39,8 +40,10 @@ struct Event {
     epoch: i64,
     syscall: Option<HashMap<String, String>>,
     cmd: Option<String>,
+    title: String,
     cwd: String,
-    paths: Vec<String>,
+    /// (name, nametype) of every PATH record.
+    items: Vec<(String, String)>,
 }
 
 /// Everything extracted from the audit trail.
@@ -84,7 +87,7 @@ impl<F: Fn(&str) -> String> Assembler<F> {
             return;
         }
         match r.kind {
-            "SYSCALL" | "EXECVE" | "PATH" | "CWD" => self.part(r.kind, r.id, r.epoch, r.body),
+            "SYSCALL" | "EXECVE" | "PATH" | "CWD" | "PROCTITLE" => self.part(r.kind, r.id, r.epoch, r.body),
             "AVC" if r.body.contains("apparmor=\"DENIED\"") => self.denial(r.epoch, r.body),
             "USER_AUTH" | "USER_LOGIN" | "USER_ACCT" if r.body.contains("res=failed") => {
                 self.auth_fail(r.kind, r.epoch, r.body)
@@ -116,12 +119,14 @@ impl<F: Fn(&str) -> String> Assembler<F> {
                 ev.cmd = Some(args.join(" "));
             }
             "CWD" => ev.cwd = m.get("cwd").map(|v| unhex(v)).unwrap_or_default(),
-            _ if m.get("nametype").map(String::as_str) != Some("PARENT") => {
+            "PROCTITLE" => {
+                ev.title = m.get("proctitle").map(|v| unhex(v).trim().to_string()).unwrap_or_default()
+            }
+            _ => {
                 if let Some(n) = m.get("name") {
-                    ev.paths.push(unhex(n));
+                    ev.items.push((unhex(n), m.get("nametype").cloned().unwrap_or_default()));
                 }
             }
-            _ => {}
         }
     }
 
@@ -199,6 +204,7 @@ impl<F: Fn(&str) -> String> Assembler<F> {
                     success: raw("success") != "no",
                 });
             } else if let Some(v) = changes.get_mut(k).filter(|_| dec("comm") != "auditctl") {
+                let call = files::syscall(&raw("arch"), &raw("syscall"));
                 v.push(Change {
                     time: fmt_epoch(ev.epoch),
                     epoch: ev.epoch,
@@ -206,8 +212,12 @@ impl<F: Fn(&str) -> String> Assembler<F> {
                     uid: (self.user_name)(&raw("uid")),
                     comm: dec("comm"),
                     exe: dec("exe"),
-                    paths: interesting_paths(&ev.paths),
-                    syscall: raw("syscall"),
+                    paths: interesting_paths(&files::full_paths(&ev.items, &ev.cwd)),
+                    syscall: call
+                        .map_or_else(|| raw("syscall"), |(n, _)| format!("{} · {n}", raw("syscall"))),
+                    action: call.map(|(_, m)| m.to_string()).unwrap_or_default(),
+                    command: ev.cmd.clone().unwrap_or_else(|| ev.title.clone()),
+                    cwd: ev.cwd.clone(),
                 });
             }
         }

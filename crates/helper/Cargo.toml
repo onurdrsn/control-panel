@@ -13,6 +13,7 @@
 name = "cp-helper"
 description = "Privileged helper of Control Panel: full collection and validated service actions"
 version.workspace = true
+license-file.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true

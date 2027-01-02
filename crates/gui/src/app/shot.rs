@@ -12,7 +12,8 @@
 //! Screenshot tour (`CP_SHOT=<dir>`): visits every page and saves a PNG of each, then exits.
 
 use super::nav::Page;
-use cp_core::analysis::SecTab;
+use cp_core::analysis::{SecTab, tab_visible};
+use cp_core::model::{Platform, Report};
 use eframe::egui::{self, ColorImage};
 use std::sync::{Arc, Mutex};
 
@@ -60,7 +61,19 @@ const STEPS: &[(Page, Option<SecTab>, &str, Demo)] = &[
     (Page::Docker, None, "26-dlg-run", Demo::Run),
     (Page::Security, Some(SecTab::Accounts), "27-dlg-user", Demo::User),
     (Page::Threats, None, "28-detail-packet", Demo::Packet),
+    (Page::Settings, None, "29-settings", Demo::None),
 ];
+
+/// Whether the tour may open the page (and tab) for this report.
+pub fn visible(r: Option<&Report>, page: Page, tab: Option<SecTab>) -> bool {
+    let p = r.map_or_else(Platform::current, |r| r.meta.platform);
+    page.exists_on(p) && tab.is_none_or(|t| r.is_none_or(|r| tab_visible(r, t)))
+}
+
+/// First step from `i` on that is visible.
+fn next_visible(i: usize, shown: &impl Fn(Page, Option<SecTab>) -> bool) -> usize {
+    (i..STEPS.len()).find(|n| shown(STEPS[*n].0, STEPS[*n].1)).unwrap_or(STEPS.len())
+}
 
 pub struct Shot {
     dir: String,
@@ -78,19 +91,30 @@ impl Shot {
     }
 
     /// Advance the tour; returns the page (and dialog) that must be shown this frame.
-    pub fn step(&mut self, ctx: &egui::Context, ready: bool) -> Option<(Page, Option<SecTab>, Demo)> {
+    /// Steps whose page or tab is hidden on this platform are skipped.
+    pub fn step(
+        &mut self,
+        ctx: &egui::Context,
+        ready: bool,
+        shown: impl Fn(Page, Option<SecTab>) -> bool,
+    ) -> Option<(Page, Option<SecTab>, Demo)> {
         ctx.request_repaint();
-        if !ready || self.i >= STEPS.len() {
+        if !ready {
+            return None;
+        }
+        let next = next_visible(self.i, &shown);
+        if next != self.i {
+            (self.i, self.wait, self.pending) = (next, 0, false);
+        }
+        if self.i >= STEPS.len() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             return None;
         }
         let taken = self.slot.lock().ok().and_then(|mut s| s.take());
         if let Some(img) = taken {
             save(&format!("{}/{}.png", self.dir, STEPS[self.i].2), &img);
             (self.i, self.wait, self.pending) = (self.i + 1, 0, false);
-            if self.i >= STEPS.len() {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                return None;
-            }
+            return None;
         }
         if !self.pending {
             self.wait += 1;
@@ -174,5 +198,29 @@ fn save(path: &str, img: &ColorImage) {
     enc.set_depth(png::BitDepth::Eight);
     if let Ok(mut w) = enc.write_header() {
         let _ = w.write_image_data(img.as_raw());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tour_skips_hidden_pages() {
+        let mut r = Report::default();
+        r.meta.platform = Platform::Windows;
+        let shown = |p, t| visible(Some(&r), p, t);
+        let mut steps = Vec::new();
+        let mut i = next_visible(0, &shown);
+        while i < STEPS.len() {
+            steps.push(STEPS[i].2);
+            i = next_visible(i + 1, &shown);
+        }
+        for hidden in
+            ["04-sudo", "13-sec-privileges", "14-sec-access", "19-sec-ssh", "20-sec-kernel", "22-dlg-sudo"]
+        {
+            assert!(!steps.contains(&hidden), "{hidden}");
+        }
+        assert!(steps.contains(&"01-overview") && steps.contains(&"29-settings"));
     }
 }

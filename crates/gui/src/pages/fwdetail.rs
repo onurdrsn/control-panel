@@ -84,7 +84,7 @@ fn port(p: &Packet) -> String {
 /// Detail panel for a kernel event: firewall packets get the full explanation.
 pub fn detail(e: &KernelEvent, all: &[KernelEvent], geos: &HashMap<String, Geo>) -> Detail {
     let Some(p) = fwlog::parse(&e.message) else {
-        return Detail::new(&e.kind, ic::CPU, AMBER).field("Zaman", &e.time).body(&e.message);
+        return Detail::new(&e.kind, ic::CPU, AMBER()).field("Zaman", &e.time).body(&e.message);
     };
     let same = all
         .iter()
@@ -97,7 +97,7 @@ pub fn detail(e: &KernelEvent, all: &[KernelEvent], geos: &HashMap<String, Geo>)
         fwlog::reason(&p.rule),
         e.message
     );
-    Detail::new(fwlog::summary(&p), ic::SHIELD_WARNING, AMBER)
+    Detail::new(fwlog::summary(&p), ic::SHIELD_WARNING, AMBER())
         .field("Zaman", &e.time)
         .field("Yön", direction(&p))
         .field("Kaynak", source(&p, geos.get(&p.src)))

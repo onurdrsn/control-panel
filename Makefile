@@ -14,7 +14,7 @@ SHELL := /bin/bash
 SHOTS ?= build/shots
 
 .DEFAULT_GOAL := all
-.PHONY: all build release run test lint fmt fmt-check norm norm-fix check cross-check install uninstall \
+.PHONY: all build release run test lint fmt fmt-check norm norm-fix i18n-sync check cross-check install uninstall \
         fonts shots clean distclean help
 
 all: build ## Debug build of every crate
@@ -45,6 +45,9 @@ norm: ## 42-style norm: headers, fn <= 50 lines, file <= 300 lines, line <= 120 
 
 norm-fix: ## Insert missing file headers
 	$(CARGO) run --quiet -p cp-norm -- --fix .
+
+i18n-sync: ## Add new interface strings to crates/gui/i18n/*.json (keeps existing translations)
+	$(CARGO) run --quiet -p cp-norm -- --i18n-sync .
 
 check: fmt-check lint test norm ## Everything CI runs
 

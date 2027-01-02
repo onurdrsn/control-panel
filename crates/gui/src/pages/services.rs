@@ -12,6 +12,7 @@
 //! Service manager: list every unit and start/stop/restart/enable/disable it.
 
 use super::{count_line, fill_height};
+use crate::app::exec::ADMIN;
 use crate::app::{App, Job};
 use crate::forms::{Modal, create::ServiceForm, unit_view::UnitView};
 use crate::theme::*;
@@ -57,7 +58,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     }
     page_header(ui, ic::GEAR_SIX, "Servisler", "sistem ve kullanıcı servislerini yönetin", |ui| {
         if ui
-            .add_enabled(!busy, eframe::egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE)))
+            .add_enabled(!busy, eframe::egui::Button::new(tr(format!("{} Yenile", ic::ARROWS_CLOCKWISE))))
             .clicked()
         {
             app.jobs.refresh(Job::Units(scope));
@@ -65,9 +66,10 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         if busy {
             ui.spinner();
         }
-        if scope == Scope::System
+        if ADMIN
+            && scope == Scope::System
             && cfg!(target_os = "linux")
-            && action_button(ui, ic::PLUS, "Yeni servis", ACCENT).clicked()
+            && action_button(ui, ic::PLUS, "Yeni servis", ACCENT()).clicked()
         {
             app.dialog(Modal::Service(ServiceForm::new()));
         }
@@ -80,7 +82,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         tabs(ui, &mut app.manage.scope, &items);
     }
     if let Some(e) = app.manage.unit_errors.get(&scope) {
-        callout(ui, RED, |ui| ui.label(e.as_str()));
+        callout(ui, RED(), |ui| ui.label(tr(e.as_str())));
     }
     let units = app.manage.units.get(&scope).cloned().unwrap_or_default();
     kpis(ui, &units);
@@ -108,10 +110,10 @@ fn keep(u: &Unit, s: Show) -> bool {
 fn kpis(ui: &mut Ui, units: &[Unit]) {
     let n = |f: &dyn Fn(&Unit) -> bool| num(units.iter().filter(|u| f(u)).count());
     let tiles = [
-        Kpi::new(ic::LIST, num(units.len()), "birim", ACCENT).sub("servis · zamanlayıcı · soket"),
-        Kpi::new(ic::PLAY_CIRCLE, n(&|u| u.is_running()), "çalışıyor", GREEN),
-        Kpi::new(ic::WARNING_OCTAGON, n(&|u| u.is_failed()), "hatalı", RED),
-        Kpi::new(ic::POWER, n(&|u| u.is_enabled()), "açılışta başlar", VIOLET),
+        Kpi::new(ic::LIST, num(units.len()), "birim", ACCENT()).sub("servis · zamanlayıcı · soket"),
+        Kpi::new(ic::PLAY_CIRCLE, n(&|u| u.is_running()), "çalışıyor", GREEN()),
+        Kpi::new(ic::WARNING_OCTAGON, n(&|u| u.is_failed()), "hatalı", RED()),
+        Kpi::new(ic::POWER, n(&|u| u.is_enabled()), "açılışta başlar", VIOLET()),
     ];
     kpi_row(ui, &tiles);
 }
@@ -133,7 +135,7 @@ fn filters(app: &mut App, ui: &mut Ui) -> Show {
             (Show::Failed, "failed", "Hatalı"),
             (Show::Enabled, "enabled", "Açılışta"),
         ] {
-            if ui.selectable_label(show == s, label).clicked() {
+            if ui.selectable_label(show == s, tr(label)).clicked() {
                 show = s;
                 *app.filters.text("units_show") = key.into();
             }
@@ -148,13 +150,13 @@ fn toggleable(u: &Unit) -> bool {
 
 fn unit_color(u: &Unit) -> eframe::egui::Color32 {
     if u.is_on_demand() {
-        TEAL
+        TEAL()
     } else if u.is_running() {
-        GREEN
+        GREEN()
     } else if u.is_failed() {
-        RED
+        RED()
     } else {
-        FAINT
+        FAINT()
     }
 }
 
@@ -178,26 +180,30 @@ fn draw_unit(ui: &mut Ui, c: usize, u: &Unit) -> Option<UnitOp> {
         }
         1 => {
             if u.is_on_demand() {
-                chip(ui, "SOKETLE HAZIR", TEAL).on_hover_text(format!(
+                chip(ui, "SOKETLE HAZIR", TEAL()).on_hover_text(tr(format!(
                     "Şu an çalışmıyor; {} etkin, ilk istekte otomatik başlar.",
                     u.trigger
-                ));
+                )));
             } else {
                 state_chip(ui, &u.active);
             }
         }
         2 => {
+            if !ADMIN {
+                cell_dim(ui, if u.is_enabled() { "açık" } else { "kapalı" });
+                return None;
+            }
             let r = switch(ui, u.is_enabled(), toggleable(u));
-            if r.on_hover_text(format!("açılış durumu: {}", u.file_state)).clicked() {
+            if r.on_hover_text(tr(format!("açılış durumu: {}", u.file_state))).clicked() {
                 op = Some(if u.is_enabled() { UnitOp::Disable } else { UnitOp::Enable });
             }
         }
         3 => {
             let run = u.is_running();
             for (o, glyph, tip, col, on) in [
-                (UnitOp::Start, ic::PLAY, "Başlat", GREEN, !run),
-                (UnitOp::Stop, ic::STOP, "Durdur", RED, run),
-                (UnitOp::Restart, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER, run),
+                (UnitOp::Start, ic::PLAY, "Başlat", GREEN(), !run),
+                (UnitOp::Stop, ic::STOP, "Durdur", RED(), run),
+                (UnitOp::Restart, ic::ARROW_CLOCKWISE, "Yeniden başlat", AMBER(), run),
             ] {
                 if icon_button(ui, glyph, tip, col, on).clicked() {
                     op = Some(o);
@@ -212,7 +218,7 @@ fn draw_unit(ui: &mut Ui, c: usize, u: &Unit) -> Option<UnitOp> {
 fn unit_table(app: &mut App, ui: &mut Ui, rows: Vec<&Unit>) -> Option<(Action, Unit)> {
     let cols: &[Col] =
         &[("Birim", 280.0), ("Durum", 110.0), ("Açılışta", 80.0), ("İşlemler", 120.0), ("Açıklama", 0.0)];
-    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("units", cols, fill_height(ui)) };
+    let spec = TableSpec { row_h: 32.0, ..TableSpec::new("units", cols, fill_height(ui)).admin_col(3) };
     let mut req: Option<(Action, Unit)> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, rows, key_unit, |ui, c, u| {
         if let Some(op) = draw_unit(ui, c, u) {

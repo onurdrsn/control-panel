@@ -40,11 +40,11 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
             ui.label(dim("yok"));
         }
         for a in &s.admins {
-            chip(ui, a, AMBER);
+            chip(ui, a, AMBER());
         }
     });
     if v.r.lacks(Feature::Sudo) {
-        return unavailable(ui, "sudoers");
+        return unavailable(ui, false, "sudoers");
     }
     ui.add_space(10.0);
     let nopass = s.sudoers.iter().filter(|r| r.nopasswd).count();
@@ -55,8 +55,8 @@ pub fn tab(app: &mut App, v: &View, ui: &mut Ui) {
         &format!("{} kural · {} şifresiz (NOPASSWD)", s.sudoers.len(), nopass),
     );
     ui.horizontal(|ui| {
-        if action_button(ui, ic::PLUS, "Yeni kural", VIOLET)
-            .on_hover_text("/etc/sudoers.d altında yeni dosyaya")
+        if action_button(ui, ic::PLUS, "Yeni kural", VIOLET())
+            .on_hover_text(tr("/etc/sudoers.d altında yeni dosyaya"))
             .clicked()
         {
             let taken: Vec<String> = s.sudoers_files.iter().map(|f| sudoers_name(&f.path)).collect();
@@ -164,9 +164,9 @@ fn draw_rule(ui: &mut Ui, c: usize, r: &SudoRule) {
         1 => cell(ui, &r.principal),
         2 => {
             if r.nopasswd {
-                chip(ui, "ŞİFRESİZ", RED);
+                chip(ui, "ŞİFRESİZ", RED());
             } else if r.kind == RuleKind::Rule {
-                chip(ui, "şifre ister", GREEN);
+                chip(ui, "şifre ister", GREEN());
             }
         }
         3 => mono(ui, &format!("{}:{}", r.file, r.line)),
@@ -196,20 +196,24 @@ fn files(app: &mut App, v: &View, ui: &mut Ui) {
                 let bad = f.mode != "440" || f.owner != "0:0";
                 if ui
                     .add(
-                        egui::Label::new(egui::RichText::new(&f.path).monospace().size(12.0))
+                        egui::Label::new(egui::RichText::new(tr(&f.path)).monospace().size(12.0))
                             .sense(egui::Sense::click()),
                     )
                     .clicked()
                 {
                     app.open(
-                        Detail::new(&f.path, ic::FILE_LOCK, if bad { AMBER } else { GREEN })
+                        Detail::new(&f.path, ic::FILE_LOCK, if bad { AMBER() } else { GREEN() })
                             .field("İzin", &f.mode)
                             .field("Sahip", &f.owner)
                             .field("Değişiklik", &f.modified),
                     );
                 }
-                ui.label(egui::RichText::new(&f.mode).monospace().color(if bad { AMBER } else { GREEN }));
-                ui.label(&f.owner);
+                ui.label(egui::RichText::new(tr(&f.mode)).monospace().color(if bad {
+                    AMBER()
+                } else {
+                    GREEN()
+                }));
+                ui.label(tr(&f.owner));
                 ui.label(dim(cp_core::text::rel(&f.modified)));
                 file_buttons(app, ui, f);
                 ui.end_row();
@@ -222,13 +226,13 @@ fn file_buttons(app: &mut App, ui: &mut Ui, f: &FileInfo) {
     let name = sudoers_name(&f.path);
     let ok = FileKind::Sudoers.valid_name(&name) && !f.content.is_empty();
     ui.horizontal(|ui| {
-        if icon_button(ui, ic::PLUS, "Bu dosyaya kural ekle", VIOLET, ok).clicked() {
+        if icon_button(ui, ic::PLUS, "Bu dosyaya kural ekle", VIOLET(), ok).clicked() {
             app.dialog(Modal::Sudo(SudoForm::add(&name, &f.content, false)));
         }
-        if icon_button(ui, ic::FILE_CODE, "Dosyayı düzenle", ACCENT, ok).clicked() {
+        if icon_button(ui, ic::FILE_CODE, "Dosyayı düzenle", ACCENT(), ok).clicked() {
             app.dialog(Modal::File(raw_editor(f)));
         }
-        if icon_button(ui, ic::TRASH, "Dosyayı sil", RED, ok && name != "sudoers").clicked() {
+        if icon_button(ui, ic::TRASH, "Dosyayı sil", RED(), ok && name != "sudoers").clicked() {
             let body = format!("{} silinecek (yedeği /var/lib/control-panel/backup altına alınır).", f.path);
             let a =
                 Action::admin(Priv::FileDelete { kind: FileKind::Sudoers, name }, "sudoers dosyası silindi");

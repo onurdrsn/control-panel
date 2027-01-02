@@ -29,6 +29,7 @@ fn every_manager_is_non_interactive_and_cache_free() {
     assert_eq!(s(Apk), "apk add --no-cache fail2ban");
     assert!(s(Brew).starts_with("HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet fail2ban"));
     assert!(s(Brew).ends_with("brew cleanup fail2ban"));
+    assert!(s(Winget).starts_with("winget install --id fail2ban --exact --source winget --silent"));
     assert!(s(Winget).contains("--silent") && s(Winget).contains("--accept-package-agreements"));
     assert!(s(Choco).contains("-y") && s(Choco).contains("--cache-location=/tmp/cp-cache"));
 }
@@ -41,6 +42,23 @@ fn packages_follow_the_distribution() {
     assert_eq!(a.packages_for(Brew), None);
     assert_eq!(tool_for_unit("clamd.service").map(|t| t.id), Some("clamav"));
     assert!(tool("rm -rf").is_none());
+}
+
+/// Only IDs checked against github.com/microsoft/winget-pkgs; the units are the Windows services.
+#[test]
+fn winget_ids() {
+    let id = |t: &str| tool(t).and_then(|t| t.packages_for(Winget)).map(|p| p[0]);
+    assert_eq!(id("docker"), Some("Docker.DockerDesktop"));
+    assert_eq!(id("clamav"), Some("Cisco.ClamAV"));
+    assert_eq!(id("ollama"), Some("Ollama.Ollama"));
+    for (unit, id) in [
+        ("com.docker.service", "Docker.DockerDesktop"),
+        ("AnyDesk", "AnyDesk.AnyDesk"),
+        ("TeamViewer", "TeamViewer.TeamViewer"),
+    ] {
+        assert_eq!(tool_for_unit(unit).and_then(|t| t.packages_for(Winget)), Some(&[id][..]));
+    }
+    assert_eq!((id("rustdesk"), id("crowdsec"), id("openssh-server")), (None, None, None));
 }
 
 #[test]

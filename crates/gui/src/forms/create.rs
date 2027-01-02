@@ -44,7 +44,7 @@ impl ServiceForm {
             "ör. yedekleme.service",
         );
         field(ui, "Açıklama", "", &mut d.description, "Gece yedekleme servisi");
-        field(ui, "Komut", "tam yolla", &mut d.exec_start, "/usr/local/bin/yedekle --sessiz");
+        field(ui, "Komut", "tam yolla", &mut d.exec_start, "/usr/local/bin/backup --quiet");
         ui.columns(2, |c| {
             field(&mut c[0], "Çalışacağı kullanıcı", "boş: root", &mut d.user, "ör. onur");
             field(&mut c[1], "Çalışma klasörü", "isteğe bağlı", &mut d.working_dir, "/srv/app");
@@ -56,7 +56,7 @@ impl ServiceForm {
             if switch(ui, d.after_network, true).clicked() {
                 d.after_network = !d.after_network;
             }
-            ui.label("Ağ hazır olunca başlat");
+            ui.label(tr("Ağ hazır olunca başlat"));
         });
     }
 
@@ -64,7 +64,7 @@ impl ServiceForm {
         let mut out = Out::Keep;
         let r = dialog(
             ctx,
-            (ic::GEAR_SIX, ACCENT, "Yeni servis", "/etc/systemd/system altına yazılır"),
+            (ic::GEAR_SIX, ACCENT(), "Yeni servis", "/etc/systemd/system altına yazılır"),
             640.0,
             |ui| {
                 if self.raw.is_none() {
@@ -79,7 +79,7 @@ impl ServiceForm {
                     }
                     None => {
                         preview(ui, "Oluşacak unit dosyası", &text);
-                        if ui.link(format!("{} Dosyayı elle düzenle", ic::PENCIL_SIMPLE)).clicked() {
+                        if ui.link(tr(format!("{} Dosyayı elle düzenle", ic::PENCIL_SIMPLE))).clicked() {
                             self.raw = Some(text.clone());
                         }
                     }
@@ -89,8 +89,13 @@ impl ServiceForm {
                     None => bad,
                 };
                 problems(ui, &bad);
-                note(ui, ic::INFO, ACCENT, "Kaydedildikten sonra servis listesinde açıp başlatabilirsiniz.");
-                let r = footer(ui, "Servisi oluştur", ACCENT, bad.is_empty());
+                note(
+                    ui,
+                    ic::INFO,
+                    ACCENT(),
+                    "Kaydedildikten sonra servis listesinde açıp başlatabilirsiniz.",
+                );
+                let r = footer(ui, "Servisi oluştur", ACCENT(), bad.is_empty());
                 if r == Reply::Submit {
                     let req = Priv::FileWrite { kind: FileKind::Unit, name: self.name.clone() };
                     out = Out::Run(Action::admin_with(req, text, format!("{} oluşturuldu", self.name)));
@@ -110,13 +115,13 @@ pub struct PullForm {
 impl PullForm {
     pub fn show(&mut self, ctx: &egui::Context) -> Out {
         let mut out = Out::Keep;
-        let r = dialog(ctx, (ic::CLOUD_ARROW_DOWN, ACCENT, "İmaj indir", "docker pull"), 480.0, |ui| {
+        let r = dialog(ctx, (ic::CLOUD_ARROW_DOWN, ACCENT(), "İmaj indir", "docker pull"), 480.0, |ui| {
             field(ui, "İmaj", "ad[:etiket] — etiket yoksa latest", &mut self.image, "ör. nginx:1.27-alpine");
             let ok = valid_container_ref(self.image.trim());
             if !ok && !self.image.is_empty() {
                 problems(ui, &["İmaj adı geçersiz"]);
             }
-            let r = footer(ui, "İndir", ACCENT, ok);
+            let r = footer(ui, "İndir", ACCENT(), ok);
             if r == Reply::Submit {
                 out = Out::Run(Action::ImagePull { image: self.image.trim().to_string() });
             }
@@ -167,7 +172,7 @@ impl RunForm {
 
     pub fn show(&mut self, ctx: &egui::Context) -> Out {
         let mut out = Out::Keep;
-        let r = dialog(ctx, (ic::CUBE, TEAL, "Yeni konteyner", "docker run -d"), 640.0, |ui| {
+        let r = dialog(ctx, (ic::CUBE, TEAL(), "Yeni konteyner", "docker run -d"), 640.0, |ui| {
             self.inputs(ui);
             (self.spec.ports, self.spec.env, self.spec.volumes) =
                 (lines(&self.ports), lines(&self.env), lines(&self.volumes));
@@ -179,12 +184,12 @@ impl RunForm {
                 note(
                     ui,
                     ic::WARNING,
-                    AMBER,
+                    AMBER(),
                     "Docker portları güvenlik duvarını atlar: 0.0.0.0'a açılan port internetten erişilebilir olabilir.",
                 );
             }
             problems(ui, &bad);
-            let r = footer(ui, "Oluştur ve başlat", TEAL, bad.is_empty());
+            let r = footer(ui, "Oluştur ve başlat", TEAL(), bad.is_empty());
             if r == Reply::Submit {
                 out = Out::Run(Action::ContainerRun { spec: self.spec.clone() });
             }

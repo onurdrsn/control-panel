@@ -43,12 +43,13 @@ impl Detail {
     }
 
     fn as_text(&self) -> String {
-        let mut s = format!("{}\n", self.title);
+        use crate::i18n::t;
+        let mut s = format!("{}\n", t(&self.title));
         for (k, v) in &self.fields {
-            s += &format!("{k}: {v}\n");
+            s += &format!("{}: {}\n", t(k), t(v));
         }
         if !self.body.is_empty() {
-            s += &format!("\n{}\n", self.body);
+            s += &format!("\n{}\n", t(&self.body));
         }
         s
     }
@@ -58,11 +59,11 @@ impl Detail {
 pub fn show(ui: &mut Ui, d: &Detail) -> bool {
     let mut close = false;
     ui.horizontal(|ui| {
-        ui.label(RichText::new(d.icon).family(fill()).size(20.0).color(d.color));
+        ui.label(RichText::new(tr(d.icon)).family(fill()).size(20.0).color(d.color));
         ui.label(title("Ayrıntı", 15.0));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            close |= ui.button(ic::X).on_hover_text("Kapat (Esc)").clicked();
-            if ui.button(format!("{} Kopyala", ic::COPY)).clicked() {
+            close |= ui.button(tr(ic::X)).on_hover_text(tr("Kapat (Esc)")).clicked();
+            if ui.button(tr(format!("{} Kopyala", ic::COPY))).clicked() {
                 ui.ctx().copy_text(d.as_text());
             }
         });
@@ -74,19 +75,19 @@ pub fn show(ui: &mut Ui, d: &Detail) -> bool {
         egui::Grid::new("detail").num_columns(2).spacing([12.0, 8.0]).striped(true).show(ui, |ui| {
             for (k, v) in &d.fields {
                 ui.label(dim(k.clone()).size(12.0));
-                ui.add(egui::Label::new(RichText::new(v).monospace().size(12.0)).wrap().selectable(true));
+                ui.add(egui::Label::new(RichText::new(tr(v)).monospace().size(12.0)).wrap().selectable(true));
                 ui.end_row();
             }
         });
         if !d.body.is_empty() {
             ui.add_space(10.0);
             Frame::new()
-                .fill(WELL)
+                .fill(WELL())
                 .corner_radius(CornerRadius::same(10))
                 .inner_margin(Margin::same(12))
                 .show(ui, |ui| {
                     ui.add(
-                        egui::Label::new(RichText::new(&d.body).monospace().size(12.0))
+                        egui::Label::new(RichText::new(tr(&d.body)).monospace().size(12.0))
                             .wrap()
                             .selectable(true),
                     );
@@ -102,7 +103,7 @@ mod tests {
 
     #[test]
     fn empty_fields_are_skipped_and_copy_text_is_complete() {
-        let d = Detail::new("sshd", ic::GEAR, ACCENT).field("Durum", "active").field("Boş", "").body("log");
+        let d = Detail::new("sshd", ic::GEAR, ACCENT()).field("Durum", "active").field("Boş", "").body("log");
         assert_eq!(d.fields.len(), 1);
         assert_eq!(d.as_text(), "sshd\nDurum: active\n\nlog\n");
     }

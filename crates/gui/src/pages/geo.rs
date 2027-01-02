@@ -13,6 +13,7 @@
 
 use crate::app::App;
 use crate::forms::{Modal, map::MapView};
+use crate::i18n::tr;
 use crate::theme::*;
 use cp_core::model::Geo;
 use eframe::egui::{self, RichText, Sense, Ui};
@@ -37,17 +38,17 @@ fn private(ip: &str) -> bool {
 pub fn cell(ui: &mut Ui, geos: &std::collections::HashMap<String, Geo>, ip: &str) -> Option<Geo> {
     let ip = host(ip);
     if private(&ip) {
-        ui.label(RichText::new(format!("{} yerel ağ", ic::HOUSE)).size(11.5).color(FAINT));
+        ui.label(RichText::new(tr(format!("{} yerel ağ", ic::HOUSE))).size(11.5).color(FAINT()));
         return None;
     }
     let Some(g) = geos.get(&ip) else {
         if ip.parse::<IpAddr>().is_ok() {
-            ui.label(RichText::new(format!("{} konum aranıyor…", ic::GLOBE)).size(11.5).color(FAINT));
+            ui.label(RichText::new(tr(format!("{} konum aranıyor…", ic::GLOBE))).size(11.5).color(FAINT()));
         }
         return None;
     };
     if g.source.is_empty() {
-        ui.label(RichText::new(format!("{} konum bilinmiyor", ic::GLOBE)).size(11.5).color(FAINT));
+        ui.label(RichText::new(tr(format!("{} konum bilinmiyor", ic::GLOBE))).size(11.5).color(FAINT()));
         return None;
     }
     let mut text = String::new();
@@ -59,10 +60,10 @@ pub fn cell(ui: &mut Ui, geos: &std::collections::HashMap<String, Geo>, ip: &str
         text += &format!(" · {}", cp_core::text::short(&g.org, 28));
     }
     let r = ui.add(
-        egui::Label::new(RichText::new(format!("{} {text}", ic::MAP_PIN)).size(12.0).color(PINK))
+        egui::Label::new(RichText::new(tr(format!("{} {text}", ic::MAP_PIN))).size(12.0).color(PINK()))
             .sense(Sense::click()),
     );
-    let r = r.on_hover_text(format!("{}\n{}\nHaritada göstermek için tıklayın", g.place(), g.org));
+    let r = r.on_hover_text(tr(format!("{}\n{}\nHaritada göstermek için tıklayın", g.place(), g.org)));
     if r.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }

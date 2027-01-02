@@ -83,6 +83,7 @@ fn account(p: &[&str], sh: Option<(&str, &str)>, g: &Groups) -> Account {
         .map(|d| fmt_epoch(d * 86400).chars().take(10).collect())
         .unwrap_or_default();
     Account {
+        sid: String::new(),
         name: p[0].into(),
         uid,
         admin: groups.iter().any(|x| ADMIN_GROUPS.contains(&x.as_str())),

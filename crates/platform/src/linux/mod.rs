@@ -70,6 +70,8 @@ fn activity(
     let packages_total = packages.len();
     keep_newest(&mut packages);
     Activity {
+        system: Default::default(),
+        programs: Vec::new(),
         logins: activity::logins(since),
         sessions: activity::sessions(),
         auth_failures: fails,

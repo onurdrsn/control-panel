@@ -22,6 +22,7 @@ mod table;
 mod text;
 mod toast;
 
+pub use crate::i18n::tr;
 pub use card::*;
 pub use chart::*;
 pub use chip::*;

@@ -32,8 +32,9 @@ fn prop(name: &str, idx: usize) -> String {
 /// Interactive (2), unlock (7), remote desktop (10) and cached (11) logons.
 pub fn logins(since: &str) -> Vec<Login> {
     let pick = format!(
-        "Where-Object {{ @(2,7,10,11) -contains $_.Properties[8].Value }} | Select-Object TimeCreated, {}, {}, {}",
+        "Where-Object {{ @(2,7,10,11) -contains $_.Properties[8].Value }} | Select-Object TimeCreated, {}, {}, {}, {}",
         prop("user", 5),
+        "@{n='sid';e={[string]$_.Properties[4].Value}}",
         prop("type", 8),
         prop("ip", 18)
     );
@@ -51,6 +52,7 @@ pub fn logins(since: &str) -> Vec<Login> {
             start: fmt_epoch(ps::date(e, "TimeCreated")),
             end: String::new(),
             reboot: false,
+            sid: ps::s(e, "sid"),
         })
         .collect();
     v.reverse();

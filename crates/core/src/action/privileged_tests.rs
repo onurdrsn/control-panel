@@ -35,6 +35,7 @@ fn every_request_roundtrips() {
         Priv::AppArmor { profile: "/usr/bin/man".into(), enforce: false },
         Priv::PromiscOff { iface: "enp3s0".into() },
         Priv::Firewall { on: true },
+        Priv::Lockout { threshold: 10 },
         Priv::SshKeyAdd { user: "alice".into() },
         Priv::SshKeyDel { user: "alice".into(), key: "AAAAC3NzaC1lZDI1NTE5AAAAIAbc".into() },
     ];
@@ -53,6 +54,8 @@ fn values_outside_the_allow_lists_are_refused() {
         &["port", "close", "0/tcp"],
         &["port", "close", "22/icmp"],
         &["kill", "1", "systemd"],
+        &["lockout", "1"],
+        &["lockout", "-5"],
         &["install", "../../bin/sh"],
         &["file", "write", "sudoers", "../shadow"],
         &["file", "write", "sudoers", "a.b"],

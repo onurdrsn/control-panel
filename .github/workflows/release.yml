@@ -4,17 +4,18 @@
 #   By:      onurdrsn <github.com/onurdrsn>                                    #
 #   Created: 2026/12/28                                                        #
 #   Project: control-panel                                                     #
-#   Purpose: on a v* tag, build every package (.deb .rpm .AppImage .tar.gz,    #
-#            Windows setup .exe + .zip + .msix, macOS .dmg, source .zip) and   #
-#            publish them as a GitHub Release                                  #
+#   Purpose: when main has a new version, build every package (.deb .rpm       #
+#            .AppImage .tar.gz, Windows .exe .zip .msix, macOS .dmg, source    #
+#            .zip), tag it and publish the GitHub Release                      #
 #                                                                              #
 # **************************************************************************** #
 
 name: release
 
 on:
+  # Every push to main; only a version without a release is built and published.
   push:
-    tags: ["v*"]
+    branches: [main]
   # Manual run: builds every package and keeps them as workflow artifacts, without a release.
   workflow_dispatch:
 
@@ -24,9 +25,36 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
 
+# Two quick pushes: the second one waits, then finds the release of the first.
+concurrency:
+  group: release-${{ github.ref }}
+
 jobs:
+  version:
+    name: Is this a new version?
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - name: Compare Cargo.toml with the published releases
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(gh api "repos/$GITHUB_REPOSITORY/contents/Cargo.toml?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw' |
+            sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\)"$/\1/p' | head -1)"
+          [[ -n "$v" ]] || { echo "::error::No X.Y.Z version in Cargo.toml"; exit 1; }
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')"
+          publish=false
+          if [[ "$GITHUB_EVENT_NAME" == push ]] && ! grep -qxF "v$v" <<<"$tags"; then publish=true; fi
+          echo "v$v publish=$publish"
+          { echo "tag=v$v"; echo "publish=$publish"; } >>"$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.name }}
+    needs: version
+    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -45,14 +73,15 @@ jobs:
         run: |
           git init --object-format=sha256 -q .
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
-          git -c http.extraheader="$auth" fetch --depth=1 -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF"
+          git -c http.extraheader="$auth" fetch --depth=1 -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
           git log -1 --format='%H %s'
       - name: Version
         shell: bash
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"
-          else v="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"; fi
+          v="${TAG#v}"
           echo "VERSION=$v" >>"$GITHUB_ENV"
           mkdir -p dist
       - uses: dtolnay/rust-toolchain@stable
@@ -110,7 +139,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $p = "dist\SecurityManager-$env:VERSION-windows-x64-portable"
           New-Item -ItemType Directory $p | Out-Null
-          Copy-Item target\release\control-panel.exe, target\release\control-panel-helper.exe, README.md $p
+          Copy-Item target\release\control-panel.exe, target\release\control-panel-helper.exe, README.md, LICENSE $p
           Compress-Archive -Path "$p\*" -DestinationPath "$p.zip"
           Remove-Item -Recurse $p
           Get-ChildItem dist
@@ -226,12 +255,20 @@ jobs:
 
   publish:
     name: GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Checkout (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 -q .
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" fetch --depth=1 -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v8
         with:
           # Not store-msix: unsigned until the Store signs it, so nobody could install it from here.
@@ -240,12 +277,65 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: cd dist && sha256sum * | tee SHA256SUMS.txt
+      # What the app reads before it updates itself: version, and name, size and SHA-256 of each package.
+      - name: Update manifest
+        shell: bash
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          cd dist
+          for f in *; do
+            [[ "$f" == SHA256SUMS.txt ]] && continue
+            jq -n --arg name "$f" --argjson size "$(stat -c %s "$f")" \
+              --arg sha256 "$(sha256sum "$f" | cut -d' ' -f1)" '$ARGS.named'
+          done | jq -s --arg version "${TAG#v}" '{version: $version, packages: .}' >../update.json
+          mv ../update.json .
+          cat update.json
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install -y minisign
+      # The only step that sees the secret key (docs/RELEASING.md). It is never printed.
+      - name: Sign the update manifest
+        env:
+          MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          set +x
+          if [[ -z "$MINISIGN_KEY" ]]; then
+            echo "::error::The MINISIGN_KEY secret is missing, see docs/RELEASING.md"
+            exit 1
+          fi
+          umask 077
+          key="$(mktemp)"
+          trap 'shred -u "$key"' EXIT
+          printf '%s\n' "$MINISIGN_KEY" >"$key"
+          # No input: a key with a password fails here instead of waiting for it.
+          minisign -S -s "$key" -m dist/update.json -t "Security Manager $TAG" </dev/null
+          chmod 644 dist/update.json.minisig
+      - name: Check the signature with the public key in the code
+        run: |
+          pub="$(sed -n 's/^pub const PUBLIC_KEY: &str = "\(.*\)";$/\1/p' crates/platform/src/update/mod.rs)"
+          if [[ -z "$pub" ]]; then
+            echo "::warning::PUBLIC_KEY is empty: this version will only open the release page"
+            exit 0
+          fi
+          minisign -V -H -P "$pub" -m dist/update.json
+      # A tag pushed with the workflow's own token starts no other workflow.
+      - name: Tag this commit
+        env:
+          TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
+          git -c http.extraheader="$auth" push -q "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "HEAD:refs/tags/$TAG"
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          cat >notes.md <<EOF
+          # This version's section of CHANGELOG.md goes first in the release notes.
+          awk -v v="${TAG#v}" '/^## \[/ { on = index($0, "[" v "]") > 0; next } on' CHANGELOG.md >changes.md
+          { echo "## Değişiklikler / Changes"; cat changes.md; } >notes.md
+          cat >>notes.md <<EOF
           ## İndirme / Downloads
 
           | Sistem | Dosya |

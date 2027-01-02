@@ -12,6 +12,7 @@
 //! Transient notifications shown at the bottom-right after an action finishes.
 
 use super::text::*;
+use crate::i18n::tr;
 use crate::theme::*;
 use eframe::egui::{self, Align2, CornerRadius, Frame, Margin, Stroke};
 use egui_phosphor::regular as ic;
@@ -46,9 +47,9 @@ impl Toasts {
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 for t in &self.0 {
-                    let c = if t.ok { GREEN } else { RED };
+                    let c = if t.ok { GREEN() } else { RED() };
                     Frame::new()
-                        .fill(PANEL)
+                        .fill(PANEL())
                         .stroke(Stroke::new(1.0, c.gamma_multiply(0.6)))
                         .corner_radius(CornerRadius::same(12))
                         .inner_margin(Margin::symmetric(14, 10))
@@ -56,7 +57,7 @@ impl Toasts {
                             ui.set_max_width(420.0);
                             ui.horizontal(|ui| {
                                 ui.label(icon(if t.ok { ic::CHECK_CIRCLE } else { ic::X_CIRCLE }, 18.0, c));
-                                ui.add(egui::Label::new(egui::RichText::new(&t.text).size(13.0)).wrap());
+                                ui.add(egui::Label::new(egui::RichText::new(tr(&t.text)).size(13.0)).wrap());
                             });
                         });
                     ui.add_space(6.0);

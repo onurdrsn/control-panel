@@ -12,6 +12,7 @@
 name = "cp-norm"
 description = "42-style norm checker and header fixer for the Control Panel repository"
 version.workspace = true
+license-file.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -20,6 +21,9 @@ publish.workspace = true
 [[bin]]
 name = "cp-norm"
 path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

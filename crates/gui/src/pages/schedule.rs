@@ -34,7 +34,9 @@ pub fn page(app: &mut App, v: Option<&View>, ui: &mut Ui) {
         "Zamanlanmış Görevler",
         "crontab, görev zamanlayıcı ve systemd zamanlayıcıları",
         |ui| {
-            if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked()
+            if ui
+                .add_enabled(!busy, egui::Button::new(tr(format!("{} Yenile", ic::ARROWS_CLOCKWISE))))
+                .clicked()
             {
                 app.jobs.refresh(Job::Schedule);
             }
@@ -75,22 +77,23 @@ pub fn page(app: &mut App, v: Option<&View>, ui: &mut Ui) {
 fn kpis(ui: &mut Ui, cron: &[CronEntry], timers: &[Timer], user_cron: usize) {
     let user_timers = timers.iter().filter(|t| t.user_scope).count();
     let tiles = [
-        Kpi::new(ic::CLOCK_COUNTDOWN, num(cron.len()), "cron / görev", ACCENT)
+        Kpi::new(ic::CLOCK_COUNTDOWN, num(cron.len()), "cron / görev", ACCENT())
             .sub(format!("{user_cron} kullanıcı crontab'ı")),
-        Kpi::new(ic::TIMER, num(timers.len()), "zamanlayıcı", VIOLET).sub(format!("{user_timers} kullanıcı")),
+        Kpi::new(ic::TIMER, num(timers.len()), "zamanlayıcı", VIOLET())
+            .sub(format!("{user_timers} kullanıcı")),
     ];
     kpi_row(ui, &tiles);
     ui.add_space(10.0);
 }
 
 fn notice(app: &mut App, ui: &mut Ui) {
-    callout(ui, AMBER, |ui| {
+    callout(ui, AMBER(), |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
-            ui.label(icon(ic::LOCK_KEY, 15.0, AMBER));
+            ui.label(icon(ic::LOCK_KEY, 15.0, AMBER()));
             ui.label(dim("Sistem crontab'ları yönetici raporuyla gelir; şu an yalnızca sizin görevleriniz \
                 gösteriliyor."));
-            if ui.link("Genel Bakış'a git").clicked() {
+            if ui.link(tr("Genel Bakış'a git")).clicked() {
                 app.go(Page::Overview, None);
             }
         });
@@ -110,8 +113,8 @@ fn cron_table(app: &mut App, ui: &mut Ui, rows: Vec<&CronEntry>, total: usize) {
     let mut req: Option<(CronEntry, bool)> = None;
     let clicked = table(ui, &spec, &mut app.filters.sort, rows, key_cron, |ui, col, c| match col {
         0 => {
-            ui.label(egui::RichText::new(cron_human(&c.schedule)).family(medium()).size(12.5))
-                .on_hover_text(&c.schedule);
+            ui.label(egui::RichText::new(tr(cron_human(&c.schedule))).family(medium()).size(12.5))
+                .on_hover_text(tr(&c.schedule));
         }
         1 => cell(ui, &c.user),
         2 => mono(ui, &c.source),
@@ -126,7 +129,7 @@ fn cron_table(app: &mut App, ui: &mut Ui, rows: Vec<&CronEntry>, total: usize) {
         return cron_action(app, &e, delete, &me);
     }
     if let Some(c) = clicked {
-        let d = Detail::new(cron_human(&c.schedule), ic::CLOCK_COUNTDOWN, ACCENT)
+        let d = Detail::new(cron_human(&c.schedule), ic::CLOCK_COUNTDOWN, ACCENT())
             .field("İfade", &c.schedule)
             .field("Kullanıcı", &c.user)
             .field("Kaynak", &c.source)
@@ -171,7 +174,7 @@ fn timer_table(app: &mut App, ui: &mut Ui, rows: Vec<&Timer>, total: usize) {
                 chip(
                     ui,
                     if t.user_scope { "KULLANICI" } else { "SİSTEM" },
-                    if t.user_scope { VIOLET } else { ACCENT },
+                    if t.user_scope { VIOLET() } else { ACCENT() },
                 );
             }
             2 => cell(ui, &if t.next.is_empty() { "—".into() } else { rel(&t.next) }),
@@ -181,7 +184,7 @@ fn timer_table(app: &mut App, ui: &mut Ui, rows: Vec<&Timer>, total: usize) {
     );
     if let Some(t) = clicked {
         app.open(
-            Detail::new(&t.unit, ic::TIMER, VIOLET)
+            Detail::new(&t.unit, ic::TIMER, VIOLET())
                 .field("Çalıştırır", &t.activates)
                 .field("Sonraki", &t.next)
                 .field("Son", &t.last),
@@ -194,14 +197,16 @@ fn new_buttons(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     let me = cp_platform::paths::user_name();
-    if action_button(ui, ic::PLUS, "Yeni görev", TEAL).on_hover_text("Sizin crontab'ınıza ekler").clicked()
+    if action_button(ui, ic::PLUS, "Yeni görev", TEAL())
+        .on_hover_text(tr("Sizin crontab'ınıza ekler"))
+        .clicked()
     {
         app.dialog(Modal::Cron(CronForm::new(CronTarget::Own, &me)));
     }
     if cfg!(target_os = "linux")
         && ui
-            .button(format!("{} Sistem görevi", ic::PLUS))
-            .on_hover_text("/etc/cron.d altında, yönetici yetkisiyle")
+            .button(tr(format!("{} Sistem görevi", ic::PLUS)))
+            .on_hover_text(tr("/etc/cron.d altında, yönetici yetkisiyle"))
             .clicked()
     {
         let t = CronTarget::System { name: "control-panel".into(), content: String::new(), new_file: true };

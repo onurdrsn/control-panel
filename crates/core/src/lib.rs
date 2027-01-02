@@ -23,7 +23,7 @@ pub mod text;
 
 /// Version of the GUI ↔ helper request vocabulary. Raise it whenever `action::Priv` or the
 /// helper's command line changes, so the GUI can tell that an installed helper is outdated.
-pub const PROTOCOL: u32 = 3;
+pub const PROTOCOL: u32 = 4;
 
 /// What `control-panel-helper --version` prints.
 pub fn helper_version_line() -> String {

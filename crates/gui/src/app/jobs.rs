@@ -39,6 +39,8 @@ pub enum Msg {
     },
     /// Helper (re)installed: its new state and what happened.
     Helper(HelperState, Result<String, String>),
+    #[cfg(not(feature = "store"))]
+    Update(super::updates::Event),
 }
 
 /// Named jobs, so the UI can show which list is refreshing.
@@ -55,6 +57,8 @@ pub enum Job {
     Geo,
     Tile,
     Helper,
+    #[cfg(not(feature = "store"))]
+    Update,
 }
 
 pub struct Jobs {
@@ -109,6 +113,8 @@ impl Jobs {
                 self.spawn(j, || Msg::UserSchedule(schedule::user_cron(), schedule::user_timers()))
             }
             Job::Report | Job::Logs | Job::Action | Job::Detail | Job::Geo | Job::Tile | Job::Helper => {}
+            #[cfg(not(feature = "store"))]
+            Job::Update => {}
         }
     }
 

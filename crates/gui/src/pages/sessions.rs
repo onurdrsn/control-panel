@@ -11,11 +11,11 @@
 
 //! Who is logged in, login history and failed authentication attempts.
 
-use super::{View, count_line, geo};
+use super::{View, account_note, count_line, geo};
 use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::model::{AuthFail, Feature, Login, Session};
+use cp_core::model::{AuthFail, Feature, Login, Platform, Session};
 use cp_core::text::rel;
 use eframe::egui::{self, Ui};
 use egui_phosphor::regular as ic;
@@ -34,9 +34,9 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     ui.add_space(12.0);
     section(ui, ic::SIGN_IN, "Giriş geçmişi", "");
     if v.r.lacks(Feature::Logins) {
-        unavailable(ui, "Giriş geçmişi");
+        unavailable(ui, v.r.denied(Feature::Logins), "Giriş geçmişi");
     } else {
-        logins(app, &act.logins, ui);
+        logins(app, v.r.meta.platform, &act.logins, ui);
     }
     ui.add_space(12.0);
     section(
@@ -45,6 +45,9 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         "Başarısız kimlik doğrulama",
         "yanlış şifre, geçersiz kullanıcı, reddedilen anahtar",
     );
+    if v.r.denied(Feature::AuthFailures) {
+        return unavailable(ui, true, "Başarısız girişler");
+    }
     failures(app, &act.auth_failures, ui);
 }
 
@@ -56,13 +59,13 @@ fn sessions(app: &mut App, s: &[Session], ui: &mut Ui) {
     for row in s.chunks(4) {
         ui.horizontal(|ui| {
             for x in row {
-                let c = if x.remote { AMBER } else { GREEN };
+                let c = if x.remote { AMBER() } else { GREEN() };
                 let r = card_frame().show(ui, |ui| {
                     ui.set_width(w - 34.0);
                     ui.set_height(64.0);
                     ui.horizontal(|ui| {
                         ui.label(
-                            egui::RichText::new(if x.remote { ic::GLOBE } else { ic::MONITOR })
+                            egui::RichText::new(tr(if x.remote { ic::GLOBE } else { ic::MONITOR }))
                                 .family(fill())
                                 .size(22.0)
                                 .color(c),
@@ -88,23 +91,27 @@ fn sessions(app: &mut App, s: &[Session], ui: &mut Ui) {
 }
 
 fn session_detail(x: &Session) -> Detail {
-    Detail::new(format!("Oturum {} · {}", x.id, x.user), ic::USER_FOCUS, if x.remote { AMBER } else { GREEN })
-        .field("Kullanıcı", format!("{} (uid {})", x.user, x.uid))
-        .field("Tür", &x.kind)
-        .field("Sınıf", &x.class)
-        .field("Koltuk", &x.seat)
-        .field("Terminal", &x.tty)
-        .field("Uzak", if x.remote { format!("evet · {}", x.remote_host) } else { "hayır".into() })
-        .field("Durum", &x.state)
-        .field("Başlangıç", &x.since)
+    Detail::new(
+        format!("Oturum {} · {}", x.id, x.user),
+        ic::USER_FOCUS,
+        if x.remote { AMBER() } else { GREEN() },
+    )
+    .field("Kullanıcı", format!("{} (uid {})", x.user, x.uid))
+    .field("Tür", &x.kind)
+    .field("Sınıf", &x.class)
+    .field("Koltuk", &x.seat)
+    .field("Terminal", &x.tty)
+    .field("Uzak", if x.remote { format!("evet · {}", x.remote_host) } else { "hayır".into() })
+    .field("Durum", &x.state)
+    .field("Başlangıç", &x.since)
 }
 
-fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
+fn logins(app: &mut App, platform: Platform, l: &[Login], ui: &mut Ui) {
     if l.is_empty() {
         return empty(ui, "Bu aralıkta giriş yok.");
     }
     let cols: &[Col] =
-        &[("Başlangıç", 140.0), ("Kullanıcı", 110.0), ("Terminal", 90.0), ("Kaynak", 380.0), ("Bitiş", 0.0)];
+        &[("Başlangıç", 140.0), ("Kullanıcı", 260.0), ("Terminal", 90.0), ("Kaynak", 300.0), ("Bitiş", 0.0)];
     let spec = TableSpec::new("logins", cols, 300.0);
     app.locate(l.iter().map(|x| x.host.as_str()));
     let (geos, mut map) = (&app.geo, None);
@@ -124,9 +131,10 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
             0 => cell_dim(ui, &rel(&x.start)),
             1 => {
                 if x.reboot {
-                    ui.label(icon(ic::POWER, 13.0, VIOLET));
+                    ui.label(icon(ic::POWER, 13.0, VIOLET()));
                 }
                 cell(ui, &x.user);
+                account_note(ui, platform, &x.user, &x.sid);
             }
             2 => cell_dim(ui, &x.tty),
             3 => {
@@ -147,7 +155,7 @@ fn logins(app: &mut App, l: &[Login], ui: &mut Ui) {
 }
 
 fn login_detail(x: &Login) -> Detail {
-    Detail::new(format!("{} girişi", x.user), ic::SIGN_IN, ACCENT)
+    Detail::new(format!("{} girişi", x.user), ic::SIGN_IN, ACCENT())
         .field("Kullanıcı", &x.user)
         .field("Terminal", &x.tty)
         .field("Kaynak", &x.host)
@@ -199,7 +207,7 @@ fn failures(app: &mut App, f: &[AuthFail], ui: &mut Ui) {
         return geo::show_map(app, g);
     }
     if let Some(x) = clicked {
-        let d = Detail::new(format!("{} · başarısız giriş", x.service), ic::USER_CIRCLE_MINUS, AMBER)
+        let d = Detail::new(format!("{} · başarısız giriş", x.service), ic::USER_CIRCLE_MINUS, AMBER())
             .field("Zaman", &x.time)
             .field("Kullanıcı", &x.user)
             .field("Kaynak", &x.rhost)

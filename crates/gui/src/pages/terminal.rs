@@ -15,13 +15,14 @@ use super::{View, count_line, fill_height};
 use crate::app::{App, Detail};
 use crate::theme::*;
 use crate::widgets::*;
-use cp_core::model::{Feature, TermCmd};
+use cp_core::model::{Feature, Platform, TermCmd};
 use cp_core::text::{num, rel};
 use eframe::egui::Ui;
 use egui_phosphor::regular as ic;
 
 pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
+    let windows = v.r.meta.platform == Platform::Windows;
     let sub = format!(
         "terminalde çalıştırılan komutlar · {} kayıt (son {} gösteriliyor)",
         num(act.terminal_total),
@@ -29,15 +30,28 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
     );
     page_header(ui, ic::TERMINAL_WINDOW, "Terminal Komutları", &sub, |_| {});
     if v.r.lacks(Feature::Terminal) {
-        return unavailable(ui, "Komut denetimi (auditd)");
+        return unavailable(ui, false, "Komut denetimi (auditd)");
+    }
+    if windows {
+        note(
+            ui,
+            ic::INFO,
+            ACCENT(),
+            "Kendi PowerShell geçmişiniz okunur. Bu dosyada zaman bilgisi yoktur; zamanlı kayıtlar yalnızca \
+             betik bloğu günlüğü (olay 4104) açıksa görünür. Şifre olabilecek değerler gizlenir.",
+        );
+        ui.add_space(6.0);
     }
     ui.horizontal(|ui| {
         search(ui, app.filters.text("term"), "komut, kullanıcı, klasör ara…");
-        toggle(ui, app.filters.flag("term_fail"), "Yalnızca başarısızlar");
-        toggle(ui, app.filters.flag("term_root"), "Yalnızca root");
+        if !windows {
+            toggle(ui, app.filters.flag("term_fail"), "Yalnızca başarısızlar");
+            toggle(ui, app.filters.flag("term_root"), "Yalnızca root");
+        }
     });
     let q = app.filters.get("term");
-    let (fail, root) = (app.filters.is("term_fail"), app.filters.is("term_root"));
+    let on = |k| !windows && app.filters.is(k);
+    let (fail, root) = (on("term_fail"), on("term_root"));
     let rows: Vec<&TermCmd> = act
         .terminal
         .iter()
@@ -50,11 +64,11 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         .collect();
     count_line(ui, rows.len(), act.terminal.len());
     let cols: &[Col] =
-        &[("Zaman", 130.0), ("Kullanıcı", 110.0), ("Terminal", 80.0), ("Klasör", 200.0), ("Komut", 0.0)];
+        &[("Zaman", 130.0), ("Kullanıcı", 110.0), ("Terminal", 110.0), ("Klasör", 200.0), ("Komut", 0.0)];
     let spec = TableSpec::new("terminal", cols, fill_height(ui));
     let clicked = table(ui, &spec, &mut app.filters.sort, rows, key_term, draw_term);
     if let Some(t) = clicked {
-        app.open(detail(t));
+        app.open(detail(t, windows));
     }
 }
 
@@ -63,20 +77,26 @@ fn user_label(t: &TermCmd) -> String {
     if t.uid.is_empty() || t.uid == t.auid { t.auid.clone() } else { format!("{} → {}", t.auid, t.uid) }
 }
 
-fn detail(t: &TermCmd) -> Detail {
-    Detail::new(
+/// The PowerShell history file records no times; they are never made up.
+fn time_label(t: &TermCmd) -> String {
+    if t.epoch == 0 { "zaman bilgisi yok".into() } else { rel(&t.time) }
+}
+
+fn detail(t: &TermCmd, windows: bool) -> Detail {
+    let d = Detail::new(
         cp_core::text::short(&t.command, 80),
         ic::TERMINAL_WINDOW,
-        if t.success { ACCENT } else { RED },
+        if t.success { ACCENT() } else { RED() },
     )
-    .field("Zaman", &t.time)
+    .field("Zaman", if t.epoch == 0 { "zaman bilgisi yok" } else { &t.time })
     .field("Giriş yapan", &t.auid)
     .field("Etkin kullanıcı", &t.uid)
     .field("Terminal", &t.tty)
     .field("Klasör", &t.cwd)
     .field("Program", &t.exe)
-    .field("Sonuç", if t.success { "başarılı" } else { "başarısız" })
-    .body(&t.command)
+    .body(&t.command);
+    // PowerShell does not record whether a command succeeded.
+    if windows { d } else { d.field("Sonuç", if t.success { "başarılı" } else { "başarısız" }) }
 }
 
 fn key_term(t: &TermCmd, c: usize) -> String {
@@ -91,10 +111,10 @@ fn key_term(t: &TermCmd, c: usize) -> String {
 
 fn draw_term(ui: &mut Ui, c: usize, t: &TermCmd) {
     match c {
-        0 => cell_dim(ui, &rel(&t.time)),
+        0 => cell_dim(ui, &time_label(t)),
         1 => {
             if !t.success {
-                ui.label(icon(ic::X_CIRCLE, 13.0, RED)).on_hover_text("başarısız");
+                ui.label(icon(ic::X_CIRCLE, 13.0, RED())).on_hover_text(tr("başarısız"));
             }
             cell(ui, &user_label(t));
         }
@@ -107,6 +127,11 @@ fn draw_term(ui: &mut Ui, c: usize, t: &TermCmd) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missing_times_are_not_invented() {
+        assert_eq!(time_label(&TermCmd::default()), "zaman bilgisi yok");
+    }
 
     #[test]
     fn user_label_shows_switches() {

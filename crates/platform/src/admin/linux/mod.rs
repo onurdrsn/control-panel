@@ -38,6 +38,7 @@ pub fn run(p: &Priv, ctx: &Ctx) -> Result<String, String> {
         Priv::SshKeyDel { user, key } => unix::ssh_key(user, None, Some(key)),
         Priv::AideIgnore { path } => aide::ignore(path),
         Priv::AideRebase => aide::rebase(),
+        Priv::Lockout { .. } => Err(super::UNSUPPORTED.into()),
         Priv::Unit { .. } | Priv::Install { .. } => Err("yanlış yönlendirme".into()),
     }
 }

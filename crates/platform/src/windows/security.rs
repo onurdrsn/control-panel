@@ -16,7 +16,7 @@ use crate::exec::{run, which};
 use cp_core::model::{
     Account, CronEntry, Firewall, PasswordState, Security, Service, ServiceCategory as C, Setting, Status,
 };
-use cp_core::parse::{net::netstat_listen, sshd, winreg};
+use cp_core::parse::{net::netstat_listen, netaccounts, sshd, winreg};
 
 const CURATED: &[(&str, &str, C, &str)] = &[
     ("WinDefend", "Microsoft Defender", C::Protection, "Virüs ve kötü amaçlı yazılım koruması"),
@@ -48,6 +48,7 @@ pub fn collect() -> Security {
         ports: ports(),
         cron: tasks(),
         system: system(),
+        lockout: netaccounts::lockout(&run("net", &["accounts"])),
         startup: super::startup::items(),
         ..Default::default()
     }
@@ -58,24 +59,28 @@ fn accounts() -> (Vec<Account>, Vec<String>) {
         .iter()
         .map(|m| ps::s(m, "Name").rsplit('\\').next().unwrap_or("").to_string())
         .collect();
-    let accounts = ps::json("Get-LocalUser | Select-Object Name, Enabled, PasswordRequired, PasswordLastSet")
-        .iter()
-        .map(|u| {
-            let name = ps::s(u, "Name");
-            Account {
-                admin: admins.contains(&name),
-                can_login: ps::s(u, "Enabled") == "true",
-                password: if ps::s(u, "PasswordRequired") == "false" {
-                    PasswordState::Empty
-                } else {
-                    PasswordState::Set
-                },
-                last_change: cp_core::text::fmt_epoch(ps::date(u, "PasswordLastSet")),
-                name,
-                ..Default::default()
-            }
-        })
-        .collect();
+    let accounts = ps::json(
+        "Get-LocalUser | Select-Object Name, Enabled, PasswordRequired, PasswordLastSet, \
+         @{n='Sid';e={$_.SID.Value}}",
+    )
+    .iter()
+    .map(|u| {
+        let name = ps::s(u, "Name");
+        Account {
+            admin: admins.contains(&name),
+            can_login: ps::s(u, "Enabled") == "true",
+            password: if ps::s(u, "PasswordRequired") == "false" {
+                PasswordState::Empty
+            } else {
+                PasswordState::Set
+            },
+            last_change: cp_core::text::fmt_epoch(ps::date(u, "PasswordLastSet")),
+            sid: ps::s(u, "Sid"),
+            name,
+            ..Default::default()
+        }
+    })
+    .collect();
     (accounts, admins)
 }
 

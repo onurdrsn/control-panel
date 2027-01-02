@@ -13,7 +13,7 @@
 
 use super::findings_helpers::unexpected;
 use super::{Ctx, Sev, Topic, Verdict};
-use crate::model::ServiceCategory;
+use crate::model::{Feature, ServiceCategory};
 use crate::parse::fwlog::tally;
 
 fn v(title: &'static str, topic: Topic, sev: Sev, headline: String, detail: String) -> Verdict {
@@ -35,6 +35,10 @@ pub(super) fn verdicts(ctx: &Ctx) -> Vec<Verdict> {
 }
 
 fn brute(ctx: &Ctx) -> Verdict {
+    if ctx.r.denied(Feature::AuthFailures) {
+        let d = "Başarısız girişleri okumak için yönetici yetkisi gerekir";
+        return v("Kaba kuvvet saldırısı", Topic::Brute, Sev::Info, "Bilinmiyor".into(), d.into());
+    }
     let t = &ctx.r.threats;
     let remote: Vec<_> = t.brute.iter().filter(|b| b.remote).collect();
     let local_peak = t.brute.iter().filter(|b| !b.remote).map(|b| b.peak_10min).max().unwrap_or(0);

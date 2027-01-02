@@ -12,6 +12,7 @@
 //! Startup applications: see every program launched at login and switch each one on or off.
 
 use super::count_line;
+use crate::app::exec::ADMIN;
 use crate::app::{App, Detail, Job};
 use crate::forms::{Modal, tasks::StartupForm};
 use crate::theme::*;
@@ -31,13 +32,15 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     let items = app.manage.startup.clone().unwrap_or_default();
     let on = items.iter().filter(|i| i.enabled).count();
     let tiles = [
-        Kpi::new(ic::ROCKET_LAUNCH, num(items.len()), "kayıt", ACCENT),
-        Kpi::new(ic::TOGGLE_RIGHT, num(on), "açık", GREEN).sub("girişte çalışır"),
-        Kpi::new(ic::TOGGLE_LEFT, num(items.len() - on), "kapalı", FAINT),
+        Kpi::new(ic::ROCKET_LAUNCH, num(items.len()), "kayıt", ACCENT()),
+        Kpi::new(ic::TOGGLE_RIGHT, num(on), "açık", GREEN()).sub("girişte çalışır"),
+        Kpi::new(ic::TOGGLE_LEFT, num(items.len() - on), "kapalı", FAINT()),
     ];
     kpi_row(ui, &tiles);
     ui.add_space(10.0);
-    note(ui);
+    if ADMIN {
+        note(ui);
+    }
     search(ui, app.filters.text("startup"), "uygulama veya komut ara…");
     let q = app.filters.get("startup");
     let rows: Vec<&StartupItem> =
@@ -63,24 +66,25 @@ pub fn page(app: &mut App, ui: &mut Ui) {
 fn header(app: &mut App, ui: &mut Ui, busy: bool) {
     let sub = "oturum açıldığında otomatik çalışan programlar";
     page_header(ui, ic::ROCKET_LAUNCH, "Başlangıç Uygulamaları", sub, |ui| {
-        if ui.add_enabled(!busy, egui::Button::new(format!("{} Yenile", ic::ARROWS_CLOCKWISE))).clicked() {
+        if ui.add_enabled(!busy, egui::Button::new(tr(format!("{} Yenile", ic::ARROWS_CLOCKWISE)))).clicked()
+        {
             app.jobs.refresh(Job::Startup);
         }
         if busy {
             ui.spinner();
         }
         let tip = "Oturum açılınca çalışacak program ekle";
-        if action_button(ui, ic::PLUS, "Yeni", VIOLET).on_hover_text(tip).clicked() {
+        if ADMIN && action_button(ui, ic::PLUS, "Yeni", VIOLET()).on_hover_text(tr(tip)).clicked() {
             app.dialog(Modal::Startup(StartupForm::new()));
         }
     });
 }
 
 fn note(ui: &mut Ui) {
-    callout(ui, ACCENT, |ui| {
+    callout(ui, ACCENT(), |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
-            ui.label(icon(ic::INFO, 15.0, ACCENT));
+            ui.label(icon(ic::INFO, 15.0, ACCENT()));
             ui.label(dim(
                 "Sistem genelindeki kayıtlar silinmez; yalnızca sizin oturumunuz için kapatılır ve \
                 istediğiniz an geri açılır.",
@@ -95,8 +99,8 @@ fn row(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
     card_frame().inner_margin(egui::Margin::symmetric(14, 10)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal(|ui| {
-            let c = if it.enabled { GREEN } else { FAINT };
-            ui.label(egui::RichText::new(ic::APP_WINDOW).family(fill()).size(24.0).color(c));
+            let c = if it.enabled { GREEN() } else { FAINT() };
+            ui.label(egui::RichText::new(tr(ic::APP_WINDOW)).family(fill()).size(24.0).color(c));
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
                 ui.horizontal(|ui| {
@@ -104,7 +108,7 @@ fn row(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
                     chip(
                         ui,
                         if it.scope == Scope::User { "KULLANICI" } else { "SİSTEM" },
-                        if it.scope == Scope::User { VIOLET } else { ACCENT },
+                        if it.scope == Scope::User { VIOLET() } else { ACCENT() },
                     );
                     ui.label(faint(&it.source));
                 });
@@ -113,10 +117,10 @@ fn row(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
                 }
                 ui.add(
                     egui::Label::new(
-                        egui::RichText::new(cp_core::text::short(&it.command, 140))
+                        egui::RichText::new(tr(cp_core::text::short(&it.command, 140)))
                             .monospace()
                             .size(11.5)
-                            .color(DIM),
+                            .color(DIM()),
                     )
                     .truncate(),
                 );
@@ -132,18 +136,22 @@ fn row(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
 /// Detail / delete / edit buttons and the on-off switch of one entry.
 fn controls(app: &mut App, ui: &mut Ui, it: &StartupItem) -> Option<Action> {
     let mut req = None;
-    if icon_button(ui, ic::INFO, "Ayrıntı", DIM, true).clicked() {
+    if icon_button(ui, ic::INFO, "Ayrıntı", DIM(), true).clicked() {
         app.open(detail(it));
     }
-    if icon_button(ui, ic::TRASH, "Kaldır", RED, true).clicked() {
+    if !ADMIN {
+        ui.label(dim(if it.enabled { "açık" } else { "kapalı" }).size(12.0));
+        return None;
+    }
+    if icon_button(ui, ic::TRASH, "Kaldır", RED(), true).clicked() {
         req = Some(Action::StartupDelete { id: it.id.clone() });
     }
     let editable = it.scope == Scope::User || cfg!(target_os = "linux");
-    if icon_button(ui, ic::PENCIL_SIMPLE, "Düzenle", ACCENT, editable).clicked() {
+    if icon_button(ui, ic::PENCIL_SIMPLE, "Düzenle", ACCENT(), editable).clicked() {
         app.dialog(Modal::Startup(StartupForm::edit(it)));
     }
     ui.add_space(8.0);
-    if switch(ui, it.enabled, true).on_hover_text(if it.enabled { "Kapat" } else { "Aç" }).clicked() {
+    if switch(ui, it.enabled, true).on_hover_text(tr(if it.enabled { "Kapat" } else { "Aç" })).clicked() {
         req = Some(Action::Startup { id: it.id.clone(), enable: !it.enabled });
     }
     ui.label(dim(if it.enabled { "açık" } else { "kapalı" }).size(12.0));
@@ -154,7 +162,7 @@ fn detail(it: &StartupItem) -> Detail {
     Detail::new(
         if it.name.is_empty() { &it.id } else { &it.name },
         ic::ROCKET_LAUNCH,
-        if it.enabled { GREEN } else { DIM },
+        if it.enabled { GREEN() } else { DIM() },
     )
     .field("Kimlik", &it.id)
     .field("Kaynak", &it.source)

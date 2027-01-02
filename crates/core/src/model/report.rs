@@ -38,12 +38,14 @@ pub struct Meta {
     pub collect_ms: u64,
     pub uptime_s: u64,
     pub unavailable: Vec<Feature>,
+    /// Sections that exist but need administrator rights, which the collector did not have.
+    pub denied: Vec<Feature>,
     pub warnings: Vec<String>,
 }
 
 impl Report {
     /// True when the collector could not provide `f` on this machine.
     pub fn lacks(&self, f: Feature) -> bool {
-        self.meta.unavailable.contains(&f)
+        self.meta.unavailable.contains(&f) || self.meta.denied.contains(&f)
     }
 }

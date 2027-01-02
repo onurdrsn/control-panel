@@ -69,7 +69,7 @@ pub fn activity_chart(ui: &mut Ui, id: &str, since: i64, until: i64, series: Vec
             .enumerate()
             .map(|(i, v)| Bar::new(i as f64, *v).width(0.72))
             .collect();
-        let mut ch = BarChart::new(name, bars).color(col);
+        let mut ch = BarChart::new(crate::i18n::t(name), bars).color(col);
         if !charts.is_empty() {
             let refs: Vec<&BarChart> = charts.iter().collect();
             ch = ch.stack_on(&refs);
@@ -118,16 +118,20 @@ pub fn line_chart(
     height: f32,
 ) {
     base_plot(id, height)
-        .x_axis_formatter(|m, _| format!("{:.0} sn", m.value))
+        .x_axis_formatter(|m, _| crate::i18n::t(&format!("{:.0} sn", m.value)))
         .y_axis_formatter(move |m, _| format!("{:.0}{unit}", m.value))
         .show(ui, |pu| {
             for (name, col, pts) in series {
                 pu.line(
-                    Line::new(name, PlotPoints::from(pts)).color(col).width(2.0).fill(0.0).fill_alpha(0.08),
+                    Line::new(crate::i18n::t(name), PlotPoints::from(pts))
+                        .color(col)
+                        .width(2.0)
+                        .fill(0.0)
+                        .fill_alpha(0.08),
                 );
             }
         });
-    let _ = DIM;
+    let _ = DIM();
 }
 
 #[cfg(test)]

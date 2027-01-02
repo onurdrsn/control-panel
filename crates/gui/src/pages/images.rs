@@ -56,10 +56,10 @@ fn table_of(app: &mut App, ui: &mut Ui, imgs: &[Image]) -> Option<Image> {
             2 => cell_dim(ui, &i.size),
             3 => cell_dim(ui, &i.created),
             _ => {
-                if icon_button(ui, ic::PLAY, "Bu imajdan konteyner oluştur", GREEN, true).clicked() {
+                if icon_button(ui, ic::PLAY, "Bu imajdan konteyner oluştur", GREEN(), true).clicked() {
                     run = Some(format!("{}:{}", i.repository, i.tag));
                 }
-                if icon_button(ui, ic::TRASH, "İmajı sil", RED, true).clicked() {
+                if icon_button(ui, ic::TRASH, "İmajı sil", RED(), true).clicked() {
                     del = Some(i.clone());
                 }
             }

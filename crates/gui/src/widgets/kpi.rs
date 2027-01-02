@@ -44,8 +44,8 @@ pub fn kpi(ui: &mut Ui, w: f32, k: &Kpi) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, h), Sense::click());
     let hov = resp.hovered();
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(14), if hov { CARD_HI } else { CARD });
-    let edge = if hov { k.color.gamma_multiply(0.7) } else { LINE };
+    p.rect_filled(rect, CornerRadius::same(14), if hov { CARD_HI() } else { CARD() });
+    let edge = if hov { k.color.gamma_multiply(0.7) } else { LINE() };
     p.rect_stroke(rect, CornerRadius::same(14), Stroke::new(1.0, edge), egui::StrokeKind::Inside);
     p.rect_filled(
         Rect::from_min_size(rect.min + Vec2::new(0.0, 16.0), Vec2::new(3.0, h - 32.0)),
@@ -55,13 +55,19 @@ pub fn kpi(ui: &mut Ui, w: f32, k: &Kpi) -> Response {
     let tile = Rect::from_min_size(rect.right_top() + Vec2::new(-46.0, 14.0), Vec2::splat(32.0));
     p.rect_filled(tile, CornerRadius::same(9), k.color.gamma_multiply(0.14));
     p.text(tile.center(), Align2::CENTER_CENTER, k.glyph, font(17.0, fill()), k.color);
-    p.text(rect.min + Vec2::new(18.0, 15.0), Align2::LEFT_TOP, k.label, font(12.0, medium()), DIM);
-    p.text(rect.min + Vec2::new(18.0, 34.0), Align2::LEFT_TOP, &k.value, font(29.0, bold()), STRONG);
+    p.text(
+        rect.min + Vec2::new(18.0, 15.0),
+        Align2::LEFT_TOP,
+        crate::i18n::t(k.label),
+        font(12.0, medium()),
+        DIM(),
+    );
+    p.text(rect.min + Vec2::new(18.0, 34.0), Align2::LEFT_TOP, &k.value, font(29.0, bold()), STRONG());
     if !k.sub.is_empty() {
         p.text(
             rect.min + Vec2::new(18.0, 76.0),
             Align2::LEFT_TOP,
-            &k.sub,
+            crate::i18n::t(&k.sub),
             font(11.5, medium()),
             k.color.gamma_multiply(0.95),
         );

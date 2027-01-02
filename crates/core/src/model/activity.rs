@@ -11,7 +11,7 @@
 
 //! Who-did-what records: logins, sessions, sudo, terminal commands, file changes, packages.
 
-use super::IntegrityState;
+use super::{IntegrityState, SystemChanges};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -30,6 +30,31 @@ pub struct Activity {
     pub packages_total: usize,
     pub etc: EtcHistory,
     pub integrity: Integrity,
+    /// Windows: differences between system snapshots.
+    pub system: SystemChanges,
+    /// Windows: installed programs.
+    pub programs: Vec<Program>,
+}
+
+/// Who an installed program is registered for.
+#[derive(Serialize, Deserialize, Default, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgramScope {
+    #[default]
+    Machine,
+    Machine32,
+    User,
+}
+
+/// One entry of the Windows list of installed programs; `installed` is empty when unknown.
+#[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
+#[serde(default)]
+pub struct Program {
+    pub name: String,
+    pub version: String,
+    pub publisher: String,
+    pub installed: String,
+    pub scope: ProgramScope,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]
@@ -41,6 +66,8 @@ pub struct Login {
     pub start: String,
     pub end: String,
     pub reboot: bool,
+    /// Security identifier of the account (Windows only).
+    pub sid: String,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
@@ -116,7 +143,13 @@ pub struct Change {
     pub comm: String,
     pub exe: String,
     pub paths: Vec<String>,
+    /// Number and name, e.g. `258 · mkdirat`.
     pub syscall: String,
+    /// What the call did in words ("klasör oluşturma").
+    pub action: String,
+    /// Command line of the process (audit PROCTITLE).
+    pub command: String,
+    pub cwd: String,
 }
 
 /// One package-manager event; `action` is "command", "install" or "remove".

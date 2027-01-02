@@ -40,6 +40,7 @@ pub fn collect() -> Security {
         accounts,
         ssh,
         ssh_keys,
+        lockout: None,
     }
 }
 

@@ -12,6 +12,7 @@
 //! Page identifiers, their labels/icons and navigation from analysis targets.
 
 use cp_core::analysis::{SecTab, Target};
+use cp_core::model::{Feature, Platform};
 use egui_phosphor::regular as ic;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -29,6 +30,7 @@ pub enum Page {
     Schedule,
     Docker,
     Security,
+    Settings,
 }
 
 impl Page {
@@ -47,6 +49,7 @@ impl Page {
             Page::Schedule => ic::CALENDAR_CHECK,
             Page::Docker => ic::CUBE,
             Page::Security => ic::SLIDERS_HORIZONTAL,
+            Page::Settings => ic::GEAR,
         }
     }
 
@@ -65,12 +68,35 @@ impl Page {
             Page::Schedule => "Zamanlanmış Görevler",
             Page::Docker => "Docker",
             Page::Security => "Güvenlik Ayarları",
+            Page::Settings => "Ayarlar",
+        }
+    }
+
+    /// The name in the menu; Windows has its own kind of file changes.
+    pub fn label_on(self, p: Platform) -> &'static str {
+        match (self, p) {
+            (Page::Changes, Platform::Windows) => "Sistem Değişiklikleri",
+            (Page::Packages, Platform::Windows) => "Programlar",
+            _ => self.label(),
+        }
+    }
+
+    /// Whether the page's subject exists on the platform (otherwise it is left out of the menu).
+    pub fn exists_on(self, p: Platform) -> bool {
+        match self {
+            Page::Sudo => p.has(Feature::Sudo),
+            Page::Terminal => p.has(Feature::Terminal),
+            Page::Changes => p.has(Feature::Changes),
+            _ => true,
         }
     }
 
     /// Pages that need the privileged report (others work without it).
     pub fn needs_report(self) -> bool {
-        !matches!(self, Page::Live | Page::Services | Page::Startup | Page::Docker | Page::Schedule)
+        !matches!(
+            self,
+            Page::Live | Page::Services | Page::Startup | Page::Docker | Page::Schedule | Page::Settings
+        )
     }
 }
 
@@ -100,6 +126,15 @@ mod tests {
     fn targets_resolve_to_pages() {
         assert_eq!(resolve(Target::Security(SecTab::Ssh)), (Page::Security, Some(SecTab::Ssh)));
         assert_eq!(resolve(Target::Docker).0, Page::Docker);
+        assert!(!Page::Sudo.exists_on(Platform::Windows) && Page::Sudo.exists_on(Platform::Macos));
+        assert_eq!(Page::Packages.label_on(Platform::Windows), "Programlar");
+        for p in [Platform::Linux, Platform::Macos] {
+            assert_eq!(Page::Packages.label_on(p), Page::Packages.label());
+        }
+        for p in [Page::Terminal, Page::Changes] {
+            assert!(p.exists_on(Platform::Windows) && !p.exists_on(Platform::Macos));
+        }
+        assert!(Page::Sudo.exists_on(Platform::Linux) && Page::Security.exists_on(Platform::Windows));
         assert!(!Page::Live.needs_report() && Page::Sudo.needs_report());
     }
 }

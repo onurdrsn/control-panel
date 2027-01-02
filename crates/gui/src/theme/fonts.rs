@@ -29,9 +29,17 @@ fn data(bytes: &'static [u8]) -> Arc<FontData> {
     Arc::new(FontData::from_static(bytes).tweak(FontTweak { y_offset_factor: 0.0, ..Default::default() }))
 }
 
-/// Register every family and make Inter / JetBrains Mono the defaults.
-pub fn install(ctx: &eframe::egui::Context) {
-    ctx.set_fonts(definitions());
+/// Register every family and make Inter / JetBrains Mono the defaults; for Chinese, Japanese and
+/// Korean a system font is added as the last fallback of every family.
+pub fn install(ctx: &eframe::egui::Context, cjk: Option<&str>) {
+    let mut f = definitions();
+    if let Some(bytes) = cjk.and_then(super::cjk::find).and_then(|p| std::fs::read(p).ok()) {
+        f.font_data.insert("cjk".into(), Arc::new(FontData::from_owned(bytes)));
+        for fam in f.families.values_mut() {
+            fam.push("cjk".into());
+        }
+    }
+    ctx.set_fonts(f);
 }
 
 pub fn definitions() -> FontDefinitions {

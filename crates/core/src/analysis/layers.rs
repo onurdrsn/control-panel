@@ -78,7 +78,18 @@ fn platform(ctx: &Ctx) -> Vec<Layer> {
         ),
         layer("SYN koruması", Topic::Syn, ok_if(syn, Sev::Warn), syn_text.into(), SecTab::Kernel),
         fail2ban(ctx),
+        lockout(ctx),
     ]
+}
+
+/// Windows counterpart of fail2ban.
+fn lockout(ctx: &Ctx) -> Layer {
+    let p = ctx.r.security.lockout.clone().unwrap_or_default();
+    let text = match p.threshold {
+        0 => "kapalı".into(),
+        n => format!("{n} yanlış şifreden sonra"),
+    };
+    layer("Hesap kilitleme", Topic::Lockout, ok_if(p.threshold > 0, Sev::Warn), text, SecTab::Accounts)
 }
 
 fn integrity(ctx: &Ctx) -> Layer {

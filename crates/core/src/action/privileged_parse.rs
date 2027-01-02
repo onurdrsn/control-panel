@@ -13,14 +13,15 @@
 
 use super::install::PkgManager;
 use super::ops::UnitOp;
-use super::privileged::{Priv, Proto, file_kind, user_op};
+use super::priv_types::{Proto, file_kind, user_op};
+use super::privileged::Priv;
 
 pub const USAGE: &str = "kullanım: unit <işlem> <birim> | sysctl <anahtar> <değer> | sshd <anahtar> <değer> | \
     log-denied <değer> | lockdown <kip> | port <close|open> <port/tcp|udp> | kill <pid> <ad> | \
     install <araç> <yönetici> | \
     file <write|delete> <sudoers|cron|unit|dropin> <ad> | user add <ad> <admin|standard> | user <işlem> <ad> | \
     apparmor <enforce|complain> <profil> | promisc-off <arayüz> | firewall <on|off> | sshkey <add|del> <kullanıcı> \
-    [anahtar] | aide <ignore <yol>|rebase>";
+    [anahtar] | aide <ignore <yol>|rebase> | lockout <sayı>";
 
 fn port_spec(spec: &str) -> Result<(u16, Proto), String> {
     let (p, proto) = spec.split_once('/').ok_or("port/protokol bekleniyor")?;
@@ -81,6 +82,9 @@ pub fn decode(v: &[&str]) -> Result<Priv, String> {
         ["sshkey", "add", user] => Priv::SshKeyAdd { user: o(user) },
         ["sshkey", "del", user, key] => Priv::SshKeyDel { user: o(user), key: o(key) },
         ["aide", "ignore", path] => Priv::AideIgnore { path: o(path) },
+        ["lockout", n] => {
+            Priv::Lockout { threshold: n.parse().map_err(|_| format!("geçersiz sayı: {n}"))? }
+        }
         ["aide", "rebase"] => Priv::AideRebase,
         _ => return Err(USAGE.into()),
     })

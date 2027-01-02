@@ -31,7 +31,7 @@ pub fn page(app: &mut App, v: &View, ui: &mut Ui) {
         |_| {},
     );
     if v.r.lacks(cp_core::model::Feature::Sudo) {
-        return unavailable(ui, "sudo geçmişi");
+        return unavailable(ui, false, "sudo geçmişi");
     }
     kpis(all, ui);
     ui.add_space(12.0);
@@ -62,11 +62,11 @@ fn kpis(all: &[SudoCmd], ui: &mut Ui) {
     users.dedup();
     let as_root = all.iter().filter(|s| s.run_as == "root").count();
     let tiles = [
-        Kpi::new(ic::LOCK_KEY, num(all.len()), "toplam sudo", VIOLET),
-        Kpi::new(ic::PROHIBIT, num(denied), "reddedilen", if denied > 0 { RED } else { GREEN })
+        Kpi::new(ic::LOCK_KEY, num(all.len()), "toplam sudo", VIOLET()),
+        Kpi::new(ic::PROHIBIT, num(denied), "reddedilen", if denied > 0 { RED() } else { GREEN() })
             .sub("yanlış şifre / yetkisiz"),
-        Kpi::new(ic::USERS, num(users.len()), "kullanıcı", ACCENT).sub(users.join(", ")),
-        Kpi::new(ic::CROWN, num(as_root), "root olarak", AMBER),
+        Kpi::new(ic::USERS, num(users.len()), "kullanıcı", ACCENT()).sub(users.join(", ")),
+        Kpi::new(ic::CROWN, num(as_root), "root olarak", AMBER()),
     ];
     kpi_row(ui, &tiles);
 }
@@ -91,7 +91,7 @@ fn list(app: &mut App, ui: &mut Ui, rows: Vec<&SudoCmd>) {
             0 => cell_dim(ui, &rel(&s.time)),
             1 => {
                 if s.denied {
-                    ui.label(icon(ic::PROHIBIT, 13.0, RED)).on_hover_text(&s.reason);
+                    ui.label(icon(ic::PROHIBIT, 13.0, RED())).on_hover_text(tr(&s.reason));
                 }
                 cell(ui, &s.user);
             }
@@ -129,7 +129,7 @@ fn grouped(app: &mut App, ui: &mut Ui, rows: &[&SudoCmd]) {
         |ui, c, x| match c {
             0 => cell_dim(ui, &rel(&x.1.time)),
             1 => {
-                chip(ui, &format!("×{}", x.0), if x.0 > 1 { VIOLET } else { FAINT });
+                chip(ui, &format!("×{}", x.0), if x.0 > 1 { VIOLET() } else { FAINT() });
             }
             2 => cell(ui, &x.1.user),
             _ => mono(ui, &x.1.command),
@@ -141,7 +141,7 @@ fn grouped(app: &mut App, ui: &mut Ui, rows: &[&SudoCmd]) {
 }
 
 fn detail(s: &SudoCmd) -> Detail {
-    let (glyph, color) = if s.denied { (ic::PROHIBIT, RED) } else { (ic::LOCK_KEY, VIOLET) };
+    let (glyph, color) = if s.denied { (ic::PROHIBIT, RED()) } else { (ic::LOCK_KEY, VIOLET()) };
     Detail::new(cp_core::text::short(&s.command, 80), glyph, color)
         .field("Zaman", &s.time)
         .field("Kullanıcı", &s.user)

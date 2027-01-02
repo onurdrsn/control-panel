@@ -16,12 +16,14 @@ pub mod catalog_services;
 pub mod choices;
 pub mod install;
 mod ops;
+mod priv_types;
 mod privileged;
 mod privileged_parse;
 mod validate;
 
 pub use ops::{ContainerOp, UnitOp};
-pub use privileged::{FileKind, Priv, Proto, UserOp};
+pub use priv_types::{FileKind, Proto, UserOp};
+pub use privileged::Priv;
 pub use privileged_parse::USAGE;
 pub use validate::*;
 

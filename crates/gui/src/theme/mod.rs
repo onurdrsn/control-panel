@@ -11,7 +11,9 @@
 
 //! Design tokens: palette, typography families, severity mapping and the window icon.
 
+pub mod cjk;
 mod fonts;
+pub mod palette;
 mod style;
 
 pub use fonts::install as install_fonts;
@@ -22,23 +24,75 @@ use cp_core::model::Status;
 use eframe::egui::{self, Color32, FontFamily, FontId};
 use egui_phosphor::regular as ic;
 
-pub const BG: Color32 = Color32::from_rgb(8, 12, 22);
-pub const PANEL: Color32 = Color32::from_rgb(12, 18, 32);
-pub const CARD: Color32 = Color32::from_rgb(17, 25, 44);
-pub const CARD_HI: Color32 = Color32::from_rgb(23, 33, 58);
-pub const WELL: Color32 = Color32::from_rgb(6, 9, 17);
-pub const LINE: Color32 = Color32::from_rgb(32, 44, 74);
-pub const TEXT: Color32 = Color32::from_rgb(218, 225, 240);
-pub const STRONG: Color32 = Color32::from_rgb(245, 248, 255);
-pub const DIM: Color32 = Color32::from_rgb(132, 146, 180);
-pub const FAINT: Color32 = Color32::from_rgb(86, 100, 134);
-pub const ACCENT: Color32 = Color32::from_rgb(56, 189, 248);
-pub const TEAL: Color32 = Color32::from_rgb(45, 212, 191);
-pub const VIOLET: Color32 = Color32::from_rgb(167, 139, 250);
-pub const GREEN: Color32 = Color32::from_rgb(34, 197, 94);
-pub const AMBER: Color32 = Color32::from_rgb(245, 158, 11);
-pub const RED: Color32 = Color32::from_rgb(239, 68, 68);
-pub const PINK: Color32 = Color32::from_rgb(236, 72, 153);
+// Colours of the active theme (functions so that the theme can change at run time).
+#[allow(non_snake_case)]
+pub fn BG() -> Color32 {
+    palette::active().bg
+}
+#[allow(non_snake_case)]
+pub fn PANEL() -> Color32 {
+    palette::active().panel
+}
+#[allow(non_snake_case)]
+pub fn CARD() -> Color32 {
+    palette::active().card
+}
+#[allow(non_snake_case)]
+pub fn CARD_HI() -> Color32 {
+    palette::active().card_hi
+}
+#[allow(non_snake_case)]
+pub fn WELL() -> Color32 {
+    palette::active().well
+}
+#[allow(non_snake_case)]
+pub fn LINE() -> Color32 {
+    palette::active().line
+}
+#[allow(non_snake_case)]
+pub fn TEXT() -> Color32 {
+    palette::active().text
+}
+#[allow(non_snake_case)]
+pub fn STRONG() -> Color32 {
+    palette::active().strong
+}
+#[allow(non_snake_case)]
+pub fn DIM() -> Color32 {
+    palette::active().dim
+}
+#[allow(non_snake_case)]
+pub fn FAINT() -> Color32 {
+    palette::active().faint
+}
+#[allow(non_snake_case)]
+pub fn ACCENT() -> Color32 {
+    palette::active().accent
+}
+#[allow(non_snake_case)]
+pub fn TEAL() -> Color32 {
+    palette::active().teal
+}
+#[allow(non_snake_case)]
+pub fn VIOLET() -> Color32 {
+    palette::active().violet
+}
+#[allow(non_snake_case)]
+pub fn GREEN() -> Color32 {
+    palette::active().green
+}
+#[allow(non_snake_case)]
+pub fn AMBER() -> Color32 {
+    palette::active().amber
+}
+#[allow(non_snake_case)]
+pub fn RED() -> Color32 {
+    palette::active().red
+}
+#[allow(non_snake_case)]
+pub fn PINK() -> Color32 {
+    palette::active().pink
+}
 
 /// Font families registered by [`install_fonts`].
 pub fn medium() -> FontFamily {
@@ -60,10 +114,10 @@ pub fn font(size: f32, family: FontFamily) -> FontId {
 
 pub fn sev_color(s: Sev) -> Color32 {
     match s {
-        Sev::Crit => RED,
-        Sev::Warn => AMBER,
-        Sev::Info => ACCENT,
-        Sev::Ok => GREEN,
+        Sev::Crit => RED(),
+        Sev::Warn => AMBER(),
+        Sev::Info => ACCENT(),
+        Sev::Ok => GREEN(),
     }
 }
 

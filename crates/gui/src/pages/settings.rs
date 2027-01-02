@@ -65,14 +65,19 @@ fn segmented(ui: &mut Ui, kind: Kind, s: &Setting, values: &[&str]) -> Option<St
             let text = if secure { format!("{} {v}", ic::SHIELD_CHECK) } else { v.to_string() };
             let lower = kind == Kind::System && pos.is_some_and(|p| i < p);
             let sel = *v == cur;
-            let col = if sel { if secure { GREEN } else { AMBER } } else { DIM };
-            let b = egui::Button::selectable(sel, RichText::new(text).size(12.0).color(col));
+            let col = if sel { if secure { GREEN() } else { AMBER() } } else { DIM() };
+            let b = egui::Button::selectable(sel, RichText::new(tr(text)).size(12.0).color(col));
             let tip = if lower {
                 "Kilit seviyesi yalnızca yükseltilebilir (yeniden başlatınca sıfırlanır)"
             } else {
                 "Bu değeri uygula"
             };
-            if ui.add_enabled(!sel && !lower, b).on_hover_text(tip).on_disabled_hover_text(tip).clicked() {
+            if ui
+                .add_enabled(!sel && !lower, b)
+                .on_hover_text(tr(tip))
+                .on_disabled_hover_text(tr(tip))
+                .clicked()
+            {
                 pick = Some(v.to_string());
             }
         }
@@ -84,11 +89,11 @@ fn control(ui: &mut Ui, kind: Kind, s: &Setting, svc: Option<&Service>) -> Optio
     if kind == Kind::Ssh && s.key == "state" {
         let svc = svc?;
         let on = svc.is_running();
-        let r = switch(ui, on, true).on_hover_text(if on {
+        let r = switch(ui, on, true).on_hover_text(tr(if on {
             "SSH sunucusunu kapat"
         } else {
             "SSH sunucusunu aç"
-        });
+        }));
         return r
             .clicked()
             .then(|| Change::Service(svc.clone(), if on { UnitOp::DisableNow } else { UnitOp::EnableNow }));
@@ -110,7 +115,7 @@ fn control(ui: &mut Ui, kind: Kind, s: &Setting, svc: Option<&Service>) -> Optio
 pub fn table_of(app: &mut App, ui: &mut Ui, kind: Kind, id: &str, rows: &[Setting], svc: Option<&Service>) {
     let cols: &[Col] =
         &[("Durum", 90.0), ("Ayar", 250.0), ("Değer", 170.0), ("Değiştir", 300.0), ("Açıklama", 0.0)];
-    let spec = TableSpec { row_h: 32.0, ..TableSpec::new(id, cols, 560.0) };
+    let spec = TableSpec { row_h: 32.0, ..TableSpec::new(id, cols, 560.0).admin_col(3) };
     let mut change: Option<(Setting, Change)> = None;
     let clicked = table(
         ui,

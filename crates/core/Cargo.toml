@@ -12,6 +12,7 @@
 name = "cp-core"
 description = "Domain model, parsers and analysis engine of Control Panel"
 version.workspace = true
+license-file.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true

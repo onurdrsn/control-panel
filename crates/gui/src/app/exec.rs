@@ -17,6 +17,10 @@ use cp_core::model::Scope;
 use cp_platform::docker;
 use cp_platform::manage::{admin, schedule, startup, units};
 
+/// Whether administrator actions and installs exist at all. The Store edition shows no button for
+/// them; what the signed-in user may do alone (Docker, own SSH keys) stays.
+pub const ADMIN: bool = !cp_platform::elevate::STORE;
+
 /// Perform the action; the job tells which data to reload when it is done.
 pub fn execute(a: Action) -> (Result<String, String>, Job) {
     match a {
@@ -68,9 +72,11 @@ pub fn needs_confirm(a: &Action) -> bool {
             Priv::Firewall { on } => !on,
             Priv::User { op, .. } => !matches!(op, UserOp::Unlock | UserOp::Password),
             Priv::Sysctl { key, value } => cp_core::action::choices::sysctl_irreversible(key, value),
-            Priv::Lockdown { .. } | Priv::FileDelete { .. } | Priv::Kill { .. } | Priv::SshKeyDel { .. } => {
-                true
-            }
+            Priv::Lockout { .. }
+            | Priv::Lockdown { .. }
+            | Priv::FileDelete { .. }
+            | Priv::Kill { .. }
+            | Priv::SshKeyDel { .. } => true,
             Priv::Sshd { .. } | Priv::Install { .. } | Priv::AideIgnore { .. } | Priv::AideRebase => true,
             _ => false,
         },
@@ -89,6 +95,7 @@ pub fn is_danger(a: &Action) -> bool {
                 | Priv::Kill { .. }
                 | Priv::User { op: UserOp::Delete | UserOp::DeleteWithHome, .. }
                 | Priv::Firewall { on: false }
+                | Priv::Lockout { threshold: 0 }
                 | Priv::Unit { op: UnitOp::Stop | UnitOp::DisableNow, .. }
         ),
         _ => false,

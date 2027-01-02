@@ -14,15 +14,20 @@
 mod activity;
 mod enums;
 mod geo;
+mod known;
 mod manage;
 mod report;
 mod security;
+mod support;
+mod system;
 mod threats;
 
 pub use activity::*;
 pub use enums::*;
 pub use geo::*;
+pub use known::*;
 pub use manage::*;
 pub use report::*;
 pub use security::*;
+pub use system::*;
 pub use threats::*;

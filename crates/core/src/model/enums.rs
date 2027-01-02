@@ -133,4 +133,5 @@ pub enum Feature {
     Timers,
     Logins,
     AuthFailures,
+    EtcHistory,
 }

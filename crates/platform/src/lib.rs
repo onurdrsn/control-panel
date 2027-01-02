@@ -18,13 +18,17 @@ pub mod admin;
 pub mod docker;
 pub mod elevate;
 pub mod exec;
+pub mod fetch;
 pub mod fsx;
 pub mod geo;
 pub mod helper_setup;
 pub mod live;
 pub mod manage;
+pub mod own;
 pub mod paths;
 pub mod report;
+#[cfg(not(feature = "store"))]
+pub mod update;
 
 #[cfg(target_os = "linux")]
 mod linux;

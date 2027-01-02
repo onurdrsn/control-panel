@@ -86,3 +86,16 @@ fn change_and_denial_and_auth() {
     assert_eq!(out.auth[0].rhost, "203.0.113.9");
     assert_eq!(out.auth[0].service, "audit:sshd");
 }
+
+#[test]
+fn file_events_get_full_paths_and_meaning() {
+    use super::files::{full_paths, syscall};
+    let it = |n: &str, t: &str| (n.to_string(), t.to_string());
+    let items = vec![it("/etc/cron.d/", "PARENT"), it("tabs", "CREATE"), it("(null)", "NORMAL")];
+    assert_eq!(full_paths(&items, "/"), vec!["/etc/cron.d/tabs (+)"]);
+    assert_eq!(full_paths(&[it("crontab;6b329bed", "CREATE")], "/etc"), vec!["/etc/crontab (+)"]);
+    assert_eq!(full_paths(&[it("/etc/sudoers.d/", "PARENT")], "/"), vec!["/etc/sudoers.d/"]);
+    assert_eq!(syscall("c000003e", "258"), Some(("mkdirat", "klasör oluşturma")));
+    assert_eq!(syscall("c00000b7", "35"), Some(("unlinkat", "silme")));
+    assert_eq!(syscall("c000003e", "9999"), None);
+}
