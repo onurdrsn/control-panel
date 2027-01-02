@@ -60,6 +60,19 @@ pub fn config_dir() -> PathBuf {
         .unwrap_or_else(|| home().join(".config"))
 }
 
+/// This app's cache: `~/.cache/control-panel`, `%LOCALAPPDATA%\control-panel` on Windows.
+pub fn cache_dir() -> PathBuf {
+    let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+    base.unwrap_or_else(|| {
+        if cfg!(windows) {
+            std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(home)
+        } else {
+            home().join(".cache")
+        }
+    })
+    .join("control-panel")
+}
+
 /// Login name of the current user.
 pub fn user_name() -> String {
     std::env::var("USER").or_else(|_| std::env::var("USERNAME")).unwrap_or_default()

@@ -15,6 +15,7 @@ mod activity;
 pub mod history;
 pub mod ps;
 mod security;
+pub mod snapshot;
 pub mod startup;
 pub mod units;
 
@@ -29,7 +30,6 @@ const UNAVAILABLE: &[Feature] = &[
     Feature::EtcHistory,
     Feature::Audit,
     Feature::Sudo,
-    Feature::Changes,
     Feature::Integrity,
     Feature::AccessControl,
     Feature::Kernel,

@@ -18,12 +18,11 @@ impl Platform {
     /// Whether `f` exists on this platform at all.
     pub fn has(self, f: Feature) -> bool {
         use Feature::*;
-        let linux_only =
-            matches!(f, Audit | Changes | Integrity | AccessControl | Kernel | Timers | EtcHistory);
+        let linux_only = matches!(f, Audit | Integrity | AccessControl | Kernel | Timers | EtcHistory);
 
         match self {
             Platform::Linux | Platform::Other => true,
-            Platform::Macos => !linux_only && f != Terminal,
+            Platform::Macos => !linux_only && !matches!(f, Terminal | Changes),
             Platform::Windows => !linux_only && f != Sudo,
         }
     }

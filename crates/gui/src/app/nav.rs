@@ -72,6 +72,14 @@ impl Page {
         }
     }
 
+    /// The name in the menu; Windows has its own kind of file changes.
+    pub fn label_on(self, p: Platform) -> &'static str {
+        match (self, p) {
+            (Page::Changes, Platform::Windows) => "Sistem Değişiklikleri",
+            _ => self.label(),
+        }
+    }
+
     /// Whether the page's subject exists on the platform (otherwise it is left out of the menu).
     pub fn exists_on(self, p: Platform) -> bool {
         match self {
@@ -117,9 +125,10 @@ mod tests {
     fn targets_resolve_to_pages() {
         assert_eq!(resolve(Target::Security(SecTab::Ssh)), (Page::Security, Some(SecTab::Ssh)));
         assert_eq!(resolve(Target::Docker).0, Page::Docker);
-        let hidden = |p| [Page::Sudo, Page::Changes].iter().all(|x: &Page| !x.exists_on(p));
-        assert!(hidden(Platform::Windows) && Page::Sudo.exists_on(Platform::Macos));
-        assert!(Page::Terminal.exists_on(Platform::Windows) && !Page::Terminal.exists_on(Platform::Macos));
+        assert!(!Page::Sudo.exists_on(Platform::Windows) && Page::Sudo.exists_on(Platform::Macos));
+        for p in [Page::Terminal, Page::Changes] {
+            assert!(p.exists_on(Platform::Windows) && !p.exists_on(Platform::Macos));
+        }
         assert!(Page::Sudo.exists_on(Platform::Linux) && Page::Security.exists_on(Platform::Windows));
         assert!(!Page::Live.needs_report() && Page::Sudo.needs_report());
     }

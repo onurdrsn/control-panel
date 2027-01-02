@@ -32,6 +32,7 @@ mod sessions;
 pub mod settings;
 mod startup;
 mod sudo;
+mod system_changes;
 mod terminal;
 mod threats;
 
@@ -76,6 +77,9 @@ fn route(app: &mut App, v: Option<&View>, ui: &mut Ui) {
         (Page::Sudo, Some(v)) => sudo::page(app, v, ui),
         (Page::Terminal, Some(v)) => terminal::page(app, v, ui),
         (Page::Sessions, Some(v)) => sessions::page(app, v, ui),
+        (Page::Changes, Some(v)) if v.r.meta.platform == Platform::Windows => {
+            system_changes::page(app, v, ui)
+        }
         (Page::Changes, Some(v)) => changes::page(app, v, ui),
         (Page::Packages, Some(v)) => packages::page(app, v, ui),
         (Page::Security, Some(v)) => security::page(app, v, ui),

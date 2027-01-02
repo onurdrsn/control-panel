@@ -52,7 +52,7 @@ impl App {
         p.text(
             rect.left_center() + Vec2::new(43.0, 0.0),
             egui::Align2::LEFT_CENTER,
-            crate::i18n::t(page.label()),
+            crate::i18n::t(page.label_on(self.platform())),
             font(13.0, medium()),
             tc,
         );
@@ -95,16 +95,16 @@ impl App {
         let sec_bad = a.findings.iter().filter(|f| is_sec(f.target) && f.sev <= Sev::Warn).count();
         let sec_col =
             if a.findings.iter().any(|f| is_sec(f.target) && f.sev == Sev::Crit) { RED() } else { AMBER() };
-        let crit_changes = a.crit_changes;
         let act = self.report.as_ref().map(|r| {
             (
                 r.activity.sudo.len(),
                 r.activity.terminal_total,
                 r.activity.auth_failures.len(),
                 r.activity.packages_total,
+                a.crit_changes + r.activity.system.items.len(),
             )
         });
-        let (sudo_n, term_n, fail_n, pkg_n) = act.unwrap_or_default();
+        let (sudo_n, term_n, fail_n, pkg_n, change_n) = act.unwrap_or_default();
         let failed_units = self.manage.units.values().flatten().filter(|u| u.is_failed()).count();
         let running = self
             .manage
@@ -121,7 +121,7 @@ impl App {
         self.nav_item(ui, Page::Sudo, badge(sudo_n, VIOLET()));
         self.nav_item(ui, Page::Terminal, badge(term_n, ACCENT()));
         self.nav_item(ui, Page::Sessions, badge(fail_n, AMBER()));
-        self.nav_item(ui, Page::Changes, badge(crit_changes, AMBER()));
+        self.nav_item(ui, Page::Changes, badge(change_n, AMBER()));
         self.nav_item(ui, Page::Packages, badge(pkg_n, DIM()));
         self.group(ui, "Yönetim");
         self.nav_item(ui, Page::Services, badge(failed_units, RED()));

@@ -11,7 +11,7 @@
 
 //! Who-did-what records: logins, sessions, sudo, terminal commands, file changes, packages.
 
-use super::IntegrityState;
+use super::{IntegrityState, SystemChanges};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -30,6 +30,8 @@ pub struct Activity {
     pub packages_total: usize,
     pub etc: EtcHistory,
     pub integrity: Integrity,
+    /// Windows: differences between system snapshots.
+    pub system: SystemChanges,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq)]

@@ -101,14 +101,20 @@ fn kpis(app: &mut App, v: &View, ui: &mut Ui) {
         Kpi::new(ic::USER_CIRCLE_MINUS, num(act.auth_failures.len()), "başarısız giriş", AMBER())
             .sub(format!("{} kaynak", v.r.threats.brute.len()))
     };
+    let changed = if v.r.meta.platform == Platform::Windows {
+        Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(act.system.items.len()), "sistem değişikliği", PINK())
+            .sub("son taramalarda fark edilen")
+    } else {
+        Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(v.a.crit_changes), "kritik dosya değişikliği", PINK())
+            .sub(format!("{} kategori", act.changes.len()))
+    };
     let tiles = [
         Kpi::new(ic::LOCK_KEY, num(act.sudo.len()), "sudo komutu", VIOLET())
             .sub(format!("{} reddedildi", act.sudo.iter().filter(|s| s.denied).count())),
         Kpi::new(ic::TERMINAL_WINDOW, num(act.terminal_total), "terminal komutu", ACCENT())
             .sub(if v.r.meta.platform == Platform::Windows { "PowerShell" } else { "audit kaydı" }),
         fails,
-        Kpi::new(ic::FILE_MAGNIFYING_GLASS, num(v.a.crit_changes), "kritik dosya değişikliği", PINK())
-            .sub(format!("{} kategori", act.changes.len())),
+        changed,
         Kpi::new(ic::PLUGS, num(public), "dışarı açık port", TEAL())
             .sub(format!("{} dinleyen", v.r.security.ports.len())),
     ];
@@ -179,12 +185,18 @@ fn layer_tile(ui: &mut Ui, w: f32, l: &cp_core::analysis::Layer, reserve: f32) -
 
 fn timeline(v: &View, ui: &mut Ui) {
     let act = &v.r.activity;
-    let changes: Vec<i64> = act.changes.values().flat_map(|k| k.items.iter().map(|c| c.epoch)).collect();
+    let changes: Vec<i64> = act
+        .changes
+        .values()
+        .flat_map(|k| k.items.iter().map(|c| c.epoch))
+        .chain(act.system.items.iter().map(|c| c.epoch))
+        .collect();
+    let windows = v.r.meta.platform == Platform::Windows;
     let series = [
         ("sudo", VIOLET(), act.sudo.iter().map(|s| s.epoch).collect()),
         ("terminal", ACCENT(), act.terminal.iter().map(|t| t.epoch).filter(|e| *e > 0).collect()),
         ("başarısız giriş", AMBER(), act.auth_failures.iter().map(|f| f.epoch).collect()),
-        ("dosya değişikliği", PINK(), changes),
+        (if windows { "sistem değişikliği" } else { "dosya değişikliği" }, PINK(), changes),
     ];
     let pages = [Page::Sudo, Page::Terminal, Page::Sessions, Page::Changes];
     let on = |p: &Page| p.exists_on(v.r.meta.platform);

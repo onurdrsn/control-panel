@@ -14,11 +14,11 @@
 //! Only the remote IP itself is sent; the user-agent is generic. Private/local addresses never leave the machine.
 
 use crate::exec::{command, output};
+use crate::paths::cache_dir;
 use cp_core::model::Geo;
 use cp_core::parse::geo;
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::path::PathBuf;
 use std::time::Duration;
 
 const UA: &str = "control-panel/1.0 (desktop security monitor)";
@@ -28,18 +28,6 @@ const LOOKUP_TIMEOUT: Duration = Duration::from_secs(12);
 /// "API KEY REQUIRED" picture, so it is not used.) Tiles are cached on disk, as the OSM policy asks.
 pub const TILE_SERVERS: &[&str] = &["https://tile.openstreetmap.org/{z}/{x}/{y}.png"];
 pub const ATTRIBUTION: &str = "© OpenStreetMap katkıcıları";
-
-fn cache_dir() -> PathBuf {
-    let base = std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).filter(|p| p.is_absolute());
-    base.unwrap_or_else(|| {
-        if cfg!(windows) {
-            std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(crate::paths::home)
-        } else {
-            crate::paths::home().join(".cache")
-        }
-    })
-    .join("control-panel")
-}
 
 /// Whether the address is routable on the public internet (only those are looked up).
 pub fn is_public(ip: &IpAddr) -> bool {
