@@ -97,3 +97,6 @@ lockout
 Get-WinEvent -FilterHashtable @{{LogName='Microsoft-Windows-PowerShell/Operational';Id=4104;UserID=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;StartTime={}}} -MaxEvents 2000 -ErrorAction SilentlyContinue | Select-Object TimeCreated, @{{n='part';e={{$_.Properties[0].Value}}}}, @{{n='text';e={{[string]$_.Properties[2].Value}}}}, @{{n='id';e={{[string]$_.Properties[3].Value}}}}, @{{n='path';e={{[string]$_.Properties[4].Value}}}}
 PWD
 şifre
+APPIMAGE
+SecurityManager-{}-x86_64.AppImage
+security-manager_{}_amd64.deb

@@ -54,6 +54,11 @@ fn execute(req: &Request) -> (bool, String) {
             Ok(r) => (true, serde_json::to_string(&r).unwrap_or_default()),
             Err(e) => (false, e),
         },
+        #[cfg(all(target_os = "linux", not(feature = "store")))]
+        Command::Update => match update(req) {
+            Ok(m) => (true, m),
+            Err(e) => (false, e),
+        },
         Command::Admin(p) => {
             let input = match req.input.as_deref().map(cli::read_input).transpose() {
                 Ok(i) => i,
@@ -66,6 +71,14 @@ fn execute(req: &Request) -> (bool, String) {
             }
         }
     }
+}
+
+#[cfg(all(target_os = "linux", not(feature = "store")))]
+fn update(req: &Request) -> Result<String, String> {
+    let (Some(package), Some(input)) = (&req.package, &req.input) else {
+        return Err("update: --package ve --input gerekli".into());
+    };
+    cp_platform::update::root::install(package, &cli::read_input(input)?)
 }
 
 /// Print to stdout, or write `--out` (used where elevation cannot pipe stdout back).

@@ -206,7 +206,7 @@ make help       # all targets
 CMake works too: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
 CI runs format, clippy, tests and the norm on Linux, macOS and Windows for every push.
-Pushing a tag `v*` builds every package and publishes the release.
+Pushing a tag `v*` builds every package and publishes the release; see [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Project layout
 

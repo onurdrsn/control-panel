@@ -62,6 +62,8 @@ impl App {
     }
 
     fn central(&mut self, ui: &mut egui::Ui) {
+        #[cfg(not(feature = "store"))]
+        self.update_banner(ui);
         self.helper_banner(ui);
         if !self.page.exists_on(self.platform()) {
             self.go(super::Page::Overview, None);

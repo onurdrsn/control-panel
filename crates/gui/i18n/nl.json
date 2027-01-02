@@ -420,7 +420,22 @@
     "configuration": "Configuratie",
     "application": "Toepassing",
     "cpuRam": "  {} CPU {}% · RAM {}%",
-    "connectionsLoad": "  {} {} verbindingen · belasting {}"
+    "connectionsLoad": "  {} {} verbindingen · belasting {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Deze installatie kan zichzelf niet bijwerken; de releasepagina is geopend.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} is gedownload en geverifieerd. Nu installeren? De app wordt afgesloten.",
+    "yeniSurumVarSecurityManager": "Nieuwe versie beschikbaar: Security Manager {}",
+    "guncellemeler": "Updates",
+    "githubdakiSurumler": "releases op GitHub",
+    "guncellemeleriOtomatikDenetle": "Automatisch op updates controleren",
+    "githubaGundeEnCokBirKez": "GitHub wordt hoogstens één keer per dag geraadpleegd; er wordt geen informatie over uw computer verzonden.",
+    "simdiDenetle": "{} Nu controleren",
+    "guncel": "Up-to-date",
+    "guncelle": "{} Bijwerken",
+    "surumNotlari": "{} Release-opmerkingen",
+    "buSurumuAtla": "Deze versie overslaan",
+    "turnOff": "Uitschakelen",
+    "kur": "{} Installeren",
+    "cancel": "Annuleren"
   },
   "guiForms": {
     "serviceName": "Dienstnaam",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Accounts worden niet vergrendeld, hoeveel onjuiste wachtwoorden er ook worden geprobeerd.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "Na {} onjuiste wachtwoorden wordt een account {} minuten vergrendeld. Iemand die via het netwerk wachtwoorden raadt, kan uw account ook zo lang vergrendelen.",
     "hesapKilitleme": "Accountvergrendeling",
-    "turnOff": "Uitschakelen",
     "turnOn": "Inschakelen",
     "turnOnOff": "{} in-/uitschakelen",
     "willBeTurnedOn": "{} wordt ingeschakeld.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "niet zichtbaar (rechten nodig)",
     "folder2": "Map{}",
     "languageThemeAndAppearance": "taal, thema en weergave",
+    "guncellemelerMicrosoftStoredanGelir": "Updates komen uit de Microsoft Store.",
     "language": "Taal",
     "theComputersLanguageIsUsedOn": "bij de eerste start wordt de taal van de computer gebruikt",
     "systemLanguage": "Systeemtaal",
@@ -1230,7 +1245,6 @@
     "paused2": "GEPAUZEERD",
     "exited": "BEËINDIGD",
     "stopped3": "GESTOPT",
-    "cancel": "Annuleren",
     "clear": "Wissen",
     "securityScore": "BEVEILIGINGSSCORE"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "het invoerbestand is niet van de aanroepende gebruiker"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: uitvoer kon niet worden geschreven: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: uitvoer kon niet worden geschreven: {}",
+    "updatePackageVeInputGerekli": "update: --package en --input zijn vereist"
   },
   "platformAdmin": {
     "unknownTool": "onbekend hulpmiddel: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker is niet geïnstalleerd of draait niet.",
     "invalidId": "ongeldige id: {}",
+    "indirildi": "{} gedownload",
     "started": "{} gestart ({})",
     "completed": "{}: {} voltooid",
     "deleted2": "{} verwijderd"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "eenmalig (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "Het antwoord van GitHub kon niet worden gelezen",
+    "githubdakiSonSurumunNumarasiGecersiz": "De nieuwste versie op GitHub heeft een ongeldig nummer",
+    "githubaUlasilamadi": "GitHub is niet bereikbaar",
+    "indirilemedi": "Kon niet downloaden: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "De updategegevens horen bij een andere versie",
+    "paketOkunamadi": "Kon het pakket niet lezen: {}",
+    "buKurulumTuruGuncellenemiyor": "Dit type installatie kan niet worden bijgewerkt",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Installatie niet gestart: geen toestemming gegeven",
+    "calisanAppimageDosyasiBulunamadi": "Het actieve AppImage-bestand is niet gevonden",
+    "appimageDegistirilemedi": "AppImage kon niet worden vervangen: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Bijgewerkt, maar de nieuwe versie kon niet worden gestart: {}",
+    "guncellemeBilgisininImzasiGecersiz": "De handtekening van de updategegevens is ongeldig",
+    "guncellemeBilgisiBozuk": "De updategegevens zijn beschadigd: {}",
+    "surumKuruluOlandanYeniDegil": "Versie {} is niet nieuwer dan de geïnstalleerde",
+    "surumdeBuKurulumIcinPaketYok": "De release bevat geen pakket voor deze installatie: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "Het gedownloade pakket komt niet overeen met de ondertekende gegevens; het is verwijderd",
+    "geciciKlasorOlusturulamadi": "Kon geen tijdelijke map maken: {}",
+    "paketKopyalanamadi": "Kon het pakket niet kopiëren: {}",
+    "paketNormalBirDosyaDegil": "Het pakket is geen gewoon bestand",
+    "programBirDebYaDaRpm": "Het programma is niet vanuit een .deb- of .rpm-pakket geïnstalleerd",
+    "guncellemeBilgisiEksik": "De updategegevens ontbreken",
+    "securityManagerKuruldu": "Security Manager {} geïnstalleerd",
+    "gecersizSurum": "ongeldige versie: {}"
   },
   "platformWindows": {
     "unlock2": "ontgrendelen",

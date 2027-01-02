@@ -24,6 +24,8 @@ mod review;
 mod shot;
 mod sidebar;
 pub mod state;
+#[cfg(not(feature = "store"))]
+mod updates;
 
 pub use detail::Detail;
 pub use geo::Tile;
@@ -65,6 +67,8 @@ pub struct App {
     tiles: HashMap<geo::TileKey, Tile>,
     shot: Option<shot::Shot>,
     pub prefs: prefs::Prefs,
+    #[cfg(not(feature = "store"))]
+    updates: updates::Updates,
 }
 
 impl App {
@@ -103,11 +107,15 @@ impl App {
             geo_asked: HashSet::new(),
             tiles: HashMap::new(),
             shot: shot::Shot::from_env(),
+            #[cfg(not(feature = "store"))]
+            updates: updates::Updates::default(),
         };
         // Looking for winget starts a program: do it before a page needs the answer.
         std::thread::spawn(crate::pages::install::manager);
         *app.filters.flag("sudo_repeat") = true;
         app.reload();
+        #[cfg(not(feature = "store"))]
+        app.updates_start();
         app
     }
 
@@ -189,6 +197,8 @@ impl App {
             Msg::Geo(found) => self.geo.extend(found),
             Msg::Helper(state, r) => self.helper_done(state, r),
             Msg::Tile(key, bytes) => self.tile_arrived(ctx, key, bytes),
+            #[cfg(not(feature = "store"))]
+            Msg::Update(e) => self.update_event(ctx, e),
             Msg::Done { ok, text, then } => {
                 // Output of an installer: too long for a notification that disappears.
                 if let Some((first, out)) = text.split_once('\n').filter(|(_, r)| r.lines().count() > 2) {

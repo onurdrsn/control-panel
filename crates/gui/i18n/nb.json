@@ -420,7 +420,22 @@
     "configuration": "Konfigurasjon",
     "application": "Program",
     "cpuRam": "  {} CPU {} % · RAM {} %",
-    "connectionsLoad": "  {} {} tilkoblinger · last {}"
+    "connectionsLoad": "  {} {} tilkoblinger · last {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Denne installasjonen kan ikke oppdatere seg selv; versjonssiden ble åpnet.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} er lastet ned og kontrollert. Installere nå? Appen lukkes.",
+    "yeniSurumVarSecurityManager": "Ny versjon tilgjengelig: Security Manager {}",
+    "guncellemeler": "Oppdateringer",
+    "githubdakiSurumler": "versjoner på GitHub",
+    "guncellemeleriOtomatikDenetle": "Se etter oppdateringer automatisk",
+    "githubaGundeEnCokBirKez": "GitHub spørres høyst én gang om dagen; ingen informasjon om datamaskinen din sendes.",
+    "simdiDenetle": "{} Se etter nå",
+    "guncel": "Oppdatert",
+    "guncelle": "{} Oppdater",
+    "surumNotlari": "{} Versjonsmerknader",
+    "buSurumuAtla": "Hopp over denne versjonen",
+    "turnOff": "Slå av",
+    "kur": "{} Installer",
+    "cancel": "Avbryt"
   },
   "guiForms": {
     "serviceName": "Tjenestenavn",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Kontoer sperres ikke, uansett hvor mange feil passord som prøves.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "Etter {} feil passord sperres kontoen i {} minutter. Noen som gjetter passord over nettverket, kan også sperre kontoen din så lenge.",
     "hesapKilitleme": "Kontosperring",
-    "turnOff": "Slå av",
     "turnOn": "Slå på",
     "turnOnOff": "Slå {} på/av",
     "willBeTurnedOn": "{} slås på.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "ikke synlig (krever rettigheter)",
     "folder2": "Mappe{}",
     "languageThemeAndAppearance": "språk, tema og utseende",
+    "guncellemelerMicrosoftStoredanGelir": "Oppdateringer kommer fra Microsoft Store.",
     "language": "Språk",
     "theComputersLanguageIsUsedOn": "datamaskinens språk brukes ved første oppstart",
     "systemLanguage": "Systemspråk",
@@ -1230,7 +1245,6 @@
     "paused2": "PÅ PAUSE",
     "exited": "AVSLUTTET",
     "stopped3": "STOPPET",
-    "cancel": "Avbryt",
     "clear": "Tøm",
     "securityScore": "SIKKERHETSPOENG"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "inndatafilen eies ikke av brukeren som kaller"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: kunne ikke skrive utdata: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: kunne ikke skrive utdata: {}",
+    "updatePackageVeInputGerekli": "update: --package og --input er påkrevd"
   },
   "platformAdmin": {
     "unknownTool": "ukjent verktøy: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker er ikke installert eller kjører ikke.",
     "invalidId": "ugyldig id: {}",
+    "indirildi": "{} lastet ned",
     "started": "{} startet ({})",
     "completed": "{}: {} fullført",
     "deleted2": "{} slettet"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "én gang (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "Svaret fra GitHub kunne ikke leses",
+    "githubdakiSonSurumunNumarasiGecersiz": "Den nyeste versjonen på GitHub har et ugyldig nummer",
+    "githubaUlasilamadi": "Fikk ikke kontakt med GitHub",
+    "indirilemedi": "Kunne ikke laste ned: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "Oppdateringsinformasjonen gjelder en annen versjon",
+    "paketOkunamadi": "Kunne ikke lese pakken: {}",
+    "buKurulumTuruGuncellenemiyor": "Denne installasjonstypen kan ikke oppdateres",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Installasjonen ble ikke startet: tillatelse ble ikke gitt",
+    "calisanAppimageDosyasiBulunamadi": "Fant ikke AppImage-filen som kjører",
+    "appimageDegistirilemedi": "Kunne ikke erstatte AppImage: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Oppdatert, men den nye versjonen kunne ikke startes: {}",
+    "guncellemeBilgisininImzasiGecersiz": "Signaturen på oppdateringsinformasjonen er ugyldig",
+    "guncellemeBilgisiBozuk": "Oppdateringsinformasjonen er skadet: {}",
+    "surumKuruluOlandanYeniDegil": "Versjon {} er ikke nyere enn den installerte",
+    "surumdeBuKurulumIcinPaketYok": "Versjonen har ingen pakke for denne installasjonen: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "Den nedlastede pakken stemmer ikke med den signerte informasjonen; den ble slettet",
+    "geciciKlasorOlusturulamadi": "Kunne ikke opprette en midlertidig mappe: {}",
+    "paketKopyalanamadi": "Kunne ikke kopiere pakken: {}",
+    "paketNormalBirDosyaDegil": "Pakken er ikke en vanlig fil",
+    "programBirDebYaDaRpm": "Programmet ble ikke installert fra en .deb- eller .rpm-pakke",
+    "guncellemeBilgisiEksik": "Oppdateringsinformasjonen mangler",
+    "securityManagerKuruldu": "Security Manager {} installert",
+    "gecersizSurum": "ugyldig versjon: {}"
   },
   "platformWindows": {
     "unlock2": "lås opp",

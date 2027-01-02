@@ -63,12 +63,21 @@ pub fn run_helper(args: &[String]) -> Result<String, ElevError> {
 /// Run the helper with private content: it is written to a fresh 0600 temp file passed as `--input`
 /// and removed afterwards, so it never appears on a command line.
 pub fn run_helper_input(args: &[String], input: Option<&str>) -> Result<String, ElevError> {
-    let Some(text) = input else { return run_helper(args) };
+    run_helper_input_at(&paths::helper(), args, input)
+}
+
+/// Same as [`run_helper_input`] with an explicit helper path.
+pub fn run_helper_input_at(
+    helper: &std::path::Path,
+    args: &[String],
+    input: Option<&str>,
+) -> Result<String, ElevError> {
+    let Some(text) = input else { return run_helper_at(helper, args) };
     let path = std::env::temp_dir().join(format!("control-panel-in-{}-{}", std::process::id(), stamp()));
     write_private(&path, text).map_err(|e| ElevError::Failed(format!("geçici dosya yazılamadı: {e}")))?;
     let mut full = args.to_vec();
     full.extend(["--input".to_string(), path.to_string_lossy().into_owned()]);
-    let r = run_helper(&full);
+    let r = run_helper_at(helper, &full);
     let _ = std::fs::remove_file(&path);
     r
 }

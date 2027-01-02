@@ -34,6 +34,20 @@ fn unit_commands_are_validated() {
     assert!(parse(&v(&["unit", "stop", "a;rm -rf /"])).is_err());
 }
 
+#[cfg(all(target_os = "linux", not(feature = "store")))]
+#[test]
+fn update_takes_a_package_and_nothing_else() {
+    let r = parse(&v(&["update", "--package", "/tmp/a.deb", "--input", "/tmp/control-panel-in-1"])).unwrap();
+    assert_eq!((r.command, r.package), (Command::Update, Some("/tmp/a.deb".into())));
+    assert!(parse(&v(&["update", "now"])).is_err());
+}
+
+#[cfg(feature = "store")]
+#[test]
+fn the_store_edition_has_no_update_command() {
+    assert!(parse(&v(&["update", "--package", "/tmp/a.deb"])).is_err());
+}
+
 #[test]
 fn rejects_unknown_and_extra_args() {
     assert!(parse(&v(&["shell"])).is_err());

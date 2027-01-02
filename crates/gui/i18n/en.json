@@ -420,7 +420,22 @@
     "configuration": "Configuration",
     "application": "Application",
     "cpuRam": "  {} CPU {}% · RAM {}%",
-    "connectionsLoad": "  {} {} connections · load {}"
+    "connectionsLoad": "  {} {} connections · load {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "This installation cannot update itself; the release page was opened.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} was downloaded and verified. Install now? The app will close.",
+    "yeniSurumVarSecurityManager": "New version available: Security Manager {}",
+    "guncellemeler": "Updates",
+    "githubdakiSurumler": "releases on GitHub",
+    "guncellemeleriOtomatikDenetle": "Automatically check for updates",
+    "githubaGundeEnCokBirKez": "GitHub is asked at most once a day; no information about your computer is sent.",
+    "simdiDenetle": "{} Check now",
+    "guncel": "Up to date",
+    "guncelle": "{} Update",
+    "surumNotlari": "{} Release notes",
+    "buSurumuAtla": "Skip this version",
+    "turnOff": "Turn off",
+    "kur": "{} Install",
+    "cancel": "Cancel"
   },
   "guiForms": {
     "serviceName": "Service name",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Accounts will not be locked, however many wrong passwords are tried.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "After {} wrong passwords an account is locked for {} minutes. Someone guessing passwords over the network can also lock your account for that time.",
     "hesapKilitleme": "Account lockout",
-    "turnOff": "Turn off",
     "turnOn": "Turn on",
     "turnOnOff": "Turn {} on/off",
     "willBeTurnedOn": "{} will be turned on.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "not visible (privileges needed)",
     "folder2": "Folder{}",
     "languageThemeAndAppearance": "language, theme and appearance",
+    "guncellemelerMicrosoftStoredanGelir": "Updates come from the Microsoft Store.",
     "language": "Language",
     "theComputersLanguageIsUsedOn": "the computer's language is used on first start",
     "systemLanguage": "System language",
@@ -1230,7 +1245,6 @@
     "paused2": "PAUSED",
     "exited": "EXITED",
     "stopped3": "STOPPED",
-    "cancel": "Cancel",
     "clear": "Clear",
     "securityScore": "SECURITY SCORE"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "the input file is not owned by the calling user"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: could not write output: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: could not write output: {}",
+    "updatePackageVeInputGerekli": "update: --package and --input are required"
   },
   "platformAdmin": {
     "unknownTool": "unknown tool: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker is not installed or not running.",
     "invalidId": "invalid id: {}",
+    "indirildi": "{} downloaded",
     "started": "{} started ({})",
     "completed": "{}: {} completed",
     "deleted2": "{} deleted"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "once (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "GitHub's answer could not be read",
+    "githubdakiSonSurumunNumarasiGecersiz": "The latest version on GitHub has an invalid number",
+    "githubaUlasilamadi": "Could not reach GitHub",
+    "indirilemedi": "Could not download: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "The update information belongs to another version",
+    "paketOkunamadi": "Could not read the package: {}",
+    "buKurulumTuruGuncellenemiyor": "This type of installation cannot be updated",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Setup was not started: permission was not given",
+    "calisanAppimageDosyasiBulunamadi": "The running AppImage file was not found",
+    "appimageDegistirilemedi": "Could not replace the AppImage: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Updated, but the new version could not be started: {}",
+    "guncellemeBilgisininImzasiGecersiz": "The signature of the update information is invalid",
+    "guncellemeBilgisiBozuk": "The update information is damaged: {}",
+    "surumKuruluOlandanYeniDegil": "Version {} is not newer than the installed one",
+    "surumdeBuKurulumIcinPaketYok": "The release has no package for this installation: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "The downloaded package does not match the signed information; it was deleted",
+    "geciciKlasorOlusturulamadi": "Could not create a temporary folder: {}",
+    "paketKopyalanamadi": "Could not copy the package: {}",
+    "paketNormalBirDosyaDegil": "The package is not a regular file",
+    "programBirDebYaDaRpm": "The program was not installed from a .deb or .rpm package",
+    "guncellemeBilgisiEksik": "The update information is missing",
+    "securityManagerKuruldu": "Security Manager {} installed",
+    "gecersizSurum": "invalid version: {}"
   },
   "platformWindows": {
     "unlock2": "unlock",

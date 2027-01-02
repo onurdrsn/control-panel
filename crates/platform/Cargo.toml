@@ -31,6 +31,9 @@ regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sysinfo.workspace = true
+# Checking signature and hash of updates (not used by the Store edition).
+minisign-verify.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true

@@ -420,7 +420,22 @@
     "configuration": "Configurazione",
     "application": "Applicazione",
     "cpuRam": "  {} CPU {}% · RAM {}%",
-    "connectionsLoad": "  {} {} connessioni · carico {}"
+    "connectionsLoad": "  {} {} connessioni · carico {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Questa installazione non può aggiornarsi da sola; è stata aperta la pagina della versione.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} è stato scaricato e verificato. Installare ora? L'app si chiuderà.",
+    "yeniSurumVarSecurityManager": "Nuova versione disponibile: Security Manager {}",
+    "guncellemeler": "Aggiornamenti",
+    "githubdakiSurumler": "versioni su GitHub",
+    "guncellemeleriOtomatikDenetle": "Controlla automaticamente gli aggiornamenti",
+    "githubaGundeEnCokBirKez": "GitHub viene interrogato al massimo una volta al giorno; non vengono inviate informazioni sul computer.",
+    "simdiDenetle": "{} Controlla ora",
+    "guncel": "Aggiornato",
+    "guncelle": "{} Aggiorna",
+    "surumNotlari": "{} Note di rilascio",
+    "buSurumuAtla": "Salta questa versione",
+    "turnOff": "Disattiva",
+    "kur": "{} Installa",
+    "cancel": "Annulla"
   },
   "guiForms": {
     "serviceName": "Nome del servizio",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Gli account non verranno bloccati, per quante password errate si provino.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "Dopo {} password errate l'account viene bloccato per {} minuti. Anche chi prova password dalla rete può bloccare il tuo account per quel tempo.",
     "hesapKilitleme": "Blocco account",
-    "turnOff": "Disattiva",
     "turnOn": "Attiva",
     "turnOnOff": "Attiva/disattiva {}",
     "willBeTurnedOn": "{} verrà attivato.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "non visibile (servono privilegi)",
     "folder2": "Cartella{}",
     "languageThemeAndAppearance": "lingua, tema e aspetto",
+    "guncellemelerMicrosoftStoredanGelir": "Gli aggiornamenti arrivano dal Microsoft Store.",
     "language": "Lingua",
     "theComputersLanguageIsUsedOn": "al primo avvio si usa la lingua del computer",
     "systemLanguage": "Lingua di sistema",
@@ -1230,7 +1245,6 @@
     "paused2": "IN PAUSA",
     "exited": "TERMINATO",
     "stopped3": "FERMATO",
-    "cancel": "Annulla",
     "clear": "Pulisci",
     "securityScore": "PUNTEGGIO DI SICUREZZA"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "il file di input non appartiene all'utente chiamante"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: impossibile scrivere l'output: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: impossibile scrivere l'output: {}",
+    "updatePackageVeInputGerekli": "update: --package e --input sono obbligatori"
   },
   "platformAdmin": {
     "unknownTool": "strumento sconosciuto: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker non è installato o non è in esecuzione.",
     "invalidId": "id non valido: {}",
+    "indirildi": "{} scaricato",
     "started": "{} avviato ({})",
     "completed": "{}: {} completato",
     "deleted2": "{} eliminato"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "una volta (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "Impossibile leggere la risposta di GitHub",
+    "githubdakiSonSurumunNumarasiGecersiz": "L'ultima versione su GitHub ha un numero non valido",
+    "githubaUlasilamadi": "Impossibile raggiungere GitHub",
+    "indirilemedi": "Impossibile scaricare: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "Le informazioni di aggiornamento appartengono a un'altra versione",
+    "paketOkunamadi": "Impossibile leggere il pacchetto: {}",
+    "buKurulumTuruGuncellenemiyor": "Questo tipo di installazione non può essere aggiornato",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Installazione non avviata: autorizzazione non concessa",
+    "calisanAppimageDosyasiBulunamadi": "File AppImage in esecuzione non trovato",
+    "appimageDegistirilemedi": "Impossibile sostituire l'AppImage: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Aggiornato, ma non è stato possibile avviare la nuova versione: {}",
+    "guncellemeBilgisininImzasiGecersiz": "La firma delle informazioni di aggiornamento non è valida",
+    "guncellemeBilgisiBozuk": "Le informazioni di aggiornamento sono danneggiate: {}",
+    "surumKuruluOlandanYeniDegil": "La versione {} non è più recente di quella installata",
+    "surumdeBuKurulumIcinPaketYok": "La versione non contiene un pacchetto per questa installazione: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "Il pacchetto scaricato non corrisponde alle informazioni firmate; è stato eliminato",
+    "geciciKlasorOlusturulamadi": "Impossibile creare una cartella temporanea: {}",
+    "paketKopyalanamadi": "Impossibile copiare il pacchetto: {}",
+    "paketNormalBirDosyaDegil": "Il pacchetto non è un file normale",
+    "programBirDebYaDaRpm": "Il programma non è stato installato da un pacchetto .deb o .rpm",
+    "guncellemeBilgisiEksik": "Mancano le informazioni di aggiornamento",
+    "securityManagerKuruldu": "Security Manager {} installato",
+    "gecersizSurum": "versione non valida: {}"
   },
   "platformWindows": {
     "unlock2": "sblocco",

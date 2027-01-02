@@ -420,7 +420,22 @@
     "configuration": "配置",
     "application": "应用",
     "cpuRam": "  {} CPU {}% · 内存 {}%",
-    "connectionsLoad": "  {} {} 个连接 · 负载 {}"
+    "connectionsLoad": "  {} {} 个连接 · 负载 {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "此安装无法自行更新;已打开发布页面。",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} 已下载并验证。现在安装吗?应用将关闭。",
+    "yeniSurumVarSecurityManager": "有新版本:Security Manager {}",
+    "guncellemeler": "更新",
+    "githubdakiSurumler": "GitHub 上的版本",
+    "guncellemeleriOtomatikDenetle": "自动检查更新",
+    "githubaGundeEnCokBirKez": "每天最多向 GitHub 查询一次;不会发送有关您计算机的信息。",
+    "simdiDenetle": "{} 立即检查",
+    "guncel": "已是最新",
+    "guncelle": "{} 更新",
+    "surumNotlari": "{} 发行说明",
+    "buSurumuAtla": "跳过此版本",
+    "turnOff": "关闭",
+    "kur": "{} 安装",
+    "cancel": "取消"
   },
   "guiForms": {
     "serviceName": "服务名称",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "无论尝试多少次错误密码,帐户都不会被锁定。",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "输错 {} 次密码后,帐户将锁定 {} 分钟。通过网络猜测密码的人也可能使您的帐户锁定这么久。",
     "hesapKilitleme": "帐户锁定",
-    "turnOff": "关闭",
     "turnOn": "开启",
     "turnOnOff": "开启/关闭 {}",
     "willBeTurnedOn": "将开启 {}。",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "不可见（需要权限）",
     "folder2": "文件夹{}",
     "languageThemeAndAppearance": "语言、主题和外观",
+    "guncellemelerMicrosoftStoredanGelir": "更新来自 Microsoft Store。",
     "language": "语言",
     "theComputersLanguageIsUsedOn": "首次启动时使用计算机的语言",
     "systemLanguage": "系统语言",
@@ -1230,7 +1245,6 @@
     "paused2": "已暂停",
     "exited": "已退出",
     "stopped3": "已停止",
-    "cancel": "取消",
     "clear": "清除",
     "securityScore": "安全评分"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "输入文件不属于调用用户"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper：无法写入输出：{}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper：无法写入输出：{}",
+    "updatePackageVeInputGerekli": "update:需要 --package 和 --input"
   },
   "platformAdmin": {
     "unknownTool": "未知工具：{}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker 未安装或未运行。",
     "invalidId": "无效 ID：{}",
+    "indirildi": "{} 已下载",
     "started": "已启动 {}（{}）",
     "completed": "{}：{} 已完成",
     "deleted2": "已删除 {}"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "一次（at）"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "无法读取 GitHub 的响应",
+    "githubdakiSonSurumunNumarasiGecersiz": "GitHub 上最新版本的版本号无效",
+    "githubaUlasilamadi": "无法连接 GitHub",
+    "indirilemedi": "无法下载:{}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "更新信息属于另一个版本",
+    "paketOkunamadi": "无法读取软件包:{}",
+    "buKurulumTuruGuncellenemiyor": "无法更新此类安装",
+    "kurulumBaslatilmadiYetkiVerilmedi": "安装未启动:未授予权限",
+    "calisanAppimageDosyasiBulunamadi": "找不到正在运行的 AppImage 文件",
+    "appimageDegistirilemedi": "无法替换 AppImage:{}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "已更新,但无法启动新版本:{}",
+    "guncellemeBilgisininImzasiGecersiz": "更新信息的签名无效",
+    "guncellemeBilgisiBozuk": "更新信息已损坏:{}",
+    "surumKuruluOlandanYeniDegil": "版本 {} 不比已安装的版本新",
+    "surumdeBuKurulumIcinPaketYok": "该版本没有适用于此安装的软件包:{}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "下载的软件包与签名信息不符;已删除",
+    "geciciKlasorOlusturulamadi": "无法创建临时文件夹:{}",
+    "paketKopyalanamadi": "无法复制软件包:{}",
+    "paketNormalBirDosyaDegil": "软件包不是普通文件",
+    "programBirDebYaDaRpm": "该程序不是从 .deb 或 .rpm 软件包安装的",
+    "guncellemeBilgisiEksik": "缺少更新信息",
+    "securityManagerKuruldu": "Security Manager {} 已安装",
+    "gecersizSurum": "无效版本:{}"
   },
   "platformWindows": {
     "unlock2": "解锁",

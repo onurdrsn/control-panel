@@ -248,6 +248,48 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: cd dist && sha256sum * | tee SHA256SUMS.txt
+      # What the app reads before it updates itself: version, and name, size and SHA-256 of each package.
+      - name: Update manifest
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          for f in *; do
+            [[ "$f" == SHA256SUMS.txt ]] && continue
+            jq -n --arg name "$f" --argjson size "$(stat -c %s "$f")" \
+              --arg sha256 "$(sha256sum "$f" | cut -d' ' -f1)" '$ARGS.named'
+          done | jq -s --arg version "${TAG#v}" '{version: $version, packages: .}' >../update.json
+          mv ../update.json .
+          cat update.json
+      - name: Install minisign
+        run: sudo apt-get update && sudo apt-get install -y minisign
+      # The only step that sees the secret key (docs/RELEASING.md). It is never printed.
+      - name: Sign the update manifest
+        env:
+          MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set +x
+          if [[ -z "$MINISIGN_KEY" ]]; then
+            echo "::error::The MINISIGN_KEY secret is missing, see docs/RELEASING.md"
+            exit 1
+          fi
+          umask 077
+          key="$(mktemp)"
+          trap 'shred -u "$key"' EXIT
+          printf '%s\n' "$MINISIGN_KEY" >"$key"
+          # No input: a key with a password fails here instead of waiting for it.
+          minisign -S -s "$key" -m dist/update.json -t "Security Manager $TAG" </dev/null
+          chmod 644 dist/update.json.minisig
+      - name: Check the signature with the public key in the code
+        run: |
+          pub="$(sed -n 's/^pub const PUBLIC_KEY: &str = "\(.*\)";$/\1/p' crates/platform/src/update/mod.rs)"
+          if [[ -z "$pub" ]]; then
+            echo "::warning::PUBLIC_KEY is empty: this version will only open the release page"
+            exit 0
+          fi
+          minisign -V -H -P "$pub" -m dist/update.json
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}

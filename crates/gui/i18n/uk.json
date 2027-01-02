@@ -420,7 +420,22 @@
     "configuration": "Конфігурація",
     "application": "Програма",
     "cpuRam": "  {} ЦП {}% · ОЗП {}%",
-    "connectionsLoad": "  {} {} з'єднань · навантаження {}"
+    "connectionsLoad": "  {} {} з'єднань · навантаження {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Це встановлення не може оновити себе саме; відкрито сторінку випуску.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} завантажено й перевірено. Встановити зараз? Застосунок закриється.",
+    "yeniSurumVarSecurityManager": "Доступна нова версія: Security Manager {}",
+    "guncellemeler": "Оновлення",
+    "githubdakiSurumler": "випуски на GitHub",
+    "guncellemeleriOtomatikDenetle": "Автоматично перевіряти оновлення",
+    "githubaGundeEnCokBirKez": "Запит до GitHub виконується не частіше разу на день; відомості про комп'ютер не надсилаються.",
+    "simdiDenetle": "{} Перевірити зараз",
+    "guncel": "Найновіша версія",
+    "guncelle": "{} Оновити",
+    "surumNotlari": "{} Що нового",
+    "buSurumuAtla": "Пропустити цю версію",
+    "turnOff": "Вимкнути",
+    "kur": "{} Встановити",
+    "cancel": "Скасувати"
   },
   "guiForms": {
     "serviceName": "Ім'я служби",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Облікові записи не блокуватимуться, скільки б неправильних паролів не вводили.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "Після {} неправильних паролів обліковий запис блокується на {} хв. Той, хто підбирає паролі через мережу, теж може заблокувати ваш запис на цей час.",
     "hesapKilitleme": "Блокування облікового запису",
-    "turnOff": "Вимкнути",
     "turnOn": "Увімкнути",
     "turnOnOff": "Увімкнути/вимкнути {}",
     "willBeTurnedOn": "{} буде увімкнено.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "не видно (потрібні права)",
     "folder2": "Тека{}",
     "languageThemeAndAppearance": "мова, тема й вигляд",
+    "guncellemelerMicrosoftStoredanGelir": "Оновлення надходять із Microsoft Store.",
     "language": "Мова",
     "theComputersLanguageIsUsedOn": "під час першого запуску використовується мова комп'ютера",
     "systemLanguage": "Мова системи",
@@ -1230,7 +1245,6 @@
     "paused2": "ПРИЗУПИНЕНО",
     "exited": "ЗАВЕРШЕНО",
     "stopped3": "ЗУПИНЕНО",
-    "cancel": "Скасувати",
     "clear": "Очистити",
     "securityScore": "ОЦІНКА БЕЗПЕКИ"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "вхідний файл не належить користувачу, що викликає"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: не вдалося записати вивід: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: не вдалося записати вивід: {}",
+    "updatePackageVeInputGerekli": "update: потрібні --package і --input"
   },
   "platformAdmin": {
     "unknownTool": "невідомий інструмент: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker не встановлений або не працює.",
     "invalidId": "неприпустимий id: {}",
+    "indirildi": "Завантажено: {}",
     "started": "{} запущено ({})",
     "completed": "{}: {} завершено",
     "deleted2": "{} видалено"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "одноразово (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "Не вдалося прочитати відповідь GitHub",
+    "githubdakiSonSurumunNumarasiGecersiz": "Остання версія на GitHub має неправильний номер",
+    "githubaUlasilamadi": "Не вдалося зв'язатися з GitHub",
+    "indirilemedi": "Не вдалося завантажити: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "Відомості про оновлення стосуються іншої версії",
+    "paketOkunamadi": "Не вдалося прочитати пакунок: {}",
+    "buKurulumTuruGuncellenemiyor": "Цей тип встановлення не можна оновити",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Встановлення не запущено: дозвіл не надано",
+    "calisanAppimageDosyasiBulunamadi": "Файл запущеного AppImage не знайдено",
+    "appimageDegistirilemedi": "Не вдалося замінити AppImage: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Оновлено, але нову версію не вдалося запустити: {}",
+    "guncellemeBilgisininImzasiGecersiz": "Підпис відомостей про оновлення недійсний",
+    "guncellemeBilgisiBozuk": "Відомості про оновлення пошкоджено: {}",
+    "surumKuruluOlandanYeniDegil": "Версія {} не новіша за встановлену",
+    "surumdeBuKurulumIcinPaketYok": "У випуску немає пакунка для цього встановлення: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "Завантажений пакунок не відповідає підписаним даним; його видалено",
+    "geciciKlasorOlusturulamadi": "Не вдалося створити тимчасову теку: {}",
+    "paketKopyalanamadi": "Не вдалося скопіювати пакунок: {}",
+    "paketNormalBirDosyaDegil": "Пакунок не є звичайним файлом",
+    "programBirDebYaDaRpm": "Програму встановлено не з пакунка .deb або .rpm",
+    "guncellemeBilgisiEksik": "Відомості про оновлення відсутні",
+    "securityManagerKuruldu": "Security Manager {} встановлено",
+    "gecersizSurum": "неприпустима версія: {}"
   },
   "platformWindows": {
     "unlock2": "розблокування",

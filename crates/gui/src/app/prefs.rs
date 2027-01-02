@@ -24,11 +24,25 @@ pub struct Prefs {
     pub theme: String,
     /// Interface scale (1.0 = 100 %).
     pub zoom: f32,
+    /// Ask GitHub for a new version once a day.
+    #[cfg(not(feature = "store"))]
+    pub check_updates: bool,
+    /// Version the user does not want to hear about.
+    #[cfg(not(feature = "store"))]
+    pub skip_version: String,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Prefs { language: "auto".into(), theme: "midnight".into(), zoom: 1.0 }
+        Prefs {
+            language: "auto".into(),
+            theme: "midnight".into(),
+            zoom: 1.0,
+            #[cfg(not(feature = "store"))]
+            check_updates: true,
+            #[cfg(not(feature = "store"))]
+            skip_version: String::new(),
+        }
     }
 }
 

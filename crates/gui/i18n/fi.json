@@ -420,7 +420,22 @@
     "configuration": "Määritykset",
     "application": "Sovellus",
     "cpuRam": "  {} CPU {} % · RAM {} %",
-    "connectionsLoad": "  {} {} yhteyttä · kuorma {}"
+    "connectionsLoad": "  {} {} yhteyttä · kuorma {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Tämä asennus ei voi päivittää itseään; julkaisusivu avattiin.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} ladattiin ja tarkistettiin. Asennetaanko nyt? Sovellus sulkeutuu.",
+    "yeniSurumVarSecurityManager": "Uusi versio saatavilla: Security Manager {}",
+    "guncellemeler": "Päivitykset",
+    "githubdakiSurumler": "julkaisut GitHubissa",
+    "guncellemeleriOtomatikDenetle": "Tarkista päivitykset automaattisesti",
+    "githubaGundeEnCokBirKez": "GitHubilta kysytään enintään kerran päivässä; tietokoneestasi ei lähetetä tietoja.",
+    "simdiDenetle": "{} Tarkista nyt",
+    "guncel": "Ajan tasalla",
+    "guncelle": "{} Päivitä",
+    "surumNotlari": "{} Julkaisutiedot",
+    "buSurumuAtla": "Ohita tämä versio",
+    "turnOff": "Poista käytöstä",
+    "kur": "{} Asenna",
+    "cancel": "Peruuta"
   },
   "guiForms": {
     "serviceName": "Palvelun nimi",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Tilejä ei lukita, vaikka vääriä salasanoja kokeiltaisiin kuinka monta tahansa.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "{} väärän salasanan jälkeen tili lukitaan {} minuutiksi. Myös verkon kautta salasanoja arvaava voi lukita tilisi siksi ajaksi.",
     "hesapKilitleme": "Tilin lukitus",
-    "turnOff": "Poista käytöstä",
     "turnOn": "Ota käyttöön",
     "turnOnOff": "{} päälle/pois",
     "willBeTurnedOn": "{} otetaan käyttöön.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "ei näkyvissä (oikeuksia tarvitaan)",
     "folder2": "Kansio{}",
     "languageThemeAndAppearance": "kieli, teema ja ulkoasu",
+    "guncellemelerMicrosoftStoredanGelir": "Päivitykset tulevat Microsoft Storesta.",
     "language": "Kieli",
     "theComputersLanguageIsUsedOn": "tietokoneen kieltä käytetään ensimmäisellä käynnistyskerralla",
     "systemLanguage": "Järjestelmän kieli",
@@ -1230,7 +1245,6 @@
     "paused2": "KESKEYTETTY",
     "exited": "PÄÄTTYNYT",
     "stopped3": "PYSÄYTETTY",
-    "cancel": "Peruuta",
     "clear": "Tyhjennä",
     "securityScore": "TIETOTURVAPISTEET"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "syötetiedosto ei ole kutsuvan käyttäjän omistama"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: tulostetta ei voitu kirjoittaa: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: tulostetta ei voitu kirjoittaa: {}",
+    "updatePackageVeInputGerekli": "update: --package ja --input vaaditaan"
   },
   "platformAdmin": {
     "unknownTool": "tuntematon työkalu: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Dockeria ei ole asennettu tai se ei ole käynnissä.",
     "invalidId": "virheellinen tunnus: {}",
+    "indirildi": "{} ladattu",
     "started": "{} käynnistetty ({})",
     "completed": "{}: {} valmis",
     "deleted2": "{} poistettu"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "kerran (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "GitHubin vastausta ei voitu lukea",
+    "githubdakiSonSurumunNumarasiGecersiz": "GitHubin uusimman version numero on virheellinen",
+    "githubaUlasilamadi": "GitHubiin ei saatu yhteyttä",
+    "indirilemedi": "Lataus epäonnistui: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "Päivitystiedot kuuluvat toiseen versioon",
+    "paketOkunamadi": "Pakettia ei voitu lukea: {}",
+    "buKurulumTuruGuncellenemiyor": "Tämän tyyppistä asennusta ei voi päivittää",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Asennusta ei käynnistetty: lupaa ei annettu",
+    "calisanAppimageDosyasiBulunamadi": "Käynnissä olevaa AppImage-tiedostoa ei löytynyt",
+    "appimageDegistirilemedi": "AppImagea ei voitu korvata: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Päivitetty, mutta uutta versiota ei voitu käynnistää: {}",
+    "guncellemeBilgisininImzasiGecersiz": "Päivitystietojen allekirjoitus ei kelpaa",
+    "guncellemeBilgisiBozuk": "Päivitystiedot ovat vioittuneet: {}",
+    "surumKuruluOlandanYeniDegil": "Versio {} ei ole asennettua uudempi",
+    "surumdeBuKurulumIcinPaketYok": "Julkaisussa ei ole pakettia tälle asennukselle: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "Ladattu paketti ei vastaa allekirjoitettuja tietoja; se poistettiin",
+    "geciciKlasorOlusturulamadi": "Väliaikaista kansiota ei voitu luoda: {}",
+    "paketKopyalanamadi": "Pakettia ei voitu kopioida: {}",
+    "paketNormalBirDosyaDegil": "Paketti ei ole tavallinen tiedosto",
+    "programBirDebYaDaRpm": "Ohjelmaa ei ole asennettu .deb- tai .rpm-paketista",
+    "guncellemeBilgisiEksik": "Päivitystiedot puuttuvat",
+    "securityManagerKuruldu": "Security Manager {} asennettu",
+    "gecersizSurum": "virheellinen versio: {}"
   },
   "platformWindows": {
     "unlock2": "avaa lukitus",

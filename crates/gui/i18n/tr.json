@@ -420,7 +420,22 @@
     "configuration": "Yapılandırma",
     "application": "Uygulama",
     "cpuRam": "  {} CPU %{} · RAM %{}",
-    "connectionsLoad": "  {} {} bağlantı · yük {}"
+    "connectionsLoad": "  {} {} bağlantı · yük {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Bu kurulum kendini güncelleyemez; sürüm sayfası açıldı.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} indirildi ve doğrulandı. Şimdi kurulsun mu? Uygulama kapanacak.",
+    "yeniSurumVarSecurityManager": "Yeni sürüm var: Security Manager {}",
+    "guncellemeler": "Güncellemeler",
+    "githubdakiSurumler": "GitHub'daki sürümler",
+    "guncellemeleriOtomatikDenetle": "Güncellemeleri otomatik denetle",
+    "githubaGundeEnCokBirKez": "GitHub'a günde en çok bir kez sorulur; bilgisayarınız hakkında bilgi gönderilmez.",
+    "simdiDenetle": "{} Şimdi denetle",
+    "guncel": "Güncel",
+    "guncelle": "{} Güncelle",
+    "surumNotlari": "{} Sürüm notları",
+    "buSurumuAtla": "Bu sürümü atla",
+    "turnOff": "Kapat",
+    "kur": "{} Kur",
+    "cancel": "Vazgeç"
   },
   "guiForms": {
     "serviceName": "Servis adı",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Yanlış şifre ne kadar denenirse denensin hesaplar kilitlenmeyecek.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "{} yanlış şifreden sonra hesap {} dakika kilitlenecek. Ağdan şifre deneyen biri de hesabınızı bu süre boyunca kilitleyebilir.",
     "hesapKilitleme": "Hesap kilitleme",
-    "turnOff": "Kapat",
     "turnOn": "Aç",
     "turnOnOff": "{} aç/kapat",
     "willBeTurnedOn": "{} açılacak.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "görülemiyor (yetki gerekli)",
     "folder2": "Klasör{}",
     "languageThemeAndAppearance": "dil, tema ve görünüm",
+    "guncellemelerMicrosoftStoredanGelir": "Güncellemeler Microsoft Store'dan gelir.",
     "language": "Dil",
     "theComputersLanguageIsUsedOn": "ilk açılışta bilgisayarın dili kullanılır",
     "systemLanguage": "Sistem dili",
@@ -1230,7 +1245,6 @@
     "paused2": "DURAKLATILDI",
     "exited": "ÇIKTI",
     "stopped3": "DURDU",
-    "cancel": "Vazgeç",
     "clear": "Temizle",
     "securityScore": "GÜVENLİK PUANI"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "girdi dosyası çağıran kullanıcıya ait değil"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: çıktı yazılamadı: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: çıktı yazılamadı: {}",
+    "updatePackageVeInputGerekli": "update: --package ve --input gerekli"
   },
   "platformAdmin": {
     "unknownTool": "bilinmeyen araç: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker kurulu değil veya çalışmıyor.",
     "invalidId": "geçersiz kimlik: {}",
+    "indirildi": "{} indirildi",
     "started": "{} başlatıldı ({})",
     "completed": "{}: {} tamamlandı",
     "deleted2": "{} silindi"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "bir kez (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "GitHub'ın yanıtı okunamadı",
+    "githubdakiSonSurumunNumarasiGecersiz": "GitHub'daki son sürümün numarası geçersiz",
+    "githubaUlasilamadi": "GitHub'a ulaşılamadı",
+    "indirilemedi": "İndirilemedi: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "Güncelleme bilgisi başka bir sürüme ait",
+    "paketOkunamadi": "Paket okunamadı: {}",
+    "buKurulumTuruGuncellenemiyor": "Bu kurulum türü güncellenemiyor",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Kurulum başlatılmadı: yetki verilmedi",
+    "calisanAppimageDosyasiBulunamadi": "Çalışan AppImage dosyası bulunamadı",
+    "appimageDegistirilemedi": "AppImage değiştirilemedi: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Güncellendi, ama yeni sürüm başlatılamadı: {}",
+    "guncellemeBilgisininImzasiGecersiz": "Güncelleme bilgisinin imzası geçersiz",
+    "guncellemeBilgisiBozuk": "Güncelleme bilgisi bozuk: {}",
+    "surumKuruluOlandanYeniDegil": "Sürüm {} kurulu olandan yeni değil",
+    "surumdeBuKurulumIcinPaketYok": "Sürümde bu kurulum için paket yok: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "İndirilen paket imzalı bilgiyle uyuşmuyor; silindi",
+    "geciciKlasorOlusturulamadi": "Geçici klasör oluşturulamadı: {}",
+    "paketKopyalanamadi": "Paket kopyalanamadı: {}",
+    "paketNormalBirDosyaDegil": "Paket normal bir dosya değil",
+    "programBirDebYaDaRpm": "Program bir .deb ya da .rpm paketinden kurulmamış",
+    "guncellemeBilgisiEksik": "Güncelleme bilgisi eksik",
+    "securityManagerKuruldu": "Security Manager {} kuruldu",
+    "gecersizSurum": "geçersiz sürüm: {}"
   },
   "platformWindows": {
     "unlock2": "kilit açma",

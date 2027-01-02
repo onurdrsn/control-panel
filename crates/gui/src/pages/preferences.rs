@@ -29,6 +29,11 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         ui.add_space(18.0);
         size(app, ui);
         ui.add_space(18.0);
+        #[cfg(not(feature = "store"))]
+        app.update_settings(ui);
+        #[cfg(feature = "store")]
+        section(ui, ic::ARROW_CIRCLE_UP, "Güncellemeler", "Güncellemeler Microsoft Store'dan gelir.");
+        ui.add_space(18.0);
         about(ui);
     });
 }

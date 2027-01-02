@@ -420,7 +420,22 @@
     "configuration": "構成",
     "application": "アプリ",
     "cpuRam": "  {} CPU {}% · RAM {}%",
-    "connectionsLoad": "  {} {} 接続 · 負荷 {}"
+    "connectionsLoad": "  {} {} 接続 · 負荷 {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "このインストールは自動更新できません。リリースページを開きました。",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} をダウンロードして検証しました。今すぐインストールしますか?アプリは終了します。",
+    "yeniSurumVarSecurityManager": "新しいバージョンがあります: Security Manager {}",
+    "guncellemeler": "更新",
+    "githubdakiSurumler": "GitHub のリリース",
+    "guncellemeleriOtomatikDenetle": "更新を自動的に確認する",
+    "githubaGundeEnCokBirKez": "GitHub への問い合わせは 1 日 1 回までです。コンピューターの情報は送信されません。",
+    "simdiDenetle": "{} 今すぐ確認",
+    "guncel": "最新です",
+    "guncelle": "{} 更新",
+    "surumNotlari": "{} リリースノート",
+    "buSurumuAtla": "このバージョンをスキップ",
+    "turnOff": "無効化",
+    "kur": "{} インストール",
+    "cancel": "キャンセル"
   },
   "guiForms": {
     "serviceName": "サービス名",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "誤ったパスワードを何回試してもアカウントはロックされなくなります。",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "誤ったパスワードが {} 回入力されると、アカウントは {} 分間ロックされます。ネットワーク経由でパスワードを試す第三者によって、あなたのアカウントがロックされることもあります。",
     "hesapKilitleme": "アカウントのロックアウト",
-    "turnOff": "無効化",
     "turnOn": "有効化",
     "turnOnOff": "{} の有効/無効を切り替え",
     "willBeTurnedOn": "{} を有効にします。",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "表示不可（権限が必要）",
     "folder2": "フォルダー{}",
     "languageThemeAndAppearance": "言語、テーマ、外観",
+    "guncellemelerMicrosoftStoredanGelir": "更新は Microsoft Store から提供されます。",
     "language": "言語",
     "theComputersLanguageIsUsedOn": "初回起動時はコンピューターの言語を使用",
     "systemLanguage": "システムの言語",
@@ -1230,7 +1245,6 @@
     "paused2": "一時停止中",
     "exited": "終了",
     "stopped3": "停止",
-    "cancel": "キャンセル",
     "clear": "クリア",
     "securityScore": "セキュリティスコア"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "入力ファイルが呼び出し元ユーザーの所有ではありません"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: 出力を書き込めませんでした: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: 出力を書き込めませんでした: {}",
+    "updatePackageVeInputGerekli": "update: --package と --input が必要です"
   },
   "platformAdmin": {
     "unknownTool": "不明なツール: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker がインストールされていないか、動作していません。",
     "invalidId": "無効な ID: {}",
+    "indirildi": "{} をダウンロードしました",
     "started": "{} を起動しました（{}）",
     "completed": "{}: {} 完了",
     "deleted2": "{} を削除しました"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "一回限り（at）"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "GitHub の応答を読み取れませんでした",
+    "githubdakiSonSurumunNumarasiGecersiz": "GitHub の最新バージョンの番号が無効です",
+    "githubaUlasilamadi": "GitHub に接続できませんでした",
+    "indirilemedi": "ダウンロードできませんでした: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "更新情報は別のバージョンのものです",
+    "paketOkunamadi": "パッケージを読み取れませんでした: {}",
+    "buKurulumTuruGuncellenemiyor": "この種類のインストールは更新できません",
+    "kurulumBaslatilmadiYetkiVerilmedi": "セットアップは開始されませんでした: 許可されていません",
+    "calisanAppimageDosyasiBulunamadi": "実行中の AppImage ファイルが見つかりません",
+    "appimageDegistirilemedi": "AppImage を置き換えられませんでした: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "更新しましたが、新しいバージョンを起動できませんでした: {}",
+    "guncellemeBilgisininImzasiGecersiz": "更新情報の署名が無効です",
+    "guncellemeBilgisiBozuk": "更新情報が破損しています: {}",
+    "surumKuruluOlandanYeniDegil": "バージョン {} はインストール済みのものより新しくありません",
+    "surumdeBuKurulumIcinPaketYok": "このリリースにはこのインストール用のパッケージがありません: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "ダウンロードしたパッケージが署名済みの情報と一致しないため、削除しました",
+    "geciciKlasorOlusturulamadi": "一時フォルダーを作成できませんでした: {}",
+    "paketKopyalanamadi": "パッケージをコピーできませんでした: {}",
+    "paketNormalBirDosyaDegil": "パッケージが通常のファイルではありません",
+    "programBirDebYaDaRpm": "プログラムは .deb または .rpm パッケージからインストールされていません",
+    "guncellemeBilgisiEksik": "更新情報がありません",
+    "securityManagerKuruldu": "Security Manager {} をインストールしました",
+    "gecersizSurum": "無効なバージョン: {}"
   },
   "platformWindows": {
     "unlock2": "ロック解除",

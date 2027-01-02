@@ -23,8 +23,13 @@ pub fn usage() -> String {
 
 #[derive(Debug, PartialEq)]
 pub enum Command {
-    Collect { since: String },
+    Collect {
+        since: String,
+    },
     Admin(Priv),
+    /// Install a newer .deb/.rpm of this program (never in the Store edition).
+    #[cfg(all(target_os = "linux", not(feature = "store")))]
+    Update,
 }
 
 #[derive(Debug, PartialEq)]
@@ -32,6 +37,7 @@ pub struct Request {
     pub command: Command,
     pub out: Option<PathBuf>,
     pub input: Option<PathBuf>,
+    pub package: Option<PathBuf>,
     pub caller: String,
 }
 
@@ -44,6 +50,7 @@ fn today() -> String {
 pub fn parse(args: &[String]) -> Result<Request, String> {
     let mut rest: Vec<String> = Vec::new();
     let (mut out, mut since, mut input, mut caller) = (None, None, None, String::new());
+    let mut package = None;
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut value = || it.next().cloned().ok_or(format!("{a} değer ister"));
@@ -51,16 +58,19 @@ pub fn parse(args: &[String]) -> Result<Request, String> {
             "--out" => out = Some(validate_out(&value()?)?),
             "--since" => since = Some(value()?),
             "--input" => input = Some(PathBuf::from(value()?)),
+            "--package" => package = Some(PathBuf::from(value()?)),
             "--caller" => caller = value()?,
             _ => rest.push(a.clone()),
         }
     }
     let command = match rest.first().map(String::as_str) {
         Some("collect") if rest.len() == 1 => Command::Collect { since: since.unwrap_or_else(today) },
+        #[cfg(all(target_os = "linux", not(feature = "store")))]
+        Some("update") if rest.len() == 1 => Command::Update,
         Some(_) => Command::Admin(Priv::parse(&rest)?),
         None => return Err("komut yok".into()),
     };
-    Ok(Request { command, out, input, caller })
+    Ok(Request { command, out, input, package, caller })
 }
 
 /// Output files must be fresh paths in the system temp directory (no overwriting as admin).

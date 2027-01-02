@@ -420,7 +420,22 @@
     "configuration": "Konfiguracja",
     "application": "Aplikacja",
     "cpuRam": "  {} CPU {}% · RAM {}%",
-    "connectionsLoad": "  {} {} połączeń · obciążenie {}"
+    "connectionsLoad": "  {} {} połączeń · obciążenie {}",
+    "buKurulumKendiniGuncelleyemezSurumSayfasi": "Ta instalacja nie może zaktualizować się sama; otwarto stronę wydania.",
+    "securityManagerIndirildiVeDogrulandiSimdi": "Security Manager {} został pobrany i zweryfikowany. Zainstalować teraz? Aplikacja zostanie zamknięta.",
+    "yeniSurumVarSecurityManager": "Dostępna nowa wersja: Security Manager {}",
+    "guncellemeler": "Aktualizacje",
+    "githubdakiSurumler": "wydania w GitHubie",
+    "guncellemeleriOtomatikDenetle": "Automatycznie sprawdzaj aktualizacje",
+    "githubaGundeEnCokBirKez": "GitHub jest odpytywany najwyżej raz dziennie; żadne informacje o komputerze nie są wysyłane.",
+    "simdiDenetle": "{} Sprawdź teraz",
+    "guncel": "Aktualne",
+    "guncelle": "{} Aktualizuj",
+    "surumNotlari": "{} Informacje o wydaniu",
+    "buSurumuAtla": "Pomiń tę wersję",
+    "turnOff": "Wyłącz",
+    "kur": "{} Zainstaluj",
+    "cancel": "Anuluj"
   },
   "guiForms": {
     "serviceName": "Nazwa usługi",
@@ -627,7 +642,6 @@
     "yanlisSifreNeKadarDenenirseDenensin": "Konta nie będą blokowane niezależnie od liczby błędnych haseł.",
     "yanlisSifredenSonraHesapDakikaKilitlenecek": "Po {} błędnych hasłach konto zostanie zablokowane na {} min. Osoba zgadująca hasła przez sieć też może zablokować Twoje konto na ten czas.",
     "hesapKilitleme": "Blokada konta",
-    "turnOff": "Wyłącz",
     "turnOn": "Włącz",
     "turnOnOff": "Włącz/wyłącz {}",
     "willBeTurnedOn": "{} zostanie włączony.",
@@ -852,6 +866,7 @@
     "notVisiblePrivilegesNeeded": "niewidoczne (wymagane uprawnienia)",
     "folder2": "Folder{}",
     "languageThemeAndAppearance": "język, motyw i wygląd",
+    "guncellemelerMicrosoftStoredanGelir": "Aktualizacje pochodzą z Microsoft Store.",
     "language": "Język",
     "theComputersLanguageIsUsedOn": "przy pierwszym uruchomieniu używany jest język komputera",
     "systemLanguage": "Język systemu",
@@ -1230,7 +1245,6 @@
     "paused2": "WSTRZYMANY",
     "exited": "ZAKOŃCZONY",
     "stopped3": "ZATRZYMANY",
-    "cancel": "Anuluj",
     "clear": "Wyczyść",
     "securityScore": "WYNIK BEZPIECZEŃSTWA"
   },
@@ -1243,7 +1257,8 @@
     "theInputFileIsNotOwned": "plik wejściowy nie należy do wywołującego użytkownika"
   },
   "helperMain": {
-    "controlPanelHelperCouldNotWrite": "control-panel-helper: nie udało się zapisać wyjścia: {}"
+    "controlPanelHelperCouldNotWrite": "control-panel-helper: nie udało się zapisać wyjścia: {}",
+    "updatePackageVeInputGerekli": "update: wymagane są --package i --input"
   },
   "platformAdmin": {
     "unknownTool": "nieznane narzędzie: {}",
@@ -1335,6 +1350,7 @@
   "platformDocker": {
     "dockerIsNotInstalledOrNot": "Docker nie jest zainstalowany lub nie działa.",
     "invalidId": "nieprawidłowy identyfikator: {}",
+    "indirildi": "Pobrano {}",
     "started": "Uruchomiono {} ({})",
     "completed": "{}: {} ukończono",
     "deleted2": "Usunięto {}"
@@ -1480,6 +1496,31 @@
   },
   "platformUnix": {
     "onceAt": "jednorazowo (at)"
+  },
+  "platformUpdate": {
+    "githubinYanitiOkunamadi": "Nie udało się odczytać odpowiedzi GitHuba",
+    "githubdakiSonSurumunNumarasiGecersiz": "Najnowsza wersja w GitHubie ma nieprawidłowy numer",
+    "githubaUlasilamadi": "Nie udało się połączyć z GitHubem",
+    "indirilemedi": "Nie udało się pobrać: {}",
+    "guncellemeBilgisiBaskaBirSurumeAit": "Informacje o aktualizacji dotyczą innej wersji",
+    "paketOkunamadi": "Nie udało się odczytać pakietu: {}",
+    "buKurulumTuruGuncellenemiyor": "Tego typu instalacji nie można zaktualizować",
+    "kurulumBaslatilmadiYetkiVerilmedi": "Nie uruchomiono instalacji: nie udzielono uprawnień",
+    "calisanAppimageDosyasiBulunamadi": "Nie znaleziono uruchomionego pliku AppImage",
+    "appimageDegistirilemedi": "Nie udało się zastąpić AppImage: {}",
+    "guncellendiAmaYeniSurumBaslatilamadi": "Zaktualizowano, ale nie udało się uruchomić nowej wersji: {}",
+    "guncellemeBilgisininImzasiGecersiz": "Podpis informacji o aktualizacji jest nieprawidłowy",
+    "guncellemeBilgisiBozuk": "Informacje o aktualizacji są uszkodzone: {}",
+    "surumKuruluOlandanYeniDegil": "Wersja {} nie jest nowsza od zainstalowanej",
+    "surumdeBuKurulumIcinPaketYok": "Wydanie nie zawiera pakietu dla tej instalacji: {}",
+    "indirilenPaketImzaliBilgiyleUyusmuyorSilindi": "Pobrany pakiet nie zgadza się z podpisanymi danymi; został usunięty",
+    "geciciKlasorOlusturulamadi": "Nie udało się utworzyć folderu tymczasowego: {}",
+    "paketKopyalanamadi": "Nie udało się skopiować pakietu: {}",
+    "paketNormalBirDosyaDegil": "Pakiet nie jest zwykłym plikiem",
+    "programBirDebYaDaRpm": "Program nie został zainstalowany z pakietu .deb ani .rpm",
+    "guncellemeBilgisiEksik": "Brak informacji o aktualizacji",
+    "securityManagerKuruldu": "Zainstalowano Security Manager {}",
+    "gecersizSurum": "nieprawidłowa wersja: {}"
   },
   "platformWindows": {
     "unlock2": "odblokowanie",
